@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FaInstagram, FaTiktok } from 'react-icons/fa'; // 🌟 أيقونات FontAwesome الأصلية
+import { FaInstagram, FaTiktok, FaMagic } from 'react-icons/fa'; // 🌟 تم إضافة FaMagic
 
 export default function Footer() {
   const location = useLocation();
@@ -123,31 +123,31 @@ export default function Footer() {
       >
         <div className="footer-grid">
           
-        <div className="footer-brand-section">
-  <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '20px' }}>
-    <img 
-      src="/oomniah-logo.png" 
-      alt="أمنية" 
-      style={{ width: '110px', height: '110px', objectFit: 'contain' }} 
-      onError={(e) => { e.currentTarget.style.display = 'none' }}
-    />
-    <h2 style={{ color: '#dc2626', fontSize: '42px', fontFamily: '"Aref Ruqaa", serif', fontWeight: '900', margin: 0, paddingTop: '10px' }}>
-      أُمنيــــة
-    </h2>
-  </div>
-  <p
-    style={{
-      color: '#94a3b8',
-      lineHeight: '1.8',
-      fontSize: '14px',
-      marginBottom: '25px',
-      maxWidth: '300px'
-    }}
-  >
-    منصتكم الأولى لتوثيق أحلى أيامكم. اصنعوا هداياكم الرقمية التفاعلية
-    وشاركوها مع من تحبون بكل سهولة وأمان.
-  </p>
-  <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+          <div className="footer-brand-section">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '20px' }}>
+              <img 
+                src="/oomniah-logo.png" 
+                alt="أمنية" 
+                style={{ width: '110px', height: '110px', objectFit: 'contain' }} 
+                onError={(e) => { e.currentTarget.style.display = 'none' }}
+              />
+              <h2 style={{ color: '#dc2626', fontSize: '42px', fontFamily: '"Aref Ruqaa", serif', fontWeight: '900', margin: 0, paddingTop: '10px' }}>
+                أُمنيــــة
+              </h2>
+            </div>
+            <p
+              style={{
+                color: '#94a3b8',
+                lineHeight: '1.8',
+                fontSize: '14px',
+                marginBottom: '25px',
+                maxWidth: '300px'
+              }}
+            >
+              منصتكم الأولى لتوثيق أحلى أيامكم. اصنعوا هداياكم الرقمية التفاعلية
+              وشاركوها مع من تحبون بكل سهولة وأمان.
+            </p>
+            <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
               
               {/* أيقونة انستغرام */}
               <a
@@ -185,6 +185,12 @@ export default function Footer() {
                 <button onClick={() => scrollToSection('home-hero')} style={linkStyle} className="hover-link">
                   الرئيسية
                 </button>
+              </li>
+              {/* 🚀 الزر الجديد لإنشاء الصفحة */}
+              <li>
+                <Link to="/create-message" style={{ ...linkStyle, color: '#dc2626', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '6px' }} className="hover-link">
+                  <FaMagic /> أنشئ عبارتك الخاصة
+                </Link>
               </li>
               <li>
                 <button onClick={() => scrollToSection('themes-section')} style={linkStyle} className="hover-link">
@@ -254,8 +260,8 @@ export default function Footer() {
         </div>
 
         {/* الحقوق */}
-        <div style={{ textAlign: 'center', color: '#64748b', marginTop: '25px', fontSize: '14px' }}>
-          © {new Date().getFullYear()} منصة أمنية Oomniah. جميع الحقوق محفوظة.
+        <div style={{ textAlign: 'center', color: '#94a3b8', marginTop: '25px', fontSize: '14px', fontWeight: 'bold' }}>
+          جميع الحقوق محفوظة منصة أمنية للمواقع &copy; 2026
         </div>
       </footer>
     </>

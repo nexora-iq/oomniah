@@ -15,6 +15,8 @@ import LinksMaster from './LinksMaster';
 import FinancialWallet from './FinancialWallet';
 import LiveAnalytics from './LiveAnalytics';
 import SiteSettings from './SiteSettings';
+// 💎 استدعاء قسم الـ VIP الجديد
+import VIPLinkGenerator from './VIPLinkGenerator'; 
 
 export default function SuperAdmin() {
   const [showWelcome, setShowWelcome] = useState(true);
@@ -213,6 +215,12 @@ export default function SuperAdmin() {
           <div className={`menu-item ${activeTab === 'pos' ? 'active' : ''}`} onClick={() => handleTabClick('pos')}>
             <span className="menu-icon">🏢</span><span>توسعة الفروع (SaaS)</span>
           </div>
+          
+          {/* 💎 القسم الجديد للروابط الـ VIP */}
+          <div className={`menu-item ${activeTab === 'vip' ? 'active' : ''}`} onClick={() => handleTabClick('vip')}>
+            <span className="menu-icon">💎</span><span>روابط VIP مدفوعة</span>
+          </div>
+
           <div className={`menu-item ${activeTab === 'admins' ? 'active' : ''}`} onClick={() => handleTabClick('admins')}>
             <span className="menu-icon">👥</span><span>إدارة فريق العمل</span>
           </div>
@@ -226,8 +234,8 @@ export default function SuperAdmin() {
             <span className="menu-icon">🛡️</span><span>سجل الرقابة الأمني</span>
           </div>
           <div className={`menu-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => handleTabClick('settings')}>
-  <span className="menu-icon">⚙️</span><span>إعدادات الواجهة</span>
-</div>
+            <span className="menu-icon">⚙️</span><span>إعدادات الواجهة</span>
+          </div>
         </div>
 
         <div style={{ minWidth: '260px' }}>
@@ -263,10 +271,14 @@ export default function SuperAdmin() {
           {mountedTabs.includes('analytics') && <div style={{ display: activeTab === 'analytics' ? 'block' : 'none', height: '100%' }}><LiveAnalytics /></div>}
           {mountedTabs.includes('financial') && <div style={{ display: activeTab === 'financial' ? 'block' : 'none', height: '100%' }}><FinancialWallet /></div>}
           {mountedTabs.includes('pos') && <div style={{ display: activeTab === 'pos' ? 'block' : 'none', height: '100%' }}><POSManagement /></div>}
+          
+          {/* 💎 قسم الروابط VIP الجديد */}
+          {mountedTabs.includes('vip') && <div style={{ display: activeTab === 'vip' ? 'block' : 'none', height: '100%' }}><VIPLinkGenerator /></div>}
+          
           {mountedTabs.includes('admins') && <div style={{ display: activeTab === 'admins' ? 'block' : 'none', height: '100%' }}><AdminsControl /></div>}
           {mountedTabs.includes('links') && <div style={{ display: activeTab === 'links' ? 'block' : 'none', height: '100%' }}><LinksMaster /></div>}
           {mountedTabs.includes('themes') && <div style={{ display: activeTab === 'themes' ? 'block' : 'none', height: '100%' }}><ThemesControl /></div>}
-         {mountedTabs.includes('settings') && <div style={{ display: activeTab === 'settings' ? 'block' : 'none', height: '100%' }}><SiteSettings /></div>}
+          {mountedTabs.includes('settings') && <div style={{ display: activeTab === 'settings' ? 'block' : 'none', height: '100%' }}><SiteSettings /></div>}
           {mountedTabs.includes('logs') && <div style={{ display: activeTab === 'logs' ? 'block' : 'none', height: '100%' }}><SystemLogs /></div>}
         </div>
 

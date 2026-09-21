@@ -1,5 +1,5 @@
 import React, { useEffect, useState, Suspense, lazy, type ReactNode } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, Link, useSearchParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, Link, useSearchParams, useLocation } from 'react-router-dom';
 import { supabase } from './supabase';
 import { FaHome, FaInstagram, FaTiktok, FaExclamationTriangle } from 'react-icons/fa'; 
 
@@ -10,6 +10,10 @@ const Viewer = lazy(() => import('./pages/Viewer'));
 const ThemePreview = lazy(() => import('./pages/ThemePreview'));
 const SuperAdmin = lazy(() => import('./pages/SuperAdmin/SuperAdmin'));
 
+// 💎 صفحات الـ VIP الجديدة
+const VIPSetup = lazy(() => import('./pages/VIPSetup'));
+const VIPViewer = lazy(() => import('./pages/VIPViewer'));
+
 // Public Views
 const Navbar = lazy(() => import('./pages/oomniah/Navbar')); 
 const Home = lazy(() => import('./pages/oomniah/Home'));
@@ -18,12 +22,24 @@ const PrivacyPolicy = lazy(() => import('./pages/oomniah/PrivacyPolicy'));
 const Terms = lazy(() => import('./pages/oomniah/Terms')); 
 const Certificate = lazy(() => import('./pages/oomniah/Certificate'));
 
+// 🆕 صفحة إنشاء الرسائل (المجانية والمدفوعة)
+const CreateMessage = lazy(() => import('./pages/oomniah/CreateMessage'));
+
 const PageLoader = () => (
   <div style={{ height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center', background: '#f8fafc' }}>
     <div style={{ border: '4px solid #f3f3f3', borderTop: '4px solid #dc2626', borderRadius: '50%', width: '40px', height: '40px', animation: 'spin 1s linear infinite' }} />
     <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
   </div>
 );
+
+// 🚀 السحر هنا: مكون يرفع الشاشة للأعلى عند كل انتقال
+const ScrollToTop = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+};
 
 // App Boundaries
 const PortalBoundary = ({ children }: { children: ReactNode }) => {
@@ -95,6 +111,7 @@ const PublicLayout = () => {
 export default function App() {
   return (
     <Router>
+      <ScrollToTop /> {/* 👈 تم إضافة المكون هنا ليراقب كل التغييرات */}
       <Suspense fallback={<PageLoader />}>
         <Routes>
           
@@ -102,6 +119,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/privacy-policy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<Terms />} />
+            <Route path="/create-message" element={<CreateMessage />} />
           </Route>
 
           <Route path="/certificate/:handle" element={<Certificate />} />
@@ -117,6 +135,10 @@ export default function App() {
           
           <Route path="/master-dashboard" element={<RequireSuperAdmin><SuperAdmin /></RequireSuperAdmin>} />
           <Route path="/branch/:slug" element={<RequirePageAdmin><POS /></RequirePageAdmin>} /> 
+          
+          <Route path="/vip-setup" element={<VIPSetup />} />
+          <Route path="/vip/:id" element={<VIPViewer />} />
+          
           <Route path="/:themeSlug/:shortId" element={<Viewer />} />        
           <Route path="/preview/:themeSlug" element={<ThemePreview />} />
           
