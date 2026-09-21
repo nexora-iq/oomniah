@@ -6,7 +6,7 @@ import {
   FaChartPie, FaBoxOpen, FaBuilding, FaUserTie, FaMoneyBillWave, 
   FaRocket, FaWallet, FaLink, FaPalette, FaSignOutAlt, FaPlus, 
   FaReceipt, FaUserCircle, FaPaintBrush, FaSpinner, FaQrcode,
-  FaTicketAlt, FaChartArea, FaTrashAlt, FaBan, FaCheckCircle
+  FaTicketAlt, FaChartArea, FaTrashAlt, FaBan, FaCheckCircle, FaMagic
 } from 'react-icons/fa';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, 
@@ -26,13 +26,14 @@ export default function FinancialWallet() {
   const [stats, setStats] = useState({
     totalGrossRevenue: 0, totalPlatformProfits: 0, totalExpenses: 0,
     netProfit: 0, branchesCount: 0, employeesCount: 0, themesCount: 0, 
-    totalLinksSold: 0, totalDiscountsGiven: 0
+    totalLinksSold: 0, totalDiscountsGiven: 0,
+    // 🌟 إحصائيات روابط الـ VIP الجديدة
+    totalVipPages: 0, totalFreePages: 0, vipRevenue: 0
   });
 
   const [branchProfits, setBranchProfits] = useState<any[]>([]);
   const [employeeProfits, setEmployeeProfits] = useState<any[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
-  const [packageStats, setPackageStats] = useState<any[]>([]);
   const [barcodeStats, setBarcodeStats] = useState({ totalCount: 0, totalRevenue: 0, byBranch: [] as any[], byTheme: [] as any[] });
   
   // 🌟 حالات الكوبونات والرسوم البيانية
@@ -81,10 +82,14 @@ export default function FinancialWallet() {
       const { data: profilesData } = await supabase.from('profiles').select('id, fullname');
       const { data: expensesData } = await supabase.from('system_expenses').select('*').order('created_at', { ascending: false });
       const { data: couponsData } = await supabase.from('coupons').select('*').order('created_at', { ascending: false });
+      
+      // 🌟 جلب بيانات صفحات الـ VIP والمجانية
+      const { data: userPagesData } = await supabase.from('user_pages').select('is_premium, price, created_at');
 
       if (couponsData) setCouponsList(couponsData);
 
       let myTotalProfits = 0; let totalGrossRev = 0; let totalDiscounts = 0;
+      let vipRev = 0; let freeCount = 0; let vipCount = 0;
       
       const bProfitsMap: Record<string, any> = {};
       const eProfitsMap: Record<string, any> = {};
@@ -104,8 +109,8 @@ export default function FinancialWallet() {
 
       if (linksData) {
         linksData.forEach((link: any) => {
-          const linkPrice = Number(link.price) || 0; // هذا السعر النهائي بعد الخصم
-          const originalPrice = Number(link.price_at_sale) || linkPrice; // السعر قبل الخصم
+          const linkPrice = Number(link.price) || 0; 
+          const originalPrice = Number(link.price_at_sale) || linkPrice; 
           const platformCut = Number(link.owner_cut) || 0;
           const discountAmt = Number(link.discount_amount) || 0;
           
@@ -117,7 +122,7 @@ export default function FinancialWallet() {
           myTotalProfits += platformCut;
           totalDiscounts += discountAmt;
 
-          // 🌟 حسابات الرسوم البيانية (مبيعات عبر الزمن)
+          // 🌟 حسابات الرسوم البيانية
           const linkDate = new Date(link.created_at);
           if (linkDate >= filterDate) {
             let dateKey = '';
@@ -129,12 +134,11 @@ export default function FinancialWallet() {
               dateKey = linkDate.toLocaleDateString('ar-IQ', { month: 'short', day: 'numeric' });
             }
 
-            if (!chartMap[dateKey]) chartMap[dateKey] = { name: dateKey, revenue: 0, barcode: 0 };
+            if (!chartMap[dateKey]) chartMap[dateKey] = { name: dateKey, revenue: 0, barcode: 0, vipRevenue: 0 };
             chartMap[dateKey].revenue += linkPrice;
             if (link.is_barcode) chartMap[dateKey].barcode += 3000;
           }
 
-          // حسابات الفروع والموظفين
           const pId = link.page_id || link.pos_id || 'unknown';
           if (!bProfitsMap[pId]) bProfitsMap[pId] = { name: pName, totalSales: 0, branchShare: 0, platformShare: 0, discountUsed: 0 };
           bProfitsMap[pId].totalSales += linkPrice;
@@ -150,7 +154,6 @@ export default function FinancialWallet() {
           eProfitsMap[empId].themesSold[themeName].count += 1;
           eProfitsMap[empId].themesSold[themeName].revenue += linkPrice;
 
-          // حسابات الباركود
           if (link.is_barcode) {
             totalBarcodeCount++;
             if (!bBarcodeMap[pId]) bBarcodeMap[pId] = { name: pName, count: 0, revenue: 0, themes: {} };
@@ -164,6 +167,41 @@ export default function FinancialWallet() {
         });
       }
 
+      // 🌟 حسابات الروابط المجانية والـ VIP 
+      if (userPagesData) {
+        userPagesData.forEach((page: any) => {
+          const pagePrice = Number(page.price) || 0;
+          if (page.is_premium) {
+            vipCount++;
+            vipRev += pagePrice;
+          } else {
+            freeCount++;
+          }
+
+          const pageDate = new Date(page.created_at);
+          if (pageDate >= filterDate) {
+            let dateKey = '';
+            if (timeFilter === 'hour' || timeFilter === 'day') dateKey = pageDate.toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
+            else if (timeFilter === 'year') dateKey = pageDate.toLocaleDateString('ar-IQ', { month: 'short', year: 'numeric' });
+            else dateKey = pageDate.toLocaleDateString('ar-IQ', { month: 'short', day: 'numeric' });
+
+            if (!chartMap[dateKey]) chartMap[dateKey] = { name: dateKey, revenue: 0, barcode: 0, vipRevenue: 0 };
+            chartMap[dateKey].vipRevenue += pagePrice;
+          }
+        });
+      }
+
+      // توحيد الحقول المفقودة في الرسم البياني
+      Object.keys(chartMap).forEach(k => {
+        if(chartMap[k].vipRevenue === undefined) chartMap[k].vipRevenue = 0;
+        if(chartMap[k].revenue === undefined) chartMap[k].revenue = 0;
+        if(chartMap[k].barcode === undefined) chartMap[k].barcode = 0;
+      });
+
+      // إضافة إيرادات الـ VIP للرصيد الكلي
+      totalGrossRev += vipRev;
+      myTotalProfits += vipRev;
+
       const totalExp = expensesData ? expensesData.reduce((sum: number, exp: any) => sum + Number(exp.amount), 0) : 0;
 
       setStats({
@@ -175,7 +213,10 @@ export default function FinancialWallet() {
         employeesCount: eCount || 0,
         themesCount: tCount || 0,
         totalLinksSold: linksData?.length || 0,
-        totalDiscountsGiven: totalDiscounts
+        totalDiscountsGiven: totalDiscounts,
+        totalVipPages: vipCount,
+        totalFreePages: freeCount,
+        vipRevenue: vipRev
       });
 
       setBranchProfits(Object.values(bProfitsMap).sort((a, b) => b.platformShare - a.platformShare));
@@ -187,7 +228,6 @@ export default function FinancialWallet() {
       });
       if (expensesData) setExpenses(expensesData);
 
-      // تجهيز بيانات الرسم البياني
       const finalChartData = Object.values(chartMap);
       setChartData(finalChartData);
 
@@ -198,27 +238,20 @@ export default function FinancialWallet() {
     }
   };
 
-  // 🌟 إدارة الكوبونات
   const handleAddCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!couponCode || !discountValue) return;
     setAddingCoupon(true);
-
     const { error } = await supabase.from('coupons').insert([{
-      code: couponCode.trim().toUpperCase(),
-      discount_type: discountType,
-      discount_value: Number(discountValue),
-      max_uses: maxUses ? Number(maxUses) : null,
-      status: 'active'
+      code: couponCode.trim().toUpperCase(), discount_type: discountType, discount_value: Number(discountValue),
+      max_uses: maxUses ? Number(maxUses) : null, status: 'active'
     }]);
-
     setAddingCoupon(false);
     if (error) {
         Toast.fire({ icon: 'error', title: error.code === '23505' ? 'هذا الكود مستخدم مسبقاً!' : `خطأ: ${error.message}` });
     } else { 
         Toast.fire({ icon: 'success', title: 'تم إنشاء الكوبون بنجاح 🎉' });
-        setCouponCode(''); setDiscountValue(''); setMaxUses(''); 
-        fetchDashboardData(); 
+        setCouponCode(''); setDiscountValue(''); setMaxUses(''); fetchDashboardData(); 
     }
   };
 
@@ -235,17 +268,6 @@ export default function FinancialWallet() {
       Toast.fire({ icon: 'success', title: 'تم الحذف!' });
       fetchDashboardData();
     }
-  };
-
-  const handleAddExpense = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!expenseTitle || !expenseAmount) return;
-    setAddingExpense(true);
-    const { data: { session } } = await supabase.auth.getSession();
-    await supabase.from('system_expenses').insert([{ title: expenseTitle, amount: Number(expenseAmount), created_by: session?.user.id }]);
-    setAddingExpense(false);
-    Toast.fire({ icon: 'success', title: 'تم تسجيل المصروف' });
-    setExpenseTitle(''); setExpenseAmount(''); fetchDashboardData(); 
   };
 
   const handleLogout = async () => {
@@ -303,6 +325,8 @@ export default function FinancialWallet() {
       <div style={{ display: 'flex', gap: '10px', marginBottom: '30px', flexWrap: 'wrap' }}>
         <button className={`tab-btn ${activeTab === 'charts' ? 'active' : 'inactive'}`} onClick={() => setActiveTab('charts')}><FaChartArea /> الرسوم البيانية</button>
         <button className={`tab-btn ${activeTab === 'overview' ? 'active' : 'inactive'}`} onClick={() => setActiveTab('overview')}><FaChartPie /> المالية العامة</button>
+        {/* 🌟 التاب الجديد لصفحات الـ VIP والمجانية */}
+        <button className={`tab-btn ${activeTab === 'vip_pages' ? 'active' : 'inactive'}`} onClick={() => setActiveTab('vip_pages')}><FaMagic /> إحصائيات الروابط المخصصة</button>
         <button className={`tab-btn ${activeTab === 'coupons' ? 'active' : 'inactive'}`} onClick={() => setActiveTab('coupons')}><FaTicketAlt /> الكوبونات</button>
         <button className={`tab-btn ${activeTab === 'barcode' ? 'active' : 'inactive'}`} onClick={() => setActiveTab('barcode')}><FaQrcode /> الباركود</button>
         <button className={`tab-btn ${activeTab === 'branches' ? 'active' : 'inactive'}`} onClick={() => setActiveTab('branches')}><FaBuilding /> الفروع</button>
@@ -313,7 +337,7 @@ export default function FinancialWallet() {
       {activeTab === 'charts' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fff', padding: '15px 20px', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
-            <h3 style={{ margin: 0, color: '#1e293b', fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}><FaChartArea style={{ color: '#0ea5e9' }}/> تحليل المبيعات والنشاط</h3>
+            <h3 style={{ margin: '0', color: '#1e293b', fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}><FaChartArea style={{ color: '#0ea5e9' }}/> تحليل المبيعات والنشاط</h3>
             <select value={timeFilter} onChange={(e) => setTimeFilter(e.target.value)} style={{ padding: '10px', borderRadius: '10px', border: '1px solid #cbd5e1', outline: 'none', fontWeight: 'bold', color: '#475569' }}>
               <option value="hour">آخر ساعة</option>
               <option value="day">اليوم</option>
@@ -324,7 +348,7 @@ export default function FinancialWallet() {
           </div>
 
           <div style={{ background: '#fff', padding: '20px', borderRadius: '20px', border: '1px solid #e2e8f0', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
-            <h4 style={{ margin: '0 0 20px 0', color: '#475569', fontSize: '15px' }}>📈 إيرادات المبيعات والباركود عبر الزمن</h4>
+            <h4 style={{ margin: '0 0 20px 0', color: '#475569', fontSize: '15px' }}>📈 إيرادات المنصة (مبيعات الفروع + صفحات VIP + الباركود)</h4>
             <div style={{ width: '100%', height: '350px' }}>
               {chartData.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
@@ -338,13 +362,18 @@ export default function FinancialWallet() {
                         <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3}/>
                         <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0}/>
                       </linearGradient>
+                      <linearGradient id="colorVip" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3}/>
+                        <stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/>
+                      </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                     <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fontSize: 12, fill: '#94a3b8' }} axisLine={false} tickLine={false} tickFormatter={(val) => `${val / 1000}k`} />
                     <RechartsTooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 15px rgba(0,0,0,0.1)', fontFamily: 'Tajawal' }} />
                     <Legend iconType="circle" wrapperStyle={{ fontSize: '13px', paddingTop: '10px' }} />
-                    <Area type="monotone" name="الإيرادات الكلية" dataKey="revenue" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
+                    <Area type="monotone" name="مبيعات الفروع (الهدايا)" dataKey="revenue" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorRevenue)" />
+                    <Area type="monotone" name="أرباح صفحات VIP" dataKey="vipRevenue" stroke="#f43f5e" strokeWidth={3} fillOpacity={1} fill="url(#colorVip)" />
                     <Area type="monotone" name="أرباح الباركود" dataKey="barcode" stroke="#8b5cf6" strokeWidth={3} fillOpacity={1} fill="url(#colorBarcode)" />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -353,46 +382,71 @@ export default function FinancialWallet() {
               )}
             </div>
           </div>
+        </div>
+      )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
-            <div style={{ background: '#fff', padding: '20px', borderRadius: '20px', border: '1px solid #e2e8f0' }}>
-              <h4 style={{ margin: '0 0 20px 0', color: '#475569', fontSize: '15px' }}>📊 مبيعات الثيمات (أكثر طلب)</h4>
-              <div style={{ width: '100%', height: '250px' }}>
-                 <ResponsiveContainer width="100%" height="100%">
-                   <BarChart data={barcodeStats.byTheme.slice(0, 5)} layout="vertical" margin={{ left: -20, right: 10 }}>
-                     <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f1f5f9" />
-                     <XAxis type="number" hide />
-                     <YAxis dataKey="name" type="category" tick={{ fontSize: 12, fill: '#475569' }} axisLine={false} tickLine={false} width={100} />
-                     <RechartsTooltip cursor={{fill: 'transparent'}} contentStyle={{ borderRadius: '12px', fontFamily: 'Tajawal' }} />
-                     <Bar dataKey="revenue" name="الأرباح" fill="#f43f5e" radius={[0, 4, 4, 0]} barSize={20} />
-                   </BarChart>
-                 </ResponsiveContainer>
-              </div>
+      {/* 🌟 التاب الجديد: إحصائيات صفحات الـ VIP والمجانية */}
+      {activeTab === 'vip_pages' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+            <div className="stat-card" style={{ background: '#fff1f2' }}><style>{`.stat-card:nth-child(1)::after { background: #e11d48; }`}</style>
+              <span style={{ color: '#be123c', fontSize: '14px', fontWeight: 'bold' }}>إجمالي أرباح الروابط المخصصة (VIP)</span>
+              <span style={{ color: '#e11d48', fontSize: '32px', fontWeight: '900' }}>{stats.vipRevenue.toLocaleString()} د.ع</span>
             </div>
+            <div className="stat-card" style={{ background: '#fef3c7' }}><style>{`.stat-card:nth-child(2)::after { background: #d97706; }`}</style>
+              <span style={{ color: '#b45309', fontSize: '14px', fontWeight: 'bold' }}>عدد روابط الـ VIP المباعة</span>
+              <span style={{ color: '#d97706', fontSize: '32px', fontWeight: '900' }}>{stats.totalVipPages} رابط</span>
+            </div>
+            <div className="stat-card" style={{ background: '#f0fdf4' }}><style>{`.stat-card:nth-child(3)::after { background: #16a34a; }`}</style>
+              <span style={{ color: '#15803d', fontSize: '14px', fontWeight: 'bold' }}>عدد الروابط المجانية المُنشأة</span>
+              <span style={{ color: '#16a34a', fontSize: '32px', fontWeight: '900' }}>{stats.totalFreePages} رابط</span>
+            </div>
+          </div>
 
-            <div style={{ background: '#fff', padding: '20px', borderRadius: '20px', border: '1px solid #e2e8f0' }}>
-              <h4 style={{ margin: '0 0 20px 0', color: '#475569', fontSize: '15px' }}>🛍️ الباركود ضد المبيعات العادية</h4>
-              <div style={{ width: '100%', height: '250px' }}>
-                 <ResponsiveContainer width="100%" height="100%">
-                   <PieChart>
-                     <Pie data={[
-                       { name: 'مبيعات باركود', value: barcodeStats.totalCount },
-                       { name: 'بدون باركود', value: stats.totalLinksSold - barcodeStats.totalCount }
-                     ]} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                       <Cell fill="#8b5cf6" />
-                       <Cell fill="#cbd5e1" />
-                     </Pie>
-                     <RechartsTooltip contentStyle={{ borderRadius: '12px', fontFamily: 'Tajawal' }} />
-                     <Legend iconType="circle" />
-                   </PieChart>
-                 </ResponsiveContainer>
-              </div>
+          <div style={{ background: '#fff', padding: '20px', borderRadius: '20px', border: '1px solid #e2e8f0' }}>
+            <h4 style={{ margin: '0 0 20px 0', color: '#475569', fontSize: '15px' }}>📈 نسبة استخدام الروابط (مجاني ضد مدفوع)</h4>
+            <div style={{ width: '100%', height: '250px' }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={[
+                    { name: 'روابط VIP مدفوعة', value: stats.totalVipPages },
+                    { name: 'روابط مجانية للزوار', value: stats.totalFreePages }
+                  ]} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
+                    <Cell fill="#e11d48" />
+                    <Cell fill="#16a34a" />
+                  </Pie>
+                  <RechartsTooltip contentStyle={{ borderRadius: '12px', fontFamily: 'Tajawal' }} />
+                  <Legend iconType="circle" />
+                </PieChart>
+              </ResponsiveContainer>
             </div>
           </div>
         </div>
       )}
 
-      {/* 🌟 2. الكوبونات (Coupons) */}
+      {/* 3. المالية العامة (Overview) */}
+      {activeTab === 'overview' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+            <div className="stat-card" style={{ background: '#f5f3ff' }}><style>{`.stat-card:nth-child(1)::after { background: #8b5cf6; }`}</style>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#6d28d9', fontSize: '14px', fontWeight: 'bold' }}><FaRocket /> إجمالي الإيرادات الكلية للمنصة (فروع + VIP) قبل الخصم</span>
+              <span style={{ color: '#7c3aed', fontSize: '32px', fontWeight: '900' }}>{stats.totalGrossRevenue.toLocaleString()} د.ع</span>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
+            <div className="stat-card"><style>{`.stat-card:nth-child(1)::after { background: #10b981; }`}</style>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', fontSize: '14px', fontWeight: 'bold' }}><FaWallet style={{ color: '#10b981' }} /> إيرادات النظام (حصة أمنية الصافية + أرباح VIP)</span>
+              <span style={{ color: '#10b981', fontSize: '26px', fontWeight: '900' }}>{stats.totalPlatformProfits.toLocaleString()} د.ع</span>
+            </div>
+            <div className="stat-card" style={{ background: '#f0f9ff' }}><style>{`.stat-card:nth-child(2)::after { background: #3b82f6; }`}</style>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0369a1', fontSize: '14px', fontWeight: 'bold' }}><FaMoneyBillWave style={{ color: '#0284c7' }} /> صافي الربح الفعلي للمنصة بعد المصاريف</span>
+              <span style={{ color: '#0284c7', fontSize: '26px', fontWeight: '900' }}>{stats.netProfit.toLocaleString()} د.ع</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. الكوبونات */}
       {activeTab === 'coupons' && (
         <div>
           <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', marginBottom: '20px' }}>
@@ -463,29 +517,7 @@ export default function FinancialWallet() {
         </div>
       )}
 
-      {/* 3. المالية العامة (Overview) */}
-      {activeTab === 'overview' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
-            <div className="stat-card" style={{ background: '#f5f3ff' }}><style>{`.stat-card:nth-child(1)::after { background: #8b5cf6; }`}</style>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#6d28d9', fontSize: '14px', fontWeight: 'bold' }}><FaRocket /> إجمالي الإيرادات الكلية للمنصة (قبل الخصم)</span>
-              <span style={{ color: '#7c3aed', fontSize: '32px', fontWeight: '900' }}>{stats.totalGrossRevenue.toLocaleString()} د.ع</span>
-            </div>
-          </div>
-          <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
-            <div className="stat-card"><style>{`.stat-card:nth-child(1)::after { background: #10b981; }`}</style>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#64748b', fontSize: '14px', fontWeight: 'bold' }}><FaWallet style={{ color: '#10b981' }} /> إيرادات النظام (حصة أمنية الصافية)</span>
-              <span style={{ color: '#10b981', fontSize: '26px', fontWeight: '900' }}>{stats.totalPlatformProfits.toLocaleString()} د.ع</span>
-            </div>
-            <div className="stat-card" style={{ background: '#f0f9ff' }}><style>{`.stat-card:nth-child(2)::after { background: #3b82f6; }`}</style>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0369a1', fontSize: '14px', fontWeight: 'bold' }}><FaMoneyBillWave style={{ color: '#0284c7' }} /> صافي الربح الفعلي بعد المصاريف</span>
-              <span style={{ color: '#0284c7', fontSize: '26px', fontWeight: '900' }}>{stats.netProfit.toLocaleString()} د.ع</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 4. الباركود والفروع والموظفين (نفس الكود السابق مع تحديثات الخصم) */}
+      {/* 4. الباركود والفروع والموظفين (باقية كما هي) */}
       {activeTab === 'barcode' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '25px' }}>
           <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap' }}>
