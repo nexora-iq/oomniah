@@ -33,14 +33,14 @@ export async function privateWebsiteMetadata(path:string,origin:string,source?:{
  const vip=slug==='vip';
  try{
   const response=await fetch(new URL('/rest/v1/rpc/'+(vip?'oomniah_read_vip_v1':'oomniah_read_gift_v2'),source.origin),{
-   method:'POST',headers:{apikey:source.key,Authorization:'Bearer '+source.key,'Content-Type':'application/json'},
+   method:'POST',headers:{apikey:source.key,Authorization:'Bearer '+source.key,'Content-Type':'application/json',Origin:origin},
    body:JSON.stringify(vip?{p_id:id}:{p_short_id:id}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(2500),
   });
   if(!response.ok)return privateFallback;
   const data=await response.json() as {status?:string;outcome?:string;link_alias?:string;gift?:{short_id?:string;lifecycle_policy?:string;theme_slug?:string}}|null;
   // The anonymous read verifies current access. Only the boolean decision enters the document.
   const available=vip?data?.status==='active':data?.outcome==='ok'&&!!data.gift&&(data.gift.short_id===id||alias&&data.link_alias===id)&&
-   (slug==='g'||data.gift.lifecycle_policy==='legacy'||data.gift.theme_slug===slug);
+   (slug==='g'||data.gift.lifecycle_policy==='legacy'||data.gift.theme_slug===slug||'delivery_slug' in data.gift&&data.gift.delivery_slug===slug);
   if(available)return {title:giftShareTitle,description:giftShareDescription,...giftShareArtwork(origin)};
  }catch{/* Unknown availability retains neutral metadata. */}
  return privateFallback;

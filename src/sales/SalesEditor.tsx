@@ -1,4 +1,4 @@
-import {recipientSiteOrigin} from '../routing/production';
+import {cloudflareOrigin,recipientSiteOrigin} from '../routing/production';
 import {CheckCircle2,Eye,Gift,Image,Search,Wallet} from 'lucide-react';
 import {Button,ErrorState,Loading,Modal} from '../admin-experience/ui';
 import {ChoiceDialog,FloatingField,GenderChoice,GiftMessage,PackageChoice} from '../issuance/GiftFormControls';
@@ -125,7 +125,8 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
    if(attemptStore.read()?.delivered)attemptStore.clear();
    const id=await attemptStore.save(crypto.randomUUID(),{input:issue,receipt,with_barcode:paid&&qr});
    setPending(true);
-   const r=await salesRpc<SalesReceipt>('oomniah_sales_issue_v1',{p_revision:revision,p_request:id,p_kind:kind,p_input:issue,p_receipt:receipt});
+   const rpc=cloudflareOrigin(location.origin)?'oomniah_sales_issue_cloudflare_v1':'oomniah_sales_issue_v1';
+   const r=await salesRpc<SalesReceipt>(rpc,{p_revision:revision,p_request:id,p_kind:kind,p_input:issue,p_receipt:receipt});
    if(r.outcome!=='issued'||(paid&&r.platform_receipt_confirmed!==true))throw Error('تعذّر تأكيد النتيجة. تحقّق من المحاولة قبل إنشاء هدية أخرى.');
    setQrSaved(false);setSuccess({...r,with_barcode:paid&&qr});if(!paid||!qr||!isShortGiftToken(r.short_id)){store().markDelivered();setPending(false);}if(draft.active)void draft.finish();onChanged();
   }catch(e){

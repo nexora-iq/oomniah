@@ -20,6 +20,6 @@
     "run_worker_first": ["/*", "!/assets/*", "!/audio/*", "!/brand/*", "!/official/*", "!/qr/*", "!/theme-runtime/*"]
   },
   "browser": {"binding": "BROWSER"},
-  "vars": {"OOMNIAH_CLOUDFLARE_ENABLED": "false"},
+  "vars": {"OOMNIAH_CLOUDFLARE_ENABLED": "true"},
   "keep_vars": true
 }
