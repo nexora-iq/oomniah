@@ -1,0 +1,249 @@
+@import url('./touch-hearts.css');
+@import url('./message-pages.css');
+
+/* Shared reading regions for the original gift renderers. */
+html[data-ux-audio-warning] { --ux-note:112px; }
+html[data-ux-theme][data-ux-audio-warning] #legacy-media-retry,html[data-ux-theme][data-ux-audio-warning] .gift-audio-retry { top:8px!important;bottom:auto!important;max-height:96px;overflow-y:auto;margin:0 auto; }
+html[data-ux-theme="them-1-hello-kitty"][data-ux-audio-warning] .app-container { padding-top:124px; }
+html[data-ux-theme="them-2-kitty-box"][data-ux-audio-warning] #messageCard { top:calc(50% + 56px); }
+html[data-ux-theme="them-3-mekasa"][data-ux-audio-warning] #ticker-container { max-height:calc(100dvh - 242px); }
+html[data-ux-theme="them-3-mekasa"][data-ux-audio-warning] .btn-open-music { top:124px; }
+html[data-ux-theme="them-4-kromi"][data-ux-audio-warning] #mainAppContainer { transform:translateY(56px); }
+html[data-ux-theme="them-5-stars"][data-ux-audio-warning] #slide-3 { top:112px; }
+html[data-ux-theme="them-6-happy-birthday"][data-ux-audio-warning] .box__letter { padding-top:124px; }
+html[data-ux-theme="them-8-love-me1"][data-ux-audio-warning] #screen2 { padding-top:124px; }
+html[data-ux-theme="them-9-wenter-wendow-final"][data-ux-audio-warning] #messageContainer { top:124px; }
+html[data-ux-theme] *, .ux-scroll { scrollbar-width:none; -ms-overflow-style:none; }
+html[data-ux-theme] *::-webkit-scrollbar,.ux-scroll::-webkit-scrollbar { width:0;height:0;display:none; }
+.ux-message { box-sizing:border-box!important;min-inline-size:0!important;max-inline-size:100%;inline-size:100%;white-space:break-spaces!important;overflow-wrap:anywhere;word-break:normal;unicode-bidi:plaintext;line-height:1.85!important;max-block-size:min(45dvh,440px);min-block-size:0;overflow:clip;text-align:start;user-select:text!important;scrollbar-width:none; }
+.ux-message:focus-visible { outline:2px solid currentColor;outline-offset:3px; }
+.ux-sender { flex:none;font-size:16px;line-height:1.6;overflow-wrap:anywhere; }
+.ux-type-region { min-height:0;min-width:0;width:100%;display:flex;flex-direction:column;gap:10px; }
+.ux-voice-reveal { height:calc(100dvh - var(--ux-note,0px) - 32px);max-height:720px;min-height:0!important;overflow-y:auto!important;padding:22px!important; }
+.ux-voice-reveal .love-v2-content { display:flex;flex-direction:column;gap:12px;max-height:100%; }
+.ux-voice-reveal .love-v2-content > * { flex-shrink:0; }
+.ux-voice-reveal .ux-type-region { flex:1 1 auto; }
+.ux-voice-reveal .love-v2-message { font-size:21px!important;margin:0!important;max-height:45dvh; }
+.ux-voice-reveal .love-v2-gift { width:64px;height:64px;font-size:25px;margin:0 auto; }
+.ux-voice-reveal .love-v2-button { margin:0; }
+.ux-voice-reveal,.ux-message,[data-voice-preparing] .love-v2-card { scrollbar-width:none; }
+.ux-voice-reveal::-webkit-scrollbar,.ux-message::-webkit-scrollbar,[data-voice-preparing] .love-v2-card::-webkit-scrollbar { display:none;width:0;height:0; }
+
+html[data-ux-theme] h1,html[data-ux-theme] h2,html[data-ux-theme] .header-names { overflow-wrap:anywhere;min-width:0; }
+html[data-ux-theme="them-1-hello-kitty"] .app-container { height:100dvh;padding:12px 20px; }
+html[data-ux-theme="them-1-hello-kitty"] #card7 { max-height:calc(100dvh - var(--ux-note,0px) - 24px);min-height:0;overflow-y:auto;gap:12px;padding:4px; }
+html[data-ux-theme="them-1-hello-kitty"] #card7 .ux-message { flex:1 1 auto;max-height:calc(100dvh - var(--ux-note,0px) - 185px);margin:0;padding:20px!important;font-size:18px;background:linear-gradient(145deg,#fff,#fff1f7);border:2px solid #ffb6d1;box-shadow:0 0 0 4px #fff2,0 10px 30px #0003;text-align:start; }
+html[data-ux-theme="them-1-hello-kitty"] #card7 .btn-reply { flex:none;font-size:17px;margin:0;min-height:48px;padding:10px 28px; }
+html[data-ux-theme="them-2-kitty-box"] #messageCard { max-height:calc(100dvh - var(--ux-note,0px) - 24px);padding:22px 20px;gap:12px; }
+html[data-ux-theme="them-2-kitty-box"] #renderMessage { flex:1 1 auto;margin:0;font-size:17px; }
+html[data-ux-theme="them-2-kitty-box"] #messageCard > :not(#renderMessage) { flex-shrink:0; }
+html[data-ux-theme="them-2-kitty-box"] #messageCard .gif-sticker { width:44px;pointer-events:none; }
+html[data-ux-theme="them-3-mekasa"] #ticker-container { height:auto;bottom:86px;left:5%;width:90%;max-height:calc(100dvh - var(--ux-note,0px) - 130px);flex-direction:column;padding:14px;border-radius:18px;background:#fff3f7ee;box-shadow:0 10px 32px #75173b44;overflow:visible; }
+html[data-ux-theme="them-3-mekasa"] #dyn-message.ux-message { position:static;animation:none!important;transform:none!important;color:#7b2045;text-shadow:none;font-size:18px;max-height:calc(100dvh - var(--ux-note,0px) - 230px);line-height:1.8!important; }
+html[data-ux-theme="them-3-mekasa"] .btn-open-music { max-width:90vw; }
+html[data-ux-theme="them-4-kromi"] #mainAppContainer { max-height:calc(100dvh - var(--ux-note,0px) - 24px);overflow-y:auto; }
+html[data-ux-theme="them-4-kromi"] #slide-8 { min-height:0;width:100%; }
+html[data-ux-theme="them-4-kromi"] #dyn-message.ux-message { max-height:calc(100dvh - var(--ux-note,0px) - 330px);background:#fff2fd;border:0;box-shadow:inset 4px 0 #d5a0e8;padding:16px; }
+html[data-ux-theme="them-4-kromi"] #btn-read-more { margin-top:12px; }
+html[data-ux-theme="them-5-stars"] #slide-3 { max-height:calc(100dvh - var(--ux-note,0px) - 24px);overflow-y:auto;padding:18px;justify-content:center; }
+html[data-ux-theme="them-5-stars"] .message-wrapper { min-height:0;display:flex;flex-direction:column;gap:8px; }
+html[data-ux-theme="them-5-stars"] .sender-signature { position:static;align-self:flex-end;min-height:24px;line-height:1.6; }
+html[data-ux-theme="them-5-stars"] #dyn-message.ux-message { min-block-size:112px;max-height:calc(100dvh - var(--ux-note,0px) - 260px);font-size:19px;padding:20px 18px;border:1px solid #a5b4fc66;background:#111a36e8;box-shadow:0 0 28px #a5b4fc22;border-radius:28px 28px 10px 10px; }
+html[data-ux-theme="them-6-happy-birthday"] .letter__border { max-height:calc(100dvh - var(--ux-note,0px) - 28px);padding:12px; }
+html[data-ux-theme="them-6-happy-birthday"] .letter-content { min-height:0;max-height:calc(100dvh - var(--ux-note,0px) - 54px);padding:20px 14px;gap:10px; }
+html[data-ux-theme="them-6-happy-birthday"] .letter-title { margin:0;flex:none;font-size:21px; }
+html[data-ux-theme="them-6-happy-birthday"] #dyn-message.ux-message { flex:1 1 auto;max-height:calc(100dvh - var(--ux-note,0px) - 245px);font-size:18px; }
+html[data-ux-theme="them-6-happy-birthday"] #openMusicBtn { flex:none;margin:0; }
+html[data-ux-theme="them-8-love-me1"] #screen2 { padding:18px 20px;max-height:100dvh;overflow-y:auto;justify-content:flex-start;gap:10px; }
+html[data-ux-theme="them-8-love-me1"] #screen2 h1 { font-size:clamp(20px,5vw,28px);margin:0; }
+html[data-ux-theme="them-8-love-me1"] #screen2 .gif_container { flex:none;max-height:18dvh;margin:0!important; }
+html[data-ux-theme="them-8-love-me1"] #screen2 .gif_container img { max-height:18dvh;width:auto; }
+html[data-ux-theme="them-8-love-me1"] #screen2 .message-box { flex:1 1 auto;min-height:200px;max-width:480px;padding:16px;display:flex;flex-direction:column;gap:8px;margin:0; }
+html[data-ux-theme="them-8-love-me1"] #messageText.ux-message { flex:1 1 auto;margin:0;max-height:calc(100dvh - var(--ux-note,0px) - 280px);font-size:18px; }
+html[data-ux-theme="them-8-love-me1"] #senderText { margin-top:12px;font-size:16px; }
+html[data-ux-theme="them-8-love-me1"] #screen2 .btn-next-music { flex:none; }
+html[data-ux-theme="them-9-wenter-wendow-final"] #messageContainer { top:12px;transform:translateX(-50%);max-height:calc(100dvh - var(--ux-note,0px) - 24px);overflow-y:auto;pointer-events:auto;gap:10px;padding:18px;border:1px solid #e1f3ff55;border-radius:18px;background:#182c3bcc;backdrop-filter:blur(8px); }
+html[data-ux-theme="them-9-wenter-wendow-final"] #messageContainer:not([data-message-started]) { visibility:hidden; }
+html[data-ux-theme="them-9-wenter-wendow-final"] #dyn-message.ux-message { max-height:calc(100dvh - var(--ux-note,0px) - 230px);font-size:clamp(21px,4vw,28px);text-shadow:0 1px 8px #0005; }
+html[data-ux-theme="them-9-wenter-wendow-final"] #actionButtons { position:static;transform:none;margin:0;gap:8px;flex:none; }
+html[data-ux-theme="them-9-wenter-wendow-final"] #actionButtons button { padding:10px 18px;min-height:44px;font-size:16px;max-width:90%; }
+html[data-ux-theme="them-9-wenter-wendow-final"] #fullMessageContent { white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow-y:auto;font-size:21px; }
+@media(max-height:500px) {
+  html[data-ux-theme="them-4-kromi"] #avatarBox { width:64px;height:64px;margin:0 auto 8px; }
+  html[data-ux-theme="them-4-kromi"] #dyn-message.ux-message { max-height:calc(100dvh - var(--ux-note,0px) - 230px); }
+  html[data-ux-theme="them-8-love-me1"] #screen2 .gif_container { display:none; }
+  html[data-ux-theme="them-8-love-me1"] #messageText.ux-message { max-height:calc(100dvh - var(--ux-note,0px) - 200px); }
+  html[data-ux-theme="them-2-kitty-box"] #messageCard { padding:12px;gap:8px; }
+}
+@media(prefers-reduced-motion:reduce) { .ux-message { scroll-behavior:auto; } }
+
+/* Keep Winter's rain visible behind the reading area. */
+html[data-ux-theme="them-9-wenter-wendow-final"] #messageContainer { top:auto;bottom:max(20px,env(safe-area-inset-bottom));width:min(90%,680px);padding:8px;max-height:calc(75dvh - var(--ux-note,0px));background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none; }
+html[data-ux-theme="them-9-wenter-wendow-final"] #dyn-message.ux-message { max-height:min(36dvh,300px);color:#fff;text-shadow:0 2px 5px #000,0 0 2px #000; }
+html[data-ux-theme="them-9-wenter-wendow-final"] #actionButtons .msg-btn { display:none!important; }
+html[data-ux-theme="them-9-wenter-wendow-final"] #actionButtons { align-items:center; }
+html[data-ux-theme="them-8-love-me1"] .screen { height:100vh;height:100dvh;min-height:0;box-sizing:border-box;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom)); }
+.theme-restart { display:block;margin:16px auto 0;padding:12px 20px;min-height:44px;border:1px solid currentColor;border-radius:24px;background:transparent;color:inherit;font:inherit;cursor:pointer; }
+
+.theme-audio-status[hidden] { display:none!important; }
+.theme-audio-status { margin:12px 0;font:14px/1.6 system-ui; }
+.theme-audio-status button { min-height:44px;padding:10px 16px;border:1px solid currentColor;border-radius:16px;background:#fff;color:#9f234b;font:inherit;cursor:pointer; }
+
+/* The page text has a stable box while characters appear. */
+.ux-message.gift-message-text { height: min(38dvh, 350px); min-height: 0; flex: none; }
+.ux-voice-reveal .love-v2-content { height: 100%; }
+.ux-voice-reveal .ux-type-region { flex: 1 1 0; }
+.ux-voice-reveal .ux-message.gift-message-text { flex: 1 1 0; height: auto; max-height: none; }
+.ux-voice-reveal { overflow: clip !important; }
+.ux-voice-reveal .love-v2-from-to, .ux-voice-reveal .ux-sender { overflow-wrap: anywhere; }
+html[data-ux-theme="them-1-hello-kitty"] #card7,
+html[data-ux-theme="them-4-kromi"] #mainAppContainer:has(#slide-8.active),
+html[data-ux-theme="them-5-stars"] #slide-3,
+html[data-ux-theme="them-8-love-me1"] #screen2,
+html[data-ux-theme="them-9-wenter-wendow-final"] #messageContainer { overflow: clip; }
+html[data-ux-theme="them-2-kitty-box"] #messageCard { overflow: clip; }
+html[data-ux-theme="them-8-love-me1"] #screen2 .message-box { min-height: 0; flex: none; }
+html[data-ux-theme="them-7-love-u"] #screen2 { box-sizing: border-box; max-height: 100dvh; overflow: clip; padding: 12px; }
+html[data-ux-theme="them-7-love-u"] #screen2 .message-box { box-sizing: border-box; max-width: 100%; margin: 0; }
+html[data-ux-theme="them-7-love-u"] #messageText.ux-message { margin: 0; }
+html[data-ux-theme="them-5-stars"] #dyn-message.ux-message { min-block-size: 0; }
+html[data-ux-theme="them-9-wenter-wendow-final"] .gift-message-nav { color: #fff; }
+html[data-ux-theme] .gift-message-nav button:disabled { opacity: 0; }
+@media(max-height: 500px) {
+  .ux-message.gift-message-text { height: min(32dvh, 145px); }
+  .ux-voice-reveal { padding: 9px 14px !important; }
+  .ux-voice-reveal .love-v2-content { gap: 5px; }
+  .ux-voice-reveal :is(.love-v2-from-to,.love-v2-footer) { margin: 0; }
+  .ux-voice-reveal .love-v2-gift { width: 36px; height: 36px; font-size: 18px; }
+  html[data-ux-theme="them-4-kromi"] #dyn-message.ux-message,
+  html[data-ux-theme="them-5-stars"] #dyn-message.ux-message { padding: 4px 10px !important; max-height: 35dvh; }
+  html[data-ux-theme="them-1-hello-kitty"] #card7 .ux-message { padding: 5px 10px !important; }
+  html[data-ux-theme="them-6-happy-birthday"] .letter-content { padding: 8px; gap: 5px; }
+  html[data-ux-theme="them-6-happy-birthday"] #dyn-message.ux-message { max-height: 35dvh; }
+}
+
+/* Flex sizing reserves the real title, signature and continuation controls on each legacy scene. */
+html[data-ux-theme] .gift-message-text.ux-message { padding-block: clamp(3px, 1.4dvh, 12px) !important; }
+html[data-ux-theme] .ux-sender { margin-block: 0; font-size: 13px; line-height: 1.3; }
+html[data-ux-theme="them-4-kromi"] #mainAppContainer:has(#slide-8.active) {
+  height: calc(100dvh - var(--ux-note, 0px) - 16px); padding: 5px 8px; min-height: 0;
+}
+html[data-ux-theme="them-4-kromi"] #mainAppContainer:has(#slide-8.active) #avatarBox {
+  width: clamp(42px, 15dvh, 128px); height: clamp(42px, 15dvh, 128px); flex: none; margin-bottom: 6px;
+}
+html[data-ux-theme="them-4-kromi"] .glass-box:has(#slide-8.active),
+html[data-ux-theme="them-4-kromi"] #slide-8.active {
+  flex: 1 1 0; min-height: 0; gap: 4px;
+}
+html[data-ux-theme="them-4-kromi"] .glass-box:has(#slide-8.active) { padding: 8px; }
+html[data-ux-theme="them-4-kromi"] #slide-8.active #btn-read-more { flex: none; margin: 4px 0 0 !important; }
+html[data-ux-theme="them-5-stars"] #slide-3.active {
+  top: max(calc(var(--ux-note, 0px) + 8px), env(safe-area-inset-top)); bottom: max(8px, env(safe-area-inset-bottom));
+  height: auto; padding: 0; max-height: none;
+}
+html[data-ux-theme="them-5-stars"] #slide-3 .glass-box { height: 100%; min-height: 0; padding: 8px 12px; gap: 5px; }
+html[data-ux-theme="them-5-stars"] #slide-3 .message-wrapper { flex: 1 1 0; min-height: 0; gap: 3px; }
+html[data-ux-theme="them-5-stars"] #slide-3 .names-text {
+  flex: none; font-size: clamp(14px, 3dvh, 24px); line-height: 1.28; overflow-wrap: anywhere;
+}
+html[data-ux-theme="them-5-stars"] #sender-line { margin: 0; overflow-wrap: anywhere; font-size: 13px; line-height: 1.25; flex: none; }
+html[data-ux-theme="them-5-stars"] #music-btn { flex: none; }
+html[data-ux-theme="them-6-happy-birthday"] .letter__border:has(.gift-message-text) {
+  display: flex; height: calc(100dvh - var(--ux-note, 0px) - 24px); max-height: none; min-height: 0;
+}
+html[data-ux-theme="them-6-happy-birthday"] .letter-content:has(.gift-message-text) {
+  flex: 1; height: 100%; max-height: none;
+}
+html[data-ux-theme="them-8-love-me1"] #screen2 .message-box:has(.gift-message-text) {
+  flex: 1 1 0; width: min(100%, 480px); padding: 8px; gap: 4px;
+}
+html[data-ux-theme="them-8-love-me1"] #screen2 :is(h1,#senderText) {
+  flex: none; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; margin-block: 3px;
+}
+html[data-ux-theme="them-7-love-u"] #senderText { overflow-wrap: anywhere; font-size: 13px; line-height: 1.25; }
+html[data-ux-theme="them-9-wenter-wendow-final"] #messageContainer:has(.gift-message-text) {
+  height: min(76dvh, calc(100dvh - var(--ux-note, 0px) - 44px)); max-height: none;
+  display: flex; flex-direction: column; gap: 5px; bottom: max(12px, env(safe-area-inset-bottom));
+}
+html[data-ux-theme="them-9-wenter-wendow-final"] #messageContainer .ux-sender { color: #fff; flex: none; }
+html[data-ux-theme="them-1-hello-kitty"] #card7:has(.gift-message-text),
+html[data-ux-theme="them-2-kitty-box"] #messageCard:has(.gift-message-text) {
+  height: min(85dvh, calc(100dvh - var(--ux-note, 0px) - 30px)); max-height: none;
+}
+html[data-ux-theme="them-2-kitty-box"] .header-names { min-width: 0; overflow-wrap: anywhere; text-align: center; }
+html[data-ux-theme="them-2-kitty-box"] #messageCard #renderFrom { flex: none; align-self: center; overflow-wrap: anywhere; font-size: 13px; }
+html[data-ux-theme="them-1-hello-kitty"] #card7 #dyn-message.gift-message-text,
+html[data-ux-theme="them-2-kitty-box"] #messageCard #renderMessage.gift-message-text,
+html[data-ux-theme="them-4-kromi"] #slide-8 #dyn-message.gift-message-text,
+html[data-ux-theme="them-5-stars"] #slide-3 #dyn-message.gift-message-text,
+html[data-ux-theme="them-6-happy-birthday"] .letter-content #dyn-message.gift-message-text,
+html[data-ux-theme="them-8-love-me1"] #screen2 #messageText.gift-message-text,
+html[data-ux-theme="them-9-wenter-wendow-final"] #messageContainer #dyn-message.gift-message-text {
+  flex: 1 1 0; height: auto; min-height: 0; max-height: none;
+}
+@media(max-height: 500px) {
+  html[data-ux-theme="them-4-kromi"] #mainAppContainer:has(#slide-8.active) #avatarBox { width: 42px; height: 42px; }
+  html[data-ux-theme="them-5-stars"] #slide-3 .glass-box { padding: 5px 9px; }
+  html[data-ux-theme="them-9-wenter-wendow-final"] #messageContainer:has(.gift-message-text) { height: calc(100dvh - var(--ux-note, 0px) - 40px); }
+}
+
+html[data-ux-theme="them-2-kitty-box"] #messageCard:has(.gift-message-text) { gap: 4px; padding: 8px 12px; }
+html[data-ux-theme="them-2-kitty-box"] #messageCard .header-names { flex: none; font-size: 14px; line-height: 1.2; padding-bottom: 3px; }
+html[data-ux-theme="them-2-kitty-box"] #messageCard #renderFrom { line-height: 1.2; }
+html[data-ux-theme="them-2-kitty-box"] #messageCard #messageRestart { margin: 0; }
+html[data-ux-theme="them-8-love-me1"] #screen2 #senderText { padding-top: 3px; }
+@media(max-height: 400px) {
+  html[data-ux-theme] .gift-message-text.ux-message { line-height: 1.45 !important; }
+  html[data-ux-theme="them-5-stars"] #slide-3 .names-text { font-size: 13px; }
+  html[data-ux-theme="them-5-stars"] #slide-3 #music-btn,
+  html[data-ux-theme="them-6-happy-birthday"] #openMusicBtn,
+  html[data-ux-theme="them-8-love-me1"] #screen2 .btn-next-music { margin: 0; padding: 7px 14px; min-height: 40px; font-size: 14px; }
+  html[data-ux-theme="them-6-happy-birthday"] .letter__border:has(.gift-message-text) { padding: 5px 10px; }
+  html[data-ux-theme="them-6-happy-birthday"] .letter-content:has(.gift-message-text) { padding: 5px 8px; gap: 3px; }
+  html[data-ux-theme="them-6-happy-birthday"] .letter-title { font-size: 15px; line-height: 1.25; }
+  html[data-ux-theme="them-8-love-me1"] #screen2 { padding-block: 7px; gap: 4px; }
+}
+@media(max-height: 400px) {
+  html[data-ux-theme="them-2-kitty-box"] #messageCard:has(.gift-message-text) {
+    width: min(94%, 550px); height: calc(100dvh - var(--ux-note, 0px) - 18px);
+    padding: 5px 10px; gap: 3px;
+  }
+  html[data-ux-theme="them-2-kitty-box"] #messageCard :is(.header-names,#renderFrom) {
+    width: 100%; margin: 0; padding: 1px 4px; font-size: 12px; line-height: 1.15;
+  }
+  html[data-ux-theme="them-2-kitty-box"] #messageCard :is(#nextMediaButton,#messageRestart) {
+    min-height: 36px; margin: 0; padding: 4px 9px; font-size: 13px;
+  }
+}
+html[data-ux-theme="them-6-happy-birthday"] .letter-content:has(.gift-message-text) { min-width: 0; width: 100%; }
+html[data-ux-theme="them-6-happy-birthday"] .letter-title {
+  max-width: 100%; font-size: clamp(14px, 3.5vw, 21px); line-height: 1.25; overflow-wrap: anywhere;
+}
+html[data-ux-theme="them-6-happy-birthday"] .letter-content .ux-sender { width: 100%; text-align: center; }
+@media(max-height: 400px) {
+  html[data-ux-theme="them-6-happy-birthday"] .letter__border:has(.gift-message-text) { max-width: min(93vw, 540px); }
+  html[data-ux-theme="them-6-happy-birthday"] .letter-content:has(.gift-message-text) :is(.letter-title,.ux-sender) {
+    font-size: 12px; line-height: 1.15; margin: 0;
+  }
+}
+
+.love-v2 .ux-voice-reveal .love-v2-content { gap: 5px; }
+.love-v2 .ux-voice-reveal :is(.love-v2-gift,.love-v2-from-to,.love-v2-footer,.love-v2-button) { margin-block: 0; }
+.love-v2 .ux-voice-reveal :is(.love-v2-from-to,.ux-sender) { font-size: 13px; line-height: 1.25; }
+.love-v2 .ux-voice-reveal .ux-type-region { gap: 3px; }
+@media(max-height: 500px) {
+  .love-v2 .ux-voice-reveal .love-v2-gift { width: 36px; height: 36px; font-size: 16px; }
+  .love-v2 .ux-voice-reveal .love-v2-content { gap: 3px; }
+  .love-v2 .ux-voice-reveal .love-v2-message { line-height: 1.5 !important; }
+  .love-v2 .ux-voice-reveal .love-v2-button { min-height: 40px; padding-block: 5px; }
+}
+
+@media(max-height: 500px) and (orientation: landscape) {
+  .love-v2 .ux-voice-reveal { width: min(96%, 550px); height: calc(100dvh - 18px); max-height: none; }
+  .love-v2 .ux-voice-reveal .love-v2-gift { position: absolute; inset: 0 auto auto 0; width: 26px; height: 26px; font-size: 13px; }
+  .love-v2 .ux-voice-reveal :is(.love-v2-from-to,.ux-sender) { font-size: 12px; line-height: 1.2; }
+  .love-v2 .ux-voice-reveal .love-v2-from-to { padding-inline: 28px; }
+  .love-v2 .ux-voice-reveal .love-v2-message { font-size: 18px !important; max-width: none; }
+}
+html[data-ux-theme] :is(#playPauseBtn,.theme-audio-status,#legacy-media-retry,.gift-audio-retry) {display:none!important}
+html[data-ux-theme] :is(.touch-emoji,.click-heart) {display:none!important}

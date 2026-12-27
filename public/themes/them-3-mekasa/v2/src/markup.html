@@ -1,0 +1,50 @@
+<div class="world" aria-hidden="true"><div class="landscape"></div><div class="atmosphere"></div><div class="winds"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+<main id="gift" class="gift" data-phase="intro">
+ <div class="brand" aria-label="أمنية">أمنية<span>OOMNIA</span></div>
+ <section class="scene intro active" id="intro" aria-labelledby="intro-name">
+  <div class="intro-copy"><h1 id="intro-name"></h1><p id="question" class="question"></p></div>
+  <div class="cloth-space" id="intro-cloth"><canvas id="hero-scarf" aria-label="سكارف أحمر يتحرك مع الرياح"></canvas></div>
+  <div class="intro-actions" id="intro-actions"><div class="choices"><button id="yes">أدري</button><button class="secondary" id="no">لا، گلي</button></div></div>
+  <div class="intro-actions" id="branch-actions" hidden><p id="branch-copy"></p><button id="play-film">خل أوريج <span aria-hidden="true">←</span></button></div>
+ </section>
+ <section class="scene film" id="film" hidden aria-label="المشاهد السينمائية">
+  <div class="film-stage"><div class="film-ambient" aria-hidden="true"></div><video id="film-video" playsinline webkit-playsinline preload="metadata" muted poster="../assets/film-poster.webp" src="../assets/film.mp4"></video></div>
+  <div class="film-copy"><p id="film-line" aria-live="off"></p><button id="film-next" hidden>استلمي السكارف <span aria-hidden="true">←</span></button></div>
+ </section>
+ <section class="scene present" id="present" hidden aria-labelledby="present-title">
+  <div class="present-copy"><h2 id="present-title"></h2><p id="present-sub"></p></div>
+  <div class="reveal-object" id="reveal-object">
+    <canvas id="pull-scarf" aria-label="اسحبي طرف السكارف لكشف الرسالة"></canvas>
+  </div>
+  <div class="drag-instructions"><p id="drag-hint"></p><button class="pull-action secondary" id="pull-keyboard">اسحبي السكارف <span aria-hidden="true">↔</span></button></div>
+ </section>
+ <section class="scene letter" id="letter" hidden aria-labelledby="letter-title">
+  <div class="letter-copy"><h2 id="letter-title"></h2><p id="letter-sub"></p></div>
+  <button id="open-letter" class="envelope-button" aria-label="افتحي الرسالة">
+    <div class="envelope-shape"><div class="flap"></div><div class="seal">♥</div><div class="envelope-name"><span>من</span><strong id="envelope-sender"></strong></div></div>
+  </button>
+  <p class="letter-hint" id="letter-hint">دوسِي على الرسالة</p>
+ </section>
+ <section class="scene reading" id="reading" hidden aria-label="رسالة المرسل">
+  <article class="paper">
+   <header class="paper-header"><span class="paper-kicker">إهداء</span><h2 id="message-recipient"></h2></header>
+   <div id="page-area" class="page-area"><div id="typed" class="message-body" dir="rtl"></div></div>
+   <footer class="paper-footer"><span id="signature"></span></footer>
+  </article>
+  <div class="reading-actions"><button id="next">كمّلي</button></div>
+ </section>
+ <section class="scene album" id="album" hidden aria-labelledby="album-title">
+  <h2 id="album-title">لحظاتنا</h2>
+  <div class="photo-frame"><button id="photo-open" aria-label="تكبير الصورة"><img id="photo" alt="صورة من ذكرياتكم"></button><div class="photo-label" id="photo-counter"></div></div>
+  <div class="album-actions"><button id="photo-prev" class="secondary" hidden>السابق</button><button id="photo-next">بعد</button></div>
+ </section>
+ <section class="scene ending" id="ending" hidden aria-label="ذكرى من أمنية">
+  <div class="end-copy"><h2 id="end-title"></h2></div>
+  <div class="memory-wrap"><img id="memory" alt="ذكرى السكارف الأحمر، تتضمن أسماءكم وصوركم المرفقة"><p id="memory-status" hidden></p></div>
+  <div class="end-actions"><button id="save" disabled>احفظي الذكرى <span aria-hidden="true">↓</span></button><div class="end-secondary"><button class="secondary" id="replay">أعيدي التجربة <span aria-hidden="true">↻</span></button><button class="secondary" id="share">مشاركة <span aria-hidden="true">↗</span></button></div></div>
+  <div class="end-brand"><p id="brand-phrase"></p><strong>من أمنية، بكل حب</strong></div>
+ </section>
+</main>
+<dialog id="photo-modal"><button id="photo-close" class="close" aria-label="إغلاق">×</button><img id="large-photo" alt="صورة من ذكرياتكم"></dialog>
+<div id="sweep" aria-hidden="true"><img src="../assets/scarf.webp" alt=""></div><div id="toast" role="status" hidden></div>
+<div id="music-player" class="gift-audio-frame" inert aria-hidden="true"></div>

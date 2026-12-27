@@ -1,3 +1,4 @@
+import AdminSelect from '../../admin-experience/AdminSelect';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabase';
@@ -310,7 +311,7 @@ export default function FinancialWallet() {
       {/* الهيدر */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fff', padding: '20px', borderRadius: '20px', boxShadow: '0 4px 20px rgba(0,0,0,0.03)', marginBottom: '30px', flexWrap: 'wrap', gap: '15px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-          <img src="/oomniah-logo.png" alt="أمنية" style={{ width: '45px', height: '45px' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
+          <img src="/brand/v1/wordmark-red.png" alt="أمنية" style={{ width: '45px', height: '45px' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
           <div>
             <h1 style={{ margin: 0, color: '#dc2626', fontSize: '24px', fontWeight: '900' }}>أمنية</h1>
             <p style={{ margin: 0, color: '#64748b', fontSize: '13px', fontWeight: 'bold' }}>لوحة التحكم والمالية | أهلاً {adminName}</p>
@@ -338,13 +339,13 @@ export default function FinancialWallet() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#fff', padding: '15px 20px', borderRadius: '16px', border: '1px solid #e2e8f0' }}>
             <h3 style={{ margin: '0', color: '#1e293b', fontSize: '18px', display: 'flex', alignItems: 'center', gap: '8px' }}><FaChartArea style={{ color: '#0ea5e9' }}/> تحليل المبيعات والنشاط</h3>
-            <select value={timeFilter} onChange={(e) => setTimeFilter(e.target.value)} style={{ padding: '10px', borderRadius: '10px', border: '1px solid #cbd5e1', outline: 'none', fontWeight: 'bold', color: '#475569' }}>
+            <AdminSelect value={timeFilter} onChange={(e) => setTimeFilter(e.target.value)} style={{ padding: '10px', borderRadius: '10px', border: '1px solid #cbd5e1', outline: 'none', fontWeight: 'bold', color: '#475569' }}>
               <option value="hour">آخر ساعة</option>
               <option value="day">اليوم</option>
               <option value="week">هذا الأسبوع</option>
               <option value="month">هذا الشهر</option>
               <option value="year">هذه السنة</option>
-            </select>
+            </AdminSelect>
           </div>
 
           <div style={{ background: '#fff', padding: '20px', borderRadius: '20px', border: '1px solid #e2e8f0', boxShadow: '0 4px 15px rgba(0,0,0,0.02)' }}>
@@ -467,10 +468,10 @@ export default function FinancialWallet() {
             </div>
             <div style={{ flex: '1 1 120px' }}>
               <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569', display: 'block', marginBottom:'8px' }}>نوع الخصم</label>
-              <select value={discountType} onChange={e => setDiscountType(e.target.value)} className="input-style">
+              <AdminSelect value={discountType} onChange={e => setDiscountType(e.target.value)} className="input-style">
                 <option value="percentage">نسبة مئوية (%)</option>
                 <option value="fixed">مبلغ ثابت (د.ع)</option>
-              </select>
+              </AdminSelect>
             </div>
             <div style={{ flex: '1 1 120px' }}>
               <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569', display: 'block', marginBottom:'8px' }}>قيمة الخصم</label>

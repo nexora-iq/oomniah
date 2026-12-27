@@ -1,0 +1,37 @@
+<main id="gift" data-phase="question">
+<header class="brand" aria-label="أمنية"><img class="brand-mark" src="/brand/v1/wordmark-red.png" width="72" height="40" alt="أمنية"></header>
+<section id="play" class="scene play">
+  <div class="dialogue" aria-live="polite"><p id="subtitle"></p><h1 id="title"></h1></div>
+  <div id="stage-wrap" class="stage-wrap">
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <div id="load-status" class="status">لحظة...</div>
+    <button id="heart-hit" class="heart-hit" hidden aria-label="فتح القلب"></button>
+    <div id="action-dock" class="action-dock">
+      <div id="choices" class="choices"><button id="yes" class="primary"><span id="yes-label"></span></button><button id="no" class="secondary"></button></div>
+      <button id="continue" class="primary wide" hidden></button>
+      <button id="heart-hint" class="heart-hint" hidden></button>
+    </div>
+  </div>
+</section>
+<section id="reading" class="scene content-scene" hidden>
+  <article class="letter">
+    <header class="letter-head"><span class="letter-heart" aria-hidden="true">♥</span><p id="letter-to"></p><h2 id="message-recipient"></h2></header>
+    <div id="page-area" class="page-area"><div id="typed" class="message" dir="rtl"></div></div>
+    <footer class="letter-foot"><span id="signature"></span></footer>
+  </article>
+  <nav class="navigation"><button id="next" class="primary" disabled>كمّلي ←</button></nav>
+</section>
+<section id="album" class="scene content-scene" hidden>
+  <h2 class="album-title">ذكرياتنا</h2>
+  <button id="photo-open" class="polaroid"><img id="photo" alt=""><span id="photo-counter"></span></button>
+  <nav class="navigation"><button id="photo-prev" class="secondary" hidden>رجوع</button><button id="photo-next" class="primary"></button></nav>
+</section>
+<section id="ending" class="scene ending" hidden>
+  <div class="memory-preview"><img id="memory" alt="ذكرى الهدية"><p id="memory-status" class="status"></p></div>
+  <div class="end-quote"><p id="brand-phrase"></p><span>من أمنية، بكل حب</span></div>
+  <div class="ending-actions"><button id="save" class="primary"></button><div class="navigation"><button id="replay" class="secondary"></button><button id="share" class="secondary">مشاركة الرابط</button></div></div>
+</section>
+<div id="toast" role="status" hidden></div>
+</main>
+<dialog id="photo-modal"><button id="photo-close" class="secondary" aria-label="إغلاق الصورة">✕</button><img id="large-photo" alt="ذكرى"></dialog>
+<div id="music-player" class="gift-audio-frame" inert aria-hidden="true"></div>

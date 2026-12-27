@@ -1,46 +1,66 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
+    <link rel="stylesheet" href="/theme-runtime/opening.css" />
+    <link rel="stylesheet" href="/brand/v1/fonts.css" />
+    <style>
+      body{margin:0}
+      #oomnia-page-loader{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#fff;visibility:hidden;pointer-events:none}
+      body:has(#root:not([data-mounted])) #oomnia-page-loader,body:has([data-page-loading], [data-workspace-boot]) #oomnia-page-loader{visibility:visible;pointer-events:auto}
+      #oomnia-page-loader img{display:block;width:92px;height:50px;object-fit:contain}
+      #oomnia-page-loader[data-handoff]{visibility:visible;pointer-events:none;transition:background .34s ease;background:#ffffff00}
+      body[data-brand-boot-done] #oomnia-page-loader:not([data-handoff]){visibility:hidden;pointer-events:none}
+      @media(prefers-reduced-motion:reduce){#oomnia-page-loader[data-handoff]{transition:none}}
+    </style>
+    <noscript><style>#oomnia-page-loader{display:none}</style></noscript>
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;700;900&family=Reem+Kufi:wght@400;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;700;900&family=Reem+Kufi:wght@400;700&display=swap" rel="stylesheet">
+    <!-- External fonts must not delay the lightweight opening screen. -->
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@400;700&family=Reem+Kufi:wght@400;700&display=swap" rel="stylesheet"></noscript>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
 <!-- إجبار المتصفح على اللون الأحمر في الوضع الفاتح -->
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#dc2626" />
-    
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#D71932" />
+
     <!-- إجبار المتصفح على اللون الأحمر في الوضع الداكن (Dark Mode) -->
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#dc2626" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#D71932" />
 
     <!-- دعم مخصص لأجهزة الآيفون (Safari) -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />    
-    <link rel="icon" type="image/png" href="/oomniah-logo.png" />
-    
-    <title>منصة أمنية | Oomniah - هدايا رقمية وثيمات تفاعلية</title>
-    <meta name="title" content="منصة أمنية | Oomniah - هدايا رقمية وثيمات تفاعلية" />
-    <meta name="description" content="فاجئ من تحب بهدية لا تُنسى! منصة أمنية (Oomniah) هي الوجهة الأولى لتصميم المواقع التفاعلية، الثيمات الرومانسية، والهدايا الرقمية المخصصة. أطلق أمنيتك الآن." />
-    <meta name="keywords" content="منصة امنية, تصميم مواقع رومانسية, هدايا تفاعلية, هدايا رقمية, ثيمات حب, معايدة إلكترونية, مفاجأة, omnia, oomnia, oomniah" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="أمنية" />
+    <link rel="apple-touch-icon" href="/pwa/apple-180.png" sizes="180x180" />
+    <link rel="icon" href="/brand/v1/favicon.ico" sizes="any" />
+    <link rel="icon" href="/brand/v1/favicon.svg" type="image/svg+xml" />
+
+    <title>أمنية | OOMNIA · من أمنية إلى ذكرى</title>
+    <meta name="title" content="أمنية | OOMNIA · من أمنية إلى ذكرى" />
+    <meta name="description" content="اكتشف هدايا أمنية وتجاربها، واختر ما يليق بمناسبتك." />
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://oomniah.netlify.app/" />
-    <meta property="og:title" content="منصة أمنية | Oomniah - هدايا رقمية وثيمات تفاعلية" />
-    <meta property="og:description" content="فاجئ من تحب بهدية لا تُنسى! منصة أمنية الأولى لتصميم المواقع التفاعلية والهدايا الرقمية المخصصة." />
-    <meta property="og:image" content="https://oomniah.netlify.app/logo-oomniah5.jpg" />
-    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:title" content="أمنية | OOMNIA · من أمنية إلى ذكرى" />
+    <meta property="og:description" content="اكتشف هدايا أمنية وتجاربها، واختر ما يليق بمناسبتك." />
+    <meta property="og:image" content="https://oomniah.netlify.app/brand/v1/share.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="أمنية | OOMNIA" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:url" content="https://oomniah.netlify.app/" />
-    <meta name="twitter:title" content="منصة أمنية | Oomniah" />
-    <meta name="twitter:description" content="فاجئ من تحب بهدية لا تُنسى! منصة أمنية لتصميم الهدايا الرقمية والتفاعلية." />
-    <meta name="twitter:image" content="https://oomniah.netlify.app/logo-oomniah5.jpg" />
+    <meta name="twitter:title" content="أمنية | OOMNIA · من أمنية إلى ذكرى" />
+    <meta name="twitter:description" content="اكتشف هدايا أمنية وتجاربها، واختر ما يليق بمناسبتك." />
+    <meta name="twitter:image" content="https://oomniah.netlify.app/brand/v1/share.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="oomnia-page-loader" aria-hidden="true">
+      <picture><source media="(prefers-reduced-motion: no-preference)" srcset="/brand/v1/mark-loader-red.svg">
+        <img src="/brand/v1/mark-red.svg" alt="" width="92" height="50"></picture>
+    </div>
+    <div id="root"><!-- oomniaseo --></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

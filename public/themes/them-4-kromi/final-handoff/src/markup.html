@@ -1,0 +1,77 @@
+<main id="kuromi-gift" dir="rtl" data-scene="welcome">
+ <div class="sky" aria-hidden="true"><i class="moon"></i><div id="sky-stars"></div><div class="clouds"></div></div>
+ <section id="welcome" class="scene welcome">
+  <h1 id="welcome-line" class="welcome-line fit" dir="auto"></h1>
+  <div class="welcome-ensemble">
+   <img class="peek" src="../assets/peek-frame.webp" alt="كورومي تطل من خلف الجهاز" draggable="false">
+   <div class="welcome-device">
+    <img class="device-teaser" src="../assets/device.webp" alt="" draggable="false">
+    <span class="welcome-sheen" aria-hidden="true"></span>
+   </div>
+   <button id="start-heart" type="button" aria-label="افتح الهدية من قلب الجهاز"><span aria-hidden="true">♥</span></button>
+  </div>
+  <button id="start" type="button" class="action start-action">شنو مخبّية؟ <span aria-hidden="true">✦</span></button>
+ </section>
+ <section id="intro" class="scene intro" hidden>
+  <div class="intro-acting">
+   <img class="intro-device" src="../assets/device.webp" alt="" draggable="false">
+   <div class="cast" id="intro-cast" data-cast></div>
+  </div>
+  <div class="intro-copy" hidden>
+   <div class="bubble"><p id="greeting" dir="auto" class="fit"></p></div>
+   <button id="show-meter" type="button" class="action">شنو السالفة؟</button>
+  </div>
+ </section>
+ <section id="meter" class="scene meter" hidden>
+  <div class="meter-acting">
+   <div class="cast" id="meter-cast" data-cast></div>
+   <div class="bubble meter-bubble"><p id="meter-line" class="fit" dir="auto" aria-live="polite"></p></div>
+  </div>
+  <div class="meter-main">
+   <div class="device" id="device">
+    <img class="device-art" src="../assets/device.webp" alt="" draggable="false">
+    <div class="device-display" aria-hidden="true">
+     <span id="digits" dir="ltr">0%</span>
+     <div id="bars" class="bars" dir="ltr"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <button type="button" id="hold" aria-label="ابدأ أو أوقف قياس الحب بالبصمة" aria-describedby="meter-hint" aria-pressed="false" disabled></button>
+    <div id="celebration" aria-hidden="true"></div>
+   </div>
+   <div class="meter-actions">
+    <p id="meter-hint" aria-live="polite"></p>
+    <button id="meter-next" type="button" class="action" hidden>شنو بعد مخبّية؟</button>
+   </div>
+  </div>
+ </section>
+ <section id="letter" class="scene letter-intro" hidden>
+  <div class="cast" id="letter-cast" data-cast></div>
+  <div class="bubble"><p id="secret" class="fit" dir="auto"></p></div>
+  <button id="open-letter" class="envelope" type="button">
+   <span class="envelope-sheet" aria-hidden="true"></span><span class="envelope-lid" aria-hidden="true"></span>
+   <span class="envelope-face"><span class="seal" aria-hidden="true">♥</span><bdi id="envelope-name" class="fit"></bdi><strong id="open-label"></strong></span>
+  </button>
+ </section>
+ <section id="reading" class="scene reading" hidden>
+  <article class="paper">
+   <h2 id="letter-name" class="fit"></h2>
+   <div class="letter-body"><div id="message" dir="auto"></div></div>
+   <bdi id="signature" class="fit"></bdi>
+  </article>
+  <button id="after-reading" type="button" class="action" disabled></button>
+ </section>
+ <section id="album" class="scene album" hidden>
+  <h2>ذكريات حلوة</h2>
+  <div id="gallery"></div>
+  <button id="finish-album" type="button" class="action" hidden>خلّيها ذكرى</button>
+ </section>
+ <section id="ending" class="scene ending" hidden>
+  <header><p id="brand"></p></header>
+  <div class="memory"><img id="memory-image" alt="معاينة ذكرى جهاز قياس الحب"><p id="memory-state" role="status"></p></div>
+  <div class="ending-actions">
+   <button id="save" type="button" class="action" disabled></button>
+   <div class="actions"><button id="replay" type="button" class="plain">نجرب حظنا مرة ثانية؟</button><button id="share" type="button" class="plain" hidden>مشاركة الهدية</button></div>
+  </div>
+ </section>
+ <p id="status" role="status" class="toast" hidden></p>
+ <div id="song" aria-hidden="true"></div>
+</main>

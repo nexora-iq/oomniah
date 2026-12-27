@@ -1,0 +1,25 @@
+{
+  "name": "oomniah",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {"pattern": "oomniah.com", "custom_domain": true},
+    {"pattern": "admin.oomniah.com", "custom_domain": true},
+    {"pattern": "agent.oomniah.com", "custom_domain": true},
+    {"pattern": "www.oomniah.com", "custom_domain": true}
+  ],
+  "build": {"command": "node tools/release/build-cloudflare.mjs"},
+  "assets": {
+    "directory": "./dist/cloudflare",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": ["/*", "!/assets/*", "!/audio/*", "!/brand/*", "!/official/*", "!/qr/*", "!/theme-runtime/*"]
+  },
+  "browser": {"binding": "BROWSER"},
+  "vars": {"OOMNIAH_CLOUDFLARE_ENABLED": "false"},
+  "keep_vars": true
+}

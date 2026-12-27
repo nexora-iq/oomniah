@@ -1,4 +1,4 @@
-/* إخفاء شكل السكرول مع إبقاء خاصية التمرير (النزول والصعود) شغالة */
+/* إخفاء أشرطة التمرير المرئية مع إبقاء التمرير متاحاً. */
 ::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
@@ -15,3 +15,8 @@ body, html {
   padding: 0;
   overflow-x: hidden; /* يمنع السكرول العرضي والحدود البيضاء فقط، ويسمح بالسكرول الطولي */
 }
+
+.om-analytics-choice,.om-analytics-option{position:fixed;inset:auto auto max(.8rem,env(safe-area-inset-bottom)) 1rem;z-index:90;background:#fff;color:#171717;border:1px solid #e8cfd3;border-radius:16px;padding:.65rem .85rem;font:500 .9rem var(--oomnia-body,system-ui)}
+.om-analytics-choice{max-inline-size:min(25rem,calc(100vw - 2rem));box-shadow:0 12px 24px #29171924}
+.om-analytics-choice div{display:flex;flex-wrap:wrap;gap:.5rem}
+.om-analytics-choice button{border:1px solid #d71932;color:#9e0c20;background:#fff;border-radius:8px;padding:.4rem .65rem}

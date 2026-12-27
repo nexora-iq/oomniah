@@ -1,15 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
+import {signInPath} from '../../routing/paths';
 import { supabase } from '../../supabase';
+import { appendOperationalEvent } from '../../security/client';
 import { useNavigate } from 'react-router-dom';
 import { Toast } from '../../toast'; // 🔔 استدعاء الإشعارات
 
 // 🖼️ استدعاء الشعار بالطريقة الصحيحة من مجلد assets
-import logoImg from '../../assets/oomniah-logo.png'; 
+const logoImg='/brand/v1/wordmark-red.svg'; 
 
 // استيراد الأقسام الحقيقية
 import POSManagement from './POSManagement';
 import ThemesControl from './ThemesControl';
-import AdminsControl from './AdminsControl';
+
 import SystemLogs from './SystemLogs';
 import LinksMaster from './LinksMaster';
 import FinancialWallet from './FinancialWallet';
@@ -17,15 +19,32 @@ import LiveAnalytics from './LiveAnalytics';
 import SiteSettings from './SiteSettings';
 // 💎 استدعاء قسم الـ VIP الجديد
 import VIPLinkGenerator from './VIPLinkGenerator'; 
+import AgentAdmin from '../../agent-onboarding/AgentAdmin';
+import ManualAccountingPage from '../../agent-accounting/ManualAccountingPage';
+
+import {authorityEnabled,manualAccountingEnabled,useAuthoritySession,canManagePricing} from '../../authority/client';
+
+const PricingAdmin = lazy(() => import('../../pricing/PricingAdmin'));
 
 export default function SuperAdmin() {
+  const authority=useAuthoritySession();
+  const integrated=authorityEnabled;
+  const has=(permission:string)=>!!authority?.permissions.some(p=>p.permission===permission);
+  const agentTabs:('invites'|'applications'|'recoveries'|'audit')[]=[];
+  if(has('agents.invite'))agentTabs.push('invites');
+  if(['agents.review_identity','agents.approve','agents.suspend'].some(has))agentTabs.push('applications');
+  if(has('support.review_recovery')||has('support.issue_reset_link'))agentTabs.push('recoveries');
+  if(has('audit.view'))agentTabs.push('audit');
+  const pricing = integrated && canManagePricing(authority);
+  const canTab=(id:string)=>id==='pricing'?pricing:!integrated||(id==='agents'&&agentTabs.length>0)||(id==='admins'&&authority?.owner===true)||(id==='financial'&&manualAccountingEnabled&&has('finance.view'));
+
   const [showWelcome, setShowWelcome] = useState(true);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 768);
   
-  const [activeTab, setActiveTab] = useState('analytics');
+  const [activeTab, setActiveTab] = useState(integrated?(agentTabs.length?'agents':authority?.owner?'admins':canTab('financial')?'financial':'pricing'):'analytics');
   // 🚀 السر هنا: نحفظ الأقسام اللي انفتحت حتى ما نعيد تحميلها (Caching)
-  const [mountedTabs, setMountedTabs] = useState<string[]>(['analytics']);
+  const [mountedTabs, setMountedTabs] = useState<string[]>([integrated?(agentTabs.length?'agents':authority?.owner?'admins':canTab('financial')?'financial':'pricing'):'analytics']);
   
   const navigate = useNavigate();
 
@@ -50,19 +69,20 @@ export default function SuperAdmin() {
   }, []);
 
   const handleLogout = async () => {
-    await supabase.from('system_logs').insert([{
+    await appendOperationalEvent({
       admin_name: 'حسين ايهاب نعيم',
       pos_name: 'لوحة التحكم الكبرى',
       action_type: 'تسجيل خروج',
       details: `قام السوبر أدمن بتسجيل الخروج من النظام`
-    }]);
+    });
 
     await supabase.auth.signOut();
     Toast.fire({ icon: 'success', title: 'في أمان الله يالمدير 👋' });
-    navigate('/secure-portal-access');
+    navigate(signInPath,{replace:true});
   };
 
   const handleTabClick = (id: string) => {
+    if(!canTab(id))return;
     setActiveTab(id);
     if (!mountedTabs.includes(id)) {
       setMountedTabs([...mountedTabs, id]);
@@ -141,7 +161,7 @@ export default function SuperAdmin() {
         
         <div className="splash-container">
           <img src={logoImg} alt="أمنية" className="royal-logo" onError={(e) => { e.currentTarget.style.display = 'none' }} />
-          <h1 className="royal-name">حسين ايهاب نعيم</h1>
+          <h1 className="royal-name">{integrated?'فريق أمنية':'حسين ايهاب نعيم'}</h1>
           <div className="royal-line"></div>
           <div className="royal-role">المدير</div>
         </div>
@@ -206,34 +226,38 @@ export default function SuperAdmin() {
         </div>
         
         <div className="scrollable" style={{ flex: 1, overflowY: 'auto', padding: '15px 0', minWidth: '260px' }}>
-          <div className={`menu-item ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => handleTabClick('analytics')}>
+          <div className={`menu-item ${activeTab === 'analytics' ? 'active' : ''}`} aria-disabled={!canTab('analytics')} style={!canTab('analytics')?{opacity:.4,cursor:'not-allowed'}:undefined} onClick={() => handleTabClick('analytics')}>
             <span className="menu-icon">📊</span><span>لوحة القيادة</span>
           </div>
-          <div className={`menu-item ${activeTab === 'financial' ? 'active' : ''}`} onClick={() => handleTabClick('financial')}>
+          <div className={`menu-item ${activeTab === 'financial' ? 'active' : ''}`} aria-disabled={!canTab('financial')} style={!canTab('financial')?{opacity:.4,cursor:'not-allowed'}:undefined} onClick={() => handleTabClick('financial')}>
             <span className="menu-icon">💰</span><span>الخزينة والمالية</span>
           </div>
-          <div className={`menu-item ${activeTab === 'pos' ? 'active' : ''}`} onClick={() => handleTabClick('pos')}>
+          <div className={`menu-item ${activeTab === 'pos' ? 'active' : ''}`} aria-disabled={!canTab('pos')} style={!canTab('pos')?{opacity:.4,cursor:'not-allowed'}:undefined} onClick={() => handleTabClick('pos')}>
             <span className="menu-icon">🏢</span><span>توسعة الفروع (SaaS)</span>
           </div>
           
           {/* 💎 القسم الجديد للروابط الـ VIP */}
-          <div className={`menu-item ${activeTab === 'vip' ? 'active' : ''}`} onClick={() => handleTabClick('vip')}>
+          <div className={`menu-item ${activeTab === 'vip' ? 'active' : ''}`} aria-disabled={!canTab('vip')} style={!canTab('vip')?{opacity:.4,cursor:'not-allowed'}:undefined} onClick={() => handleTabClick('vip')}>
             <span className="menu-icon">💎</span><span>روابط VIP مدفوعة</span>
           </div>
 
-          <div className={`menu-item ${activeTab === 'admins' ? 'active' : ''}`} onClick={() => handleTabClick('admins')}>
+          <div className={`menu-item ${activeTab === 'agents' ? 'active' : ''}`} aria-disabled={!canTab('agents')} style={!canTab('agents')?{opacity:.4,cursor:'not-allowed'}:undefined} onClick={() => handleTabClick('agents')}>
+            <span className="menu-icon">✉️</span><span>الوكلاء والتحقق والاسترجاع</span>
+          </div>
+          <div className={`menu-item ${activeTab === 'admins' ? 'active' : ''}`} aria-disabled={!canTab('admins')} style={!canTab('admins')?{opacity:.4,cursor:'not-allowed'}:undefined} onClick={() => handleTabClick('admins')}>
             <span className="menu-icon">👥</span><span>إدارة فريق العمل</span>
           </div>
-          <div className={`menu-item ${activeTab === 'links' ? 'active' : ''}`} onClick={() => handleTabClick('links')}>
+          <div className={`menu-item ${activeTab === 'links' ? 'active' : ''}`} aria-disabled={!canTab('links')} style={!canTab('links')?{opacity:.4,cursor:'not-allowed'}:undefined} onClick={() => handleTabClick('links')}>
             <span className="menu-icon">🔗</span><span>سجل الروابط الشامل</span>
           </div>
-          <div className={`menu-item ${activeTab === 'themes' ? 'active' : ''}`} onClick={() => handleTabClick('themes')}>
+          {pricing && <button type="button" className={`menu-item ${activeTab === 'pricing' ? 'active' : ''}`} onClick={() => handleTabClick('pricing')}>الباقات والأسعار</button>}
+          <div className={`menu-item ${activeTab === 'themes' ? 'active' : ''}`} aria-disabled={!canTab('themes')} style={!canTab('themes')?{opacity:.4,cursor:'not-allowed'}:undefined} onClick={() => handleTabClick('themes')}>
             <span className="menu-icon">🎨</span><span>متجر الثيمات</span>
           </div>
-          <div className={`menu-item ${activeTab === 'logs' ? 'active' : ''}`} onClick={() => handleTabClick('logs')}>
+          <div className={`menu-item ${activeTab === 'logs' ? 'active' : ''}`} aria-disabled={!canTab('logs')} style={!canTab('logs')?{opacity:.4,cursor:'not-allowed'}:undefined} onClick={() => handleTabClick('logs')}>
             <span className="menu-icon">🛡️</span><span>سجل الرقابة الأمني</span>
           </div>
-          <div className={`menu-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => handleTabClick('settings')}>
+          <div className={`menu-item ${activeTab === 'settings' ? 'active' : ''}`} aria-disabled={!canTab('settings')} style={!canTab('settings')?{opacity:.4,cursor:'not-allowed'}:undefined} onClick={() => handleTabClick('settings')}>
             <span className="menu-icon">⚙️</span><span>إعدادات الواجهة</span>
           </div>
         </div>
@@ -261,25 +285,28 @@ export default function SuperAdmin() {
           
           <div className="user-info" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 16px', background: '#fef2f2', borderRadius: '30px', border: '1px solid #fecaca' }}>
             <div style={{ width: '28px', height: '28px', background: '#dc2626', color: '#fff', borderRadius: '50%', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '14px', fontWeight: 'bold' }}>ح</div>
-            <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold' }}>المؤسس:</span>
-            <span style={{ fontSize: '13px', color: '#dc2626', fontWeight: '900' }}>حسين ايهاب نعيم</span>
+            <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold' }}>{integrated?(authority?.owner?'المالك:':'موظف مخول:'):'المؤسس:'}</span>
+            <span style={{ fontSize: '13px', color: '#dc2626', fontWeight: '900' }}>{integrated?'أمنية':'حسين ايهاب نعيم'}</span>
           </div>
         </header>
         
-        {/* 🚀 السحر هنا: عرض جميع الأقسام وإخفاء غير النشط بدل إعادة التحميل */}
+        {integrated&&<p className="agent-notice">الصلاحيات وتسجيل الوكلاء والمحاسبة اليدوية مرتبطة في التطبيق. الأقسام الأخرى مقفلة إلى حين اكتمال تكاملها؛ الموافقة الإدارية وحدها لا تفتح المالية، وإصدار الروابط يتطلب إذناً صريحاً وربطاً مالياً صالحاً.</p>}
+          {/* 🚀 السحر هنا: عرض جميع الأقسام وإخفاء غير النشط بدل إعادة التحميل */}
         <div className="content-area scrollable" style={{ flex: 1, overflowY: 'auto', padding: '30px', position: 'relative' }}>
-          {mountedTabs.includes('analytics') && <div style={{ display: activeTab === 'analytics' ? 'block' : 'none', height: '100%' }}><LiveAnalytics /></div>}
-          {mountedTabs.includes('financial') && <div style={{ display: activeTab === 'financial' ? 'block' : 'none', height: '100%' }}><FinancialWallet /></div>}
-          {mountedTabs.includes('pos') && <div style={{ display: activeTab === 'pos' ? 'block' : 'none', height: '100%' }}><POSManagement /></div>}
+          {canTab('analytics') && mountedTabs.includes('analytics') && <div style={{ display: activeTab === 'analytics' ? 'block' : 'none', height: '100%' }}><LiveAnalytics /></div>}
+          {canTab('financial') && mountedTabs.includes('financial') && <div style={{ display: activeTab === 'financial' ? 'block' : 'none', height: '100%' }}>{integrated?<ManualAccountingPage administrator/>:<FinancialWallet/>}</div>}
+          {canTab('pos') && mountedTabs.includes('pos') && <div style={{ display: activeTab === 'pos' ? 'block' : 'none', height: '100%' }}><POSManagement /></div>}
           
           {/* 💎 قسم الروابط VIP الجديد */}
-          {mountedTabs.includes('vip') && <div style={{ display: activeTab === 'vip' ? 'block' : 'none', height: '100%' }}><VIPLinkGenerator /></div>}
+          {canTab('vip') && mountedTabs.includes('vip') && <div style={{ display: activeTab === 'vip' ? 'block' : 'none', height: '100%' }}><VIPLinkGenerator /></div>}
           
-          {mountedTabs.includes('admins') && <div style={{ display: activeTab === 'admins' ? 'block' : 'none', height: '100%' }}><AdminsControl /></div>}
-          {mountedTabs.includes('links') && <div style={{ display: activeTab === 'links' ? 'block' : 'none', height: '100%' }}><LinksMaster /></div>}
-          {mountedTabs.includes('themes') && <div style={{ display: activeTab === 'themes' ? 'block' : 'none', height: '100%' }}><ThemesControl /></div>}
-          {mountedTabs.includes('settings') && <div style={{ display: activeTab === 'settings' ? 'block' : 'none', height: '100%' }}><SiteSettings /></div>}
-          {mountedTabs.includes('logs') && <div style={{ display: activeTab === 'logs' ? 'block' : 'none', height: '100%' }}><SystemLogs /></div>}
+          {canTab('agents') && mountedTabs.includes('agents') && <div style={{ display: activeTab === 'agents' ? 'block' : 'none', height: '100%' }}><AgentAdmin initialTab={integrated?agentTabs[0]:undefined} allowedTabs={integrated?agentTabs:undefined}/></div>}
+          
+          {canTab('links') && mountedTabs.includes('links') && <div style={{ display: activeTab === 'links' ? 'block' : 'none', height: '100%' }}><LinksMaster /></div>}
+          {activeTab === 'pricing' && pricing && <Suspense fallback={<p role="status">جارٍ تحميل الكتالوج…</p>}><PricingAdmin /></Suspense>}
+          {canTab('themes') && mountedTabs.includes('themes') && <div style={{ display: activeTab === 'themes' ? 'block' : 'none', height: '100%' }}><ThemesControl /></div>}
+          {canTab('settings') && mountedTabs.includes('settings') && <div style={{ display: activeTab === 'settings' ? 'block' : 'none', height: '100%' }}><SiteSettings /></div>}
+          {canTab('logs') && mountedTabs.includes('logs') && <div style={{ display: activeTab === 'logs' ? 'block' : 'none', height: '100%' }}><SystemLogs /></div>}
         </div>
 
       </main>

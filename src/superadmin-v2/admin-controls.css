@@ -1,0 +1,32 @@
+/* Low-specificity shared defaults: preserve intentional component variants. */
+:where(.sa-content,.ad-dialog) :where(button,[role=button]){display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:42px;max-width:100%;padding:10px 16px;border:1px solid var(--sa-accent,#ac2041);border-radius:10px;background:var(--sa-accent,#ac2041);color:white;font:inherit;line-height:1.5;text-align:center;cursor:pointer;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+:where(.sa-content,.ad-dialog) :where(button:disabled){opacity:.55;cursor:not-allowed}
+:where(.sa-content,.ad-dialog) :where(button.secondary){background:var(--sa-surface,#fff);color:var(--sa-text,#282127);border-color:var(--sa-line,#eadfe4)}
+:where(.sa-content,.ad-dialog) :where(input:not([type=checkbox]):not([type=radio]):not([type=hidden]),select,textarea){display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:42px;padding:10px 12px;border:1px solid var(--sa-line,#dacbd0);border-radius:9px;background:var(--sa-surface,#fff);color:var(--sa-text,#282127);font:inherit;line-height:1.5}
+:where(.sa-content,.ad-dialog) :where(textarea){min-height:100px;resize:vertical}
+:where(.sa-content,.ad-dialog) :where(input[type=checkbox],input[type=radio]){width:18px;height:18px;flex:none;accent-color:var(--sa-accent,#ac2041);vertical-align:middle}
+:where(.sa-content,.ad-dialog) :where(label){display:grid;gap:7px;min-width:0;line-height:1.7}
+:where(.sa-content,.ad-dialog) :where(form,fieldset){min-width:0;display:grid;gap:16px}
+:where(.sa-content,.ad-dialog) :where(fieldset){border:0;margin:0;padding:0}
+:where(.sa-content,.ad-dialog) :where(p){line-height:1.9;overflow-wrap:anywhere}
+:where(.sa-content,.ad-dialog) :where(h1,h2,h3,h4){line-height:1.6;overflow-wrap:anywhere}
+:where(.sa-content,.ad-dialog) :where(article,section,form,fieldset,nav,dl,dd){min-width:0}
+:where(.sa-content,.ad-dialog) :where(details){border:1px solid var(--sa-line,#eadfe4);border-radius:12px;padding:14px;margin-block:14px;background:var(--sa-surface,#fff)}
+:where(.sa-content,.ad-dialog) :where(summary){cursor:pointer;font-weight:700;min-height:30px;line-height:1.7}
+:where(.sa-content,.ad-dialog) :where(table){display:block;width:100%;max-width:100%;overflow-x:auto;border-collapse:collapse;overscroll-behavior-inline:contain}
+:where(.sa-content,.ad-dialog) :where(th,td){padding:12px;text-align:start;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--sa-line,#eadfe4)}
+:where(.sa-content,.ad-dialog) :where(img,video,canvas){max-width:100%;height:auto}
+:where(.sa-content,.ad-dialog) :where(button,input,select,textarea,a):focus-visible{outline:3px solid var(--sa-focus,#9d2343);outline-offset:3px}
+.sa-content .agent-admin{padding:0;max-width:none}.sa-content .agent-card,.sa-content .agent-review-detail{padding:20px;border:1px solid var(--sa-line);border-radius:14px;background:var(--sa-surface);margin-block:16px}
+.sa-content .agent-admin>header p,.sa-content .authority-admin>p{max-width:65ch}.sa-content .agent-grid,.ad-agent-select{min-width:0}.ad-agent-select{display:grid;gap:8px}
+.sa-content .agent-actions,.sa-content .sa-completion-controls,.sa-content .ad-row-actions,.sa-content .agent-capabilities{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.sa-content .agent-tabs{display:flex;flex-wrap:wrap;gap:8px}.sa-content .agent-tabs button.selected{background:var(--sa-accent);color:white}.sa-content .agent-tabs button:not(.selected){background:var(--sa-surface);color:var(--sa-text)}
+.sa-content .ad-filter-bar form{flex-wrap:wrap;align-items:end}.sa-content .ad-filter-bar form label{flex:1 1 160px}.sa-content .ad-filter-bar form button{flex:0 0 auto}
+.sa-content .ad-check,.ad-dialog .ad-check,.sa-content .agent-card label:has(>input[type=checkbox]){display:flex;align-items:flex-start;gap:10px}.ad-check input{margin-top:6px}
+.ad-dialog{box-sizing:border-box;width:min(760px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);padding:20px;overflow:auto;overscroll-behavior:contain;direction:rtl;color:var(--sa-text,#282127);background:var(--sa-surface,#fff)}
+.ad-dialog>header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}.ad-dialog>header button{flex:none;min-width:42px}.ad-dialog>header h2{margin-top:0}.ad-dialog>div{min-width:0}.ad-recovery-result{display:grid;gap:14px}
+.sa-content .sa-completion{padding:24px}.sa-content .aa-admin>.ad-page-head h1{margin-block:0 8px}.sa-content .aa-tabs{gap:8px}.sa-content .agent-review-history{padding-inline-start:22px}.sa-content .agent-review-history li{padding-block:8px}
+.ad-financial .ad-footnote{font-size:.9rem}.ad-financial .ad-tabs{margin-bottom:20px}.ad-nav-group:empty{display:none}
+/* Legacy card actions have no class and otherwise inherit the shell reset. */
+body .sa-shell .sa-content button:not([class]),body .sa-shell .sa-content button[class=""],.ad-dialog button:not([class]){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;max-width:100%;padding:9px 14px;border:1px solid var(--sa-line,#dacbd0);border-radius:10px;background:var(--sa-surface,#fff);color:var(--sa-accent,#ac2041);line-height:1.6;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){.sa-content .agent-grid,.sa-content .agent-review-layout{grid-template-columns:minmax(0,1fr)}.sa-content .agent-card,.sa-content .agent-review-detail{padding:15px}.sa-content .agent-tabs{flex-wrap:nowrap;overflow-x:auto;padding-block:4px 12px;max-width:100%}.sa-content .agent-tabs button{flex:0 0 auto;white-space:nowrap}.sa-content .ad-page-head{align-items:flex-start;flex-wrap:wrap}.sa-content .sa-completion{padding:16px}.sa-content :where(td,th){max-width:260px}.ad-dialog{padding:16px}.ad-dialog button:not(header button){min-height:44px}.sa-content .agent-grid>*{max-width:100%}}

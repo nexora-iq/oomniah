@@ -1,0 +1,79 @@
+.of-site.of-cinematic[data-website-theme="red"]{
+ --surface:#fff7f4;--canvas:#fff3ef;--hero:#a70e2c;--hero-edge:#6f0b22;--footer:#7f1330;
+ --line:#ddb0b6;--feature:#f7dce0;--ribbon:#ff8598;--season:#f4a8ba;
+}
+.of-site[data-website-theme="red"] .of-navbar,.of-site[data-website-theme="red"] .of-footer{
+ --surface:#9e1230;--ink:#fff8f4;--muted:#ffe5e9;--line:#c66077;--accent:#fff4ef;--feature:#7d0f29;--on-accent:#831330;
+}
+.of-site.of-cinematic[data-website-theme="christmas"]{
+ --surface:#1d392f;--canvas:#142b25;--hero:#214b3b;--hero-edge:#112c24;--footer:#122a22;
+ --ink:#fff8e9;--muted:#e2d9c8;--line:#698278;--feature:#2e4c40;--ribbon:#e25062;--season:#ffe3a8;
+ --accent:#ffdbac;--on-accent:#2c2420;--film-frame:#405747;--film-shadow:0 25px 65px #001c16ae;
+ color-scheme:dark;
+}
+.of-site.of-cinematic[data-website-theme="valentine"]{
+ --surface:#fff7fb;--canvas:#fff3f9;--hero:#f8cfdf;--hero-edge:#e9a1bd;--footer:#f7d9e7;
+ --ink:#45192e;--muted:#693a53;--line:#dfb7cd;--feature:#f9dded;--ribbon:#c23871;--season:#b94f82;
+ --accent:#a2275f;--film-frame:#fff8fc;--film-shadow:0 26px 56px #6c164e30;
+}
+.of-site.of-cinematic[data-website-theme="eid"]{--season:#b27932;--ribbon:#9b587b;--hero:#f7eafd}
+.of-site.of-cinematic[data-website-theme="white"]{--season:#b74255}
+.of-site.of-cinematic[data-website-theme="black"]{--season:#ff819a}
+.of-seasonal-layer{display:contents;pointer-events:none}
+.of-seasonal-top{position:absolute;inset:0 0 auto;z-index:3;overflow:clip;block-size:clamp(280px,54vw,600px);color:var(--season,var(--ribbon));pointer-events:none;mask-image:linear-gradient(black 16%,#000a 48%,transparent 100%)}
+.of-site:has(.of-seasonal-top){position:relative}
+.of-seasonal-top span{position:absolute;opacity:.34;animation:oomnia-season-sway 5.2s ease-in-out infinite alternate}
+.of-seasonal-top svg{display:block;stroke-width:1.55}
+.of-site[data-website-theme="white"] .of-seasonal-top{opacity:.42}
+.of-site[data-website-theme="red"] .of-seasonal-top{background:repeating-linear-gradient(123deg,transparent 0 11%,#f5a4b226 11.1% 11.5%,transparent 11.6% 20%)}
+.of-site[data-website-theme="black"] .of-seasonal-top{background:radial-gradient(ellipse at 92% 10%,#a0385a47,transparent 55%)}
+.of-site[data-website-theme="ramadan"] .of-seasonal-top{background:radial-gradient(ellipse at 7% 0%,#d1a95040,transparent 60%);opacity:.88}
+.of-site[data-website-theme="ramadan"] .of-seasonal-top span:nth-child(3n){filter:drop-shadow(0 0 12px #f4bc6b);transform-origin:50% -6px}
+.of-site[data-website-theme="eid"] .of-seasonal-top{background:repeating-radial-gradient(ellipse at top,transparent 0 95px,#d39a6320 96px 98px,transparent 100px 135px)}
+.of-site[data-website-theme="christmas"] .of-seasonal-top{background:radial-gradient(ellipse at 80% 6%,#d934493b,transparent 50%)}
+.of-site[data-website-theme="christmas"] .of-seasonal-top span{animation:oomnia-season-snow 10s linear infinite;opacity:.56}
+.of-site[data-website-theme="valentine"] .of-seasonal-top{background:radial-gradient(ellipse at 11% 22%,#dc629460,transparent 55%)}
+.of-site[data-website-theme="valentine"] .of-seasonal-top svg{fill:currentColor;fill-opacity:.27}
+.of-seasonal-greeting,.of-website-sound{position:fixed;inset-block-end:max(.9rem,env(safe-area-inset-bottom));z-index:65;border:1px solid var(--line);color:var(--ink);background:var(--surface);box-shadow:var(--shadow)}
+.of-seasonal-greeting{inset-inline-start:50%;translate:50% 0;inline-size:max-content;max-inline-size:min(75vw,460px);display:flex;align-items:center;gap:.55rem;border-radius:20px;padding:.7rem 1rem;margin:0;text-align:start;font-weight:650;animation:oomnia-greeting 5.2s ease both}
+.of-seasonal-greeting svg{color:var(--accent);flex:none}
+.of-website-sound{inset-inline-end:max(.8rem,env(safe-area-inset-left));width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.of-website-sound:hover{color:var(--accent);border-color:var(--accent)}
+.of-seasonal-layer[data-suspended="true"] span,.of-seasonal-layer[data-suspended="true"] .of-seasonal-greeting{animation-play-state:paused}
+@keyframes oomnia-season-sway{from{transform:translateY(-7px) rotate(-13deg);opacity:.23}to{transform:translateY(12px) rotate(13deg);opacity:.65}}
+@keyframes oomnia-season-snow{0%{transform:translate(-9px,-32px);opacity:0}30%,70%{opacity:.65}100%{transform:translate(24px,118px);opacity:0}}
+@keyframes oomnia-greeting{0%,100%{opacity:0;transform:translateY(16px)}12%,86%{opacity:1;transform:none}}
+@keyframes oomnia-greeting-still{0%,90%{opacity:1}100%{opacity:0}}
+@media(max-width:550px){.of-seasonal-greeting{font-size:.83rem;max-inline-size:66vw}.of-seasonal-top span:nth-child(2n){display:none}}
+@media(prefers-reduced-motion:reduce){.of-seasonal-top span{animation:none!important}.of-seasonal-greeting{animation-name:oomnia-greeting-still}}
+
+.of-gift-guide{max-inline-size:66ch;margin-block:0 24px;color:var(--ink);line-height:1.75}
+.of-gift-guide p{margin-block:0 .55em}
+.of-detail-occasion{margin:0 0 .85rem;color:var(--muted)}
+
+/* Reserve the initial viewport while the public route bundle loads. */
+.of-cinematic .of-route-placeholder{min-height:calc(100svh - 70px)}
+.of-route-placeholder[data-home=true]{background:var(--hero)}
+
+.of-lanterns,.of-season-figure{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:clip;block-size:240px;color:var(--season,var(--ribbon))}
+.of-lantern{position:absolute;inset-block-start:0;inset-inline-start:5%;display:grid;justify-items:center;transform-origin:top center;rotate:0deg;animation:of-lantern-sway 4.8s ease-in-out infinite alternate}
+.of-lantern:nth-child(2){inset-inline-start:auto;inset-inline-end:7%;animation-delay:-2.3s}
+.of-lantern:nth-child(3){inset-inline-start:16%;animation-delay:-1.3s;scale:.76;transform-origin:top}
+.of-lantern i{width:1px;height:clamp(35px,8vw,95px);background:currentColor;opacity:.65}
+.of-lantern:nth-child(2) i{height:clamp(52px,10vw,112px)}
+.of-lantern svg{filter:drop-shadow(0 0 12px #f4bc6b80)}
+@keyframes of-lantern-sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.of-season-figure{inset-inline-start:auto;width:clamp(90px,18vw,225px);display:grid;place-content:center;justify-items:center;gap:8px;opacity:.55}
+.of-season-figure svg{width:clamp(20px,4vw,47px);height:auto;animation:oomnia-season-sway 5.2s ease-in-out infinite alternate}
+.of-christmas-tree svg:nth-child(2){width:clamp(38px,7vw,105px);color:#89caa0}
+.of-valentine-hearts{inset-inline-end:2%;color:#db3d73}
+.of-valentine-hearts svg:first-child{fill:#f794b4}
+.of-eid-garland{grid-auto-flow:column;align-content:start;padding-top:95px;inset-inline-end:3%}
+.of-eid-garland svg:nth-child(2),.of-valentine-hearts svg:nth-child(2){animation-delay:-2.1s}
+.of-seasonal-layer[data-suspended="true"] :is(.of-lantern,.of-season-figure svg){animation-play-state:paused}
+@media(max-width:600px){.of-lantern svg{width:35px;height:46px}.of-lantern:nth-child(3){display:none}.of-season-figure{opacity:.27;block-size:176px}}
+@media(prefers-reduced-motion:reduce){.of-lantern,.of-season-figure svg{animation:none}}
+.of-partners .of-rails a{display:grid;justify-items:center;align-content:center;gap:10px;min-height:130px;text-decoration:none;padding:12px}
+.of-partners .of-partner-logo{min-width:0;width:100%;height:68px;display:grid;place-items:center}
+.of-partners .of-partner-logo img{max-width:100%;max-height:68px;object-fit:contain}
+.of-partners .of-rails a strong{color:var(--ink);font-size:.92rem;line-height:1.35;overflow-wrap:anywhere}

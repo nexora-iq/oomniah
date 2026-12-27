@@ -4,10 +4,13 @@ import { Environment, OrbitControls, PerspectiveCamera, Stars, useGLTF } from '@
 import * as THREE from 'three';
 import { FaHeart, FaMusic, FaMicrophone, FaWindowMaximize } from 'react-icons/fa';
 import { supabase } from '../../.././supabase';
+import type {GiftAudioController} from '../../../theme-runtime/media/types';
+import TypedMessage from '../../../theme-runtime/TypedMessage';
 import './ThemeOneSoul.css';
 
 export interface ThemeOneSoulProps {
   roomId?: string;
+  recipientAudio?:GiftAudioController;
   role?: 'sender' | 'receiver';
   orderData?: {
     sender_name: string;
@@ -433,13 +436,14 @@ function CameraDirector({ stage }: { stage: Stage }) {
 export default function ThemeOneSoul({
   roomId: propRoomId,
   role: propRole,
-  orderData: propOrderData,
+  orderData: propOrderData,recipientAudio,
 }: ThemeOneSoulProps) {
   const params = new URLSearchParams(window.location.search);
   const roomId = propRoomId || params.get('room');
   const role: Role = propRole || (params.get('role') === 'sender' ? 'sender' : 'receiver');
   const data = propOrderData || DEFAULT_DATA;
 
+  const [messageComplete, setMessageComplete] = useState(false);
   const [stage, setStage] = useState<Stage>('sleeping');
   const [windowOpen, setWindowOpen] = useState(false);
   const [showFlash, setShowFlash] = useState(false);
@@ -498,6 +502,9 @@ export default function ThemeOneSoul({
   };
 
   const playMusic = () => {
+    if(recipientAudio){
+      recipientAudio.play();setAudioPlaying(recipientAudio.state==='playing');safeStage('music');send('music');return;
+    }
     const audio = audioRef.current;
     if (!audio || !data.audio_url) {
       safeStage('music');
@@ -573,10 +580,11 @@ export default function ThemeOneSoul({
         {(stage === 'message' || stage === 'complete' || stage === 'music') && (
           <div className="one-soul-letter">
             <div className="letter-mark"><FaHeart /></div>
-            <div className="letter-names">{data.sender_name} <span>♡</span> {data.receiver_name}</div>
-            <p>{data.message}</p>
+            <div className="letter-names">إلى <bdi>{data.receiver_name}</bdi></div>
+            <TypedMessage className="one-soul-message" text={data.message} transition="paper" onStateChange={setMessageComplete} />
+            <div className="letter-names" style={{visibility: messageComplete ? undefined : 'hidden'}}>من <bdi>{data.sender_name}</bdi></div>
             {stage !== 'music' && (
-              <button className="one-soul-music" onClick={playMusic}>
+              <button className="one-soul-music" disabled={!messageComplete} style={{visibility: messageComplete ? undefined : 'hidden'}} onClick={playMusic}>
                 <FaMusic /> {data.audio_url ? 'استمع إلى الأغنية' : 'استمع إلى الرسالة'}
               </button>
             )}
@@ -589,7 +597,7 @@ export default function ThemeOneSoul({
 
       <audio
         ref={audioRef}
-        src={data.audio_url || undefined}
+        src={recipientAudio?undefined:(data.audio_url || undefined)}
         onEnded={() => setAudioPlaying(false)}
         preload="metadata"
       />

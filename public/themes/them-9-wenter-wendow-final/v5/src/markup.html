@@ -1,0 +1,83 @@
+<main id="rain-story" class="rain-story" dir="rtl" data-scene="waiting">
+  <div class="room" aria-hidden="true">
+    <img id="window" class="window" alt="">
+    <canvas id="rain" class="rain"></canvas>
+    <div class="candle"></div>
+  </div>
+  <div id="heart-glass" class="heart-glass" hidden>
+    <canvas id="heart" class="heart" aria-hidden="true"></canvas>
+    <svg id="heart-guide" viewBox="0 0 1000 850" aria-hidden="true">
+      <path d="M500 220C425 75 270 35 145 100C25 162 25 320 105 425C185 540 334 682 500 810C666 682 815 540 895 425C975 320 975 162 855 100C730 35 575 75 500 220Z"/>
+    </svg>
+    <button id="draw" type="button" class="draw-area"></button>
+    <canvas id="recipient" class="recipient name" role="img"></canvas>
+  </div>
+  <section id="intro" class="scene intro" hidden>
+    <h1 id="intro-title"></h1><p id="intro-subtitle"></p>
+    <button id="start" type="button" class="gold-button advance"></button>
+  </section>
+  <section id="drawing" class="scene drawing" hidden><h1 id="draw-title"></h1></section>
+  <section id="revealed" class="scene revealed" hidden>
+    <p id="recipient-line"></p><button id="show-sender" type="button" class="gold-button advance"></button>
+  </section>
+  <div id="envelope" class="envelope" hidden data-step="ribbon">
+    <img id="envelope-back" class="envelope-back" alt="">
+    <img id="envelope-flap" class="envelope-flap" alt="">
+    <button id="pull-paper" type="button" class="paper-grip" hidden><img id="paper-prop" alt=""></button>
+    <img id="envelope-front" class="envelope-front" alt="">
+    <img id="envelope-closed" class="envelope-closed" alt="">
+    <img id="wrapped" class="wrapped" alt="">
+    <canvas id="cloth" class="cloth" aria-hidden="true"></canvas>
+    <button id="pull-ribbon" type="button" class="tail-grip" hidden></button>
+  </div>
+  <img id="loose" class="loose" alt="" hidden>
+  <section id="sender-scene" class="scene sender-scene" hidden>
+    <canvas id="sender" class="sender name" role="img"></canvas>
+    <p id="sender-line"></p><button id="go-to-ribbon" type="button" class="gold-button advance scene-bottom"></button>
+  </section>
+  <section id="untying" class="scene untying" hidden>
+    <h1>بعض الحجي صعب ينكال...<br><span id="ribbon-line"></span></h1>
+    <div id="gesture-cue" class="gesture-cue scene-bottom" aria-live="polite"><span id="gesture-label"></span><span id="gesture-arrow" class="gesture-arrow" aria-hidden="true"></span></div>
+  </section>
+  <section id="letter" class="scene letter-scene" hidden>
+    <article class="letter">
+      <div class="letter-name"><bdi id="letter-to"></bdi></div>
+      <div id="message" class="message" dir="auto"></div>
+      <div id="pages"></div>
+      <div class="letter-name signature"><bdi id="signature"></bdi></div>
+    </article>
+    <button id="finish-letter" type="button" class="gold-button advance scene-bottom">خلّيها ذكرى</button>
+  </section>
+  <section id="album" class="scene album" hidden>
+    <h1>أكو لحظات، حتى المطر ما يگدر يمحيها.</h1>
+    <div id="gallery" class="gallery" dir="ltr" role="region" aria-label="صور الهدية" tabindex="0">
+      <svg class="rope" viewBox="0 0 1000 90" preserveAspectRatio="none" aria-hidden="true"><path d="M-5 12 Q500 135 1005 12"/></svg>
+      <div id="photos" class="photos"></div>
+    </div>
+    <div id="album-tools" class="album-tools" hidden>
+      <div class="gesture-cue"><span id="swipe-label"></span><span class="gesture-arrow" aria-hidden="true">⟷</span></div>
+      <div id="dots" class="dots" dir="ltr"></div>
+    </div>
+    <button id="finish-album" type="button" class="gold-button advance scene-bottom">خلّيها ذكرى</button>
+  </section>
+  <section id="ending" class="scene ending" hidden>
+    <h1 id="ending-line"></h1>
+    <div class="memory-card">
+      <img id="memory-base" class="memory-base" alt="">
+      <canvas id="memory" class="memory" role="img"></canvas>
+    </div>
+    <div class="memory-actions">
+      <button id="save" type="button" class="gold-button save"></button>
+      <button id="replay" type="button" class="gold-button replay">نعيد الرحلة؟</button>
+    </div>
+  </section>
+  <dialog id="save-dialog" class="save-dialog" aria-label="حفظ الذكرى">
+    <button id="close-save" type="button" class="close-save" aria-label="إغلاق">×</button>
+    <img id="save-preview" alt="معاينة بطاقة الذكرى">
+    <label id="personal-option"><input id="personal" type="checkbox"> إظهار الأسماء</label>
+    <div class="save-actions"><button id="download" type="button" class="gold-button">حفظ الصورة</button><button id="share" type="button" class="gold-button" hidden>مشاركة</button></div>
+    <p id="save-status" role="status" hidden></p>
+  </dialog>
+  <div id="retry" class="retry" hidden><p>تعذّر تجهيز الهدية.</p><button id="retry-assets" type="button" class="gold-button">حاول مرة ثانية</button></div>
+  <div id="song" class="song" aria-hidden="true"></div>
+</main>

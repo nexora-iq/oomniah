@@ -1,0 +1,33 @@
+{
+  "id": "/control/platform/overview",
+  "name": "إدارة أمنية",
+  "short_name": "إدارة أمنية",
+  "description": "مساحة عمل المؤسس",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/control/platform/overview",
+  "scope": "/control/platform/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#D71932",
+  "icons": [
+    {
+      "src": "/pwa/admin-red-v2-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/admin-red-v2-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/admin-red-v2-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

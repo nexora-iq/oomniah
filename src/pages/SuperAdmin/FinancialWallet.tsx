@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabase';
 import Swal from 'sweetalert2';
+import { readStoredSaleAmounts, summarizeStoredSales } from '../../finance/saleCalculations';
+import { appendOperationalEvent } from '../../security/client';
 import { 
   FaBook, FaExclamationCircle, FaCheckCircle, 
   FaHandHoldingUsd, FaReceipt, FaPrint, 
@@ -63,9 +65,7 @@ export default function FinancialWallet() {
             const linkDate = new Date(l.created_at);
             const isWithinTime = timeFilter === 'all' ? true : linkDate >= filterDate;
             
-            const barcodePrice = l.is_barcode ? 3000 : 0;
-            const actualPrice = Number(l.price || 0) + barcodePrice; 
-            const platformCut = Number(l.owner_cut || 0) + barcodePrice; 
+            const { gross: actualPrice, platformShare: platformCut } = readStoredSaleAmounts(l);
 
             const themeName = themesData?.find(t => t.id === l.theme_id)?.name || 'ثيم غير محدد';
             const creator = profilesData?.find(p => p.id === l.creator_id || p.id === l.created_by);
@@ -84,8 +84,7 @@ export default function FinancialWallet() {
             return l.is_cleared === false && isWithinTime;
           });
 
-          const totalGross = validLinks.reduce((sum: number, l: any) => sum + Number(l.price || 0) + (l.is_barcode ? 3000 : 0), 0); 
-          const totalPlatformShare = validLinks.reduce((sum: number, l: any) => sum + Number(l.owner_cut || 0) + (l.is_barcode ? 3000 : 0), 0); 
+          const { gross: totalGross, platformShare: totalPlatformShare } = summarizeStoredSales(validLinks);
           const linkIdsToClear = validLinks.map((l: any) => l.id);
 
           grandTotalGross += totalGross;
@@ -142,10 +141,10 @@ export default function FinancialWallet() {
         return;
       }
       
-      await supabase.from('system_logs').insert([{ 
+      await appendOperationalEvent({
         admin_name: 'المدير العام', pos_name: branchName, action_type: 'تصفية مالية', 
         details: `تصفية مالية واستلام مبلغ ${totalPlatformShare.toLocaleString()} د.ع من فرع ${branchName}` 
-      }]);
+      });
       
       Toast.fire({ icon: 'success', title: 'تم تصفير الحساب بنجاح!' });
       setClearingBranchId(null);

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import {signInPath} from '../../routing/paths';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../supabase';
 import Swal from 'sweetalert2';
@@ -6,10 +7,13 @@ import { Toast } from '../../toast';
 import { QRCodeSVG } from 'qrcode.react'; 
 import POSDashboard from './POSDashboard';
 import { POSStorage } from './posStorage';
+import OrderContextFields from './OrderContextFields';
+import { calculateSaleQuote, resolvePlatformPercentage } from '../../finance/saleCalculations';
+import { SECURITY_RPC_V1 } from '../../security/client';
 import { 
   FaStore, FaUserCircle, FaSignOutAlt, FaVenus, FaMars, 
-  FaPalette, FaClock, FaUser, FaGift, FaPen, FaMusic, 
-  FaUpload, FaYoutube, FaMoneyBillWave, FaLink, 
+  FaPalette, FaClock, FaUser, FaGift, FaPen,
+  FaMoneyBillWave, FaLink,
   FaCheckCircle, FaCopy, FaSpinner, FaQrcode, FaDownload, 
   FaSave, FaFolderOpen, FaChartPie, FaCalendarDay, FaTicketAlt, FaWhatsapp
 } from 'react-icons/fa';
@@ -42,10 +46,10 @@ export default function POS() {
   const [generatedLink, setGeneratedLink] = useState('');
   
   const [isGenerating, setIsGenerating] = useState(false); 
+  const pendingSaleId = useRef<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(''); 
 
-  const [audioFile, setAudioFile] = useState<File | null>(null);
 
   // حالات ميزة الباركود
   const [withBarcode, setWithBarcode] = useState(false);
@@ -74,14 +78,14 @@ export default function POS() {
   useEffect(() => {
     const init = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return navigate('/secure-portal-access');
+      if (!session) return navigate(signInPath,{replace:true});
 
       const { data: profile } = await supabase.from('profiles').select('fullname, is_blocked').eq('id', session.user.id).single();
       if (profile) {
         if (profile.is_blocked) {
           await supabase.auth.signOut();
           Toast.fire({ icon: 'error', title: 'حسابك محظور من قبل الإدارة!' });
-          return navigate('/secure-portal-access');
+          return navigate(signInPath,{replace:true});
         }
         setAdminName(profile.fullname);
       }
@@ -92,10 +96,10 @@ export default function POS() {
         setPosId(posData.id);
         currentBranchId = posData.id; 
         setPosName(posData.name);
-        setPlatformPercentage(Number(posData.owner_percentage) || 50); 
+        setPlatformPercentage(resolvePlatformPercentage(posData.owner_percentage));
       } else {
         Toast.fire({ icon: 'error', title: 'خطأ أمني: رابط الفرع غير صالح.' });
-        return navigate('/secure-portal-access');
+        return navigate(signInPath,{replace:true});
       }
 
       const { data: th } = await supabase.from('themes').select('*').eq('status', 'active');
@@ -110,10 +114,13 @@ export default function POS() {
       // 🌟 جلب روابط اليوم للوحة التحكم 🌟
       const todayString = new Date().toISOString().split('T')[0];
       const { data: links } = await supabase.from('gift_links')
-         .select('id, short_id, price, sender_name, created_at, themes(slug)')
+         .select('id, short_id, price, sender_name, created_at, theme_id')
          .eq('creator_id', session.user.id)
          .gte('created_at', todayString);
-      setTodayLinks(links || []);
+      // gift_links.theme_id is text, with no FK to themes.id. Do not ask
+      // PostgREST to infer a relationship that the reported schema does not have.
+      const knownThemes = new Map((th || []).map(theme => [theme.id, theme]));
+      setTodayLinks((links || []).map(link => ({ ...link, themes: knownThemes.get(link.theme_id) ?? null })));
 
       setLoading(false);
       setTimeout(() => setShowSplash(false), 4000); 
@@ -213,59 +220,22 @@ export default function POS() {
   const selectedTheme = themes.find(t => t.id === formData.theme_id);
   const durationBasePrice = DURATION_PRICES[formData.duration_type].price;
   
-  let originalBasePrice = 0;
-  if (formData.duration_type === 'trial') {
-    originalBasePrice = 0;
-  } else {
-    if (selectedTheme?.is_multiplayer) {
-      originalBasePrice = Number(selectedTheme.price || 0) + durationBasePrice;
-    } else {
-      originalBasePrice = durationBasePrice;
-    }
-  }
-
-  const originalBarcodePrice = withBarcode && formData.duration_type !== 'trial' ? 3000 : 0;
-  const originalTotalPrice = originalBasePrice + originalBarcodePrice;
-
-  let discountAmount = 0;
-  if (appliedCoupon && formData.duration_type !== 'trial') {
-    if (appliedCoupon.discount_type === 'percentage') {
-      discountAmount = originalTotalPrice * (appliedCoupon.discount_value / 100);
-    } else {
-      discountAmount = appliedCoupon.discount_value;
-    }
-    if (discountAmount > originalTotalPrice) discountAmount = originalTotalPrice;
-  }
-
-  const finalPrice = originalTotalPrice - discountAmount;
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) {
-      setAudioFile(null);
-      return;
-    }
-    if (file.type !== "audio/mpeg" && !file.name.toLowerCase().endsWith('.mp3')) {
-      Toast.fire({ icon: 'error', title: 'يقبل ملفات (MP3) فقط!' });
-      e.target.value = ''; 
-      return;
-    }
-    const MAX_SIZE = 3 * 1024 * 1024; 
-    if (file.size > MAX_SIZE) {
-      Toast.fire({ icon: 'error', title: 'حجم الملف كبير جداً! الأقصى 3 ميغا.' });
-      e.target.value = '';
-      return;
-    }
-    setAudioFile(file);
-  };
+  const { originalTotalPrice, discountAmount, finalPrice, ownerCut, pageCut } = calculateSaleQuote({
+    basePrice: durationBasePrice + (selectedTheme?.is_multiplayer ? Number(selectedTheme.price || 0) : 0),
+    withBarcode,
+    isTrial: formData.duration_type === 'trial',
+    platformPercentage,
+    coupon: appliedCoupon,
+  });
 
   const handleLogout = async () => {
       if (isLoggingOut) return;
       setIsLoggingOut(true);
       try {
-          await supabase.from('system_logs').insert([{ admin_name: adminName, pos_name: posName, action_type: 'تسجيل خروج', details: `قام الموظف بتسجيل الخروج` }]);
+          if (SECURITY_RPC_V1) await supabase.rpc('oomniah_log_logout_v1');
+          else await supabase.from('system_logs').insert([{ admin_name: adminName, pos_name: posName, action_type: 'تسجيل خروج', details: `قام الموظف بتسجيل الخروج` }]);
           await supabase.auth.signOut();
-          navigate('/secure-portal-access');
+          navigate(signInPath,{replace:true});
       } catch (error) {
           Toast.fire({ icon: 'error', title: 'حدث خطأ أثناء تسجيل الخروج.' });
           setIsLoggingOut(false);
@@ -282,27 +252,11 @@ export default function POS() {
 
     const { data: { session } } = await supabase.auth.getSession();
 
+    if (SECURITY_RPC_V1 && !session) { Toast.fire({ icon: 'error', title: 'يلزم تسجيل الدخول لإنشاء البيع.' }); return; }
     setIsGenerating(true);
     setUploadProgress('جاري التجهيز...');
 
-    let finalSongUrl = formData.song_url.trim();
-
-    if (audioFile) {
-      setUploadProgress('جاري الرفع...');
-      const uniqueFileName = `${Math.random().toString(36).substring(2, 15)}_${Date.now()}.mp3`;
-
-      const { error: uploadError } = await supabase.storage.from('songs').upload(uniqueFileName, audioFile);
-
-      if (uploadError) {
-        Toast.fire({ icon: 'error', title: 'فشل رفع الصوت.' });
-        setIsGenerating(false);
-        return;
-      }
-
-      const { data: publicUrlData } = supabase.storage.from('songs').getPublicUrl(uniqueFileName);
-      finalSongUrl = publicUrlData.publicUrl;
-    }
-
+    try {
     setUploadProgress('جاري التشفير...');
 
     const selTheme = themes.find(t => t.id === formData.theme_id);
@@ -319,13 +273,32 @@ export default function POS() {
     const shortId = Math.random().toString(36).substring(2, 10);
     const isCleared = formData.duration_type === 'trial'; 
 
-    const platformRatio = platformPercentage / 100;
-    const branchRatio = (100 - platformPercentage) / 100;
-
-    const ownerCut = finalPrice * platformRatio; 
-    const pageCut = finalPrice * branchRatio;  
-
-    const { data, error } = await supabase.from('gift_links').insert([{
+    const pendingKey = `oomniah_pending_sale_${session?.user?.id}_${posId}`;
+    if (SECURITY_RPC_V1 && !pendingSaleId.current) {
+      try { pendingSaleId.current = sessionStorage.getItem(pendingKey); } catch { /* Use memory when storage is blocked. */ }
+      pendingSaleId.current ||= crypto.randomUUID();
+      try { sessionStorage.setItem(pendingKey,pendingSaleId.current); } catch { /* No gift content is stored. */ }
+    }
+    let recovered: { short_id: string; theme_slug: string | null } | null = null;
+    if (SECURITY_RPC_V1) {
+      const status = await supabase.rpc('oomniah_sale_status_v1', { p_request_id: pendingSaleId.current });
+      if (status.error) { Toast.fire({ icon: 'error', title: 'تعذر التحقق من الطلب السابق. أعد المحاولة.' }); setIsGenerating(false); return; }
+      recovered = status.data;
+      if (recovered && !recovered.theme_slug) {
+        Toast.fire({ icon: 'warning', title: 'الطلب السابق موجود، لكن تعذر تحديد رابط ثيمه. راجع الإدارة قبل إنشاء بديل.' });
+        setIsGenerating(false); return;
+      }
+    }
+    const { data, error } = SECURITY_RPC_V1
+      ? recovered ? { data: recovered, error: null } : await supabase.rpc('oomniah_create_sale_v1', {
+        p_request_id: pendingSaleId.current,
+        p_input: { page_id: posId, theme_id: formData.theme_id, sender_name: formData.sender_name.trim(),
+          recipient_name: formData.recipient_name.trim(), recipient_gender: formData.recipient_gender,
+          song_url: '', song_start_seconds: 0,
+          message: formData.message.trim(), duration_type: formData.duration_type, with_barcode: withBarcode,
+          coupon_code: appliedCoupon?.code ?? null },
+      })
+      : await supabase.from('gift_links').insert([{
       page_id: posId,
       pos_id: posId, 
       theme_id: formData.theme_id, 
@@ -334,8 +307,8 @@ export default function POS() {
       sender_name: formData.sender_name.trim(), 
       recipient_name: formData.recipient_name.trim(), 
       recipient_gender: formData.recipient_gender,
-      song_url: finalSongUrl, 
-      song_start_seconds: Number(formData.song_start_seconds) || 0,
+      song_url: '',
+      song_start_seconds: 0,
       message: formData.message.trim(), 
       duration_type: formData.duration_type,
       price: finalPrice, 
@@ -352,30 +325,41 @@ export default function POS() {
       is_barcode: withBarcode 
     }]).select('short_id').single();
 
-    if (error) {
+    if (error?.message === 'LEGACY_POS_CUTOVER_REQUIRED') {
+      Toast.fire({ icon: 'warning', title: 'توقّف الإصدار الجديد من هذا المسار. استخدم نقاط البيع من مساحة الوكيل أو تواصل مع إدارة أمنية لتفعيلها.' });
+      setIsGenerating(false);
+    } else if (error) {
       Toast.fire({ icon: 'error', title: `خطأ بالتوليد: ${error.message}` });
       setIsGenerating(false);
     } else if (data) {
-      const themeSlug = selTheme?.slug || 'gift';
+      const themeSlug = data.theme_slug || selTheme?.slug || 'gift';
       const fullUrl = `${window.location.origin}/${themeSlug}/${data.short_id}`;
 
       const actionText = formData.duration_type === 'trial' ? 'توليد رابط تجريبي (تصوير)' : 'توليد رابط';
       let barcodeLog = withBarcode ? ' (+ باقة الباركود المميز)' : '';
       let couponLog = appliedCoupon ? ` (بخصم كوبون: ${appliedCoupon.code})` : '';
       
-      await supabase.from('system_logs').insert([{
+      if (!SECURITY_RPC_V1) await supabase.from('system_logs').insert([{
         admin_name: adminName, pos_name: posName, action_type: actionText,
-        details: `توليد ثيم (${selTheme?.name})${barcodeLog}${couponLog} | السعر بعد الخصم: ${finalPrice} | حصة المنصة: ${ownerCut} | الرابط: ${fullUrl}`
+        details: `توليد ثيم (${selTheme?.name})${barcodeLog}${couponLog} | السعر بعد الخصم: ${finalPrice} | حصة المنصة: ${ownerCut}`
       }]);
       
-      if (appliedCoupon) {
+      if (appliedCoupon && !SECURITY_RPC_V1) {
         await supabase.from('coupons').update({ used_count: appliedCoupon.used_count + 1 }).eq('id', appliedCoupon.id);
       }
 
       setGeneratedLink(fullUrl);
+      if (SECURITY_RPC_V1) {
+        pendingSaleId.current = null;
+        try { sessionStorage.removeItem(pendingKey); } catch { /* Best effort UUID cleanup. */ }
+        if (recovered) Toast.fire({ icon: 'info', title: 'تم استرجاع الطلب السابق دون إنشاء بيع آخر.' });
+      }
       setShowModal(true);
       setIsGenerating(false);
-      setAudioFile(null); 
+    }
+    } catch {
+      Toast.fire({ icon: 'error', title: 'تعذر إتمام الطلب. أعد المحاولة للتحقق دون تكرار البيع.' });
+      setIsGenerating(false);
     }
   };
 
@@ -446,7 +430,7 @@ export default function POS() {
         @keyframes pulseHint { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
         @keyframes splashOut { 0% { opacity: 1; pointer-events: auto; } 100% { opacity: 0; pointer-events: none; visibility: hidden; } }
       `}</style>
-      <div className="splash-logo-wrapper"><div className="splash-glow"></div><img src="/oomniah-logo.png" alt="أمنية" className="splash-logo" onError={(e) => { e.currentTarget.style.display = 'none' }} /></div>
+      <div className="splash-logo-wrapper"><div className="splash-glow"></div><img src="/brand/v1/wordmark-red.png" alt="أمنية" className="splash-logo" onError={(e) => { e.currentTarget.style.display = 'none' }} /></div>
       <h1 className="splash-brand">أُمنيــــة</h1>
       <h2 className="splash-welcome">أهلاً بك، <span style={{ color: '#dc2626' }}>{adminName || 'جاري التحميل...'}</span></h2>
       <div className="splash-hint">اضغط للتخطي</div>
@@ -490,7 +474,7 @@ export default function POS() {
       
       <div className="top-header">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-          <img src="/oomniah-logo.png" alt="أمنية" style={{ width: '32px', height: '32px', objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
+          <img src="/brand/v1/wordmark-red.png" alt="أمنية" style={{ width: '32px', height: '32px', objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
           <h1 style={{ fontSize: '20px', fontWeight: '900', color: '#dc2626', margin: 0, fontFamily: '"Aref Ruqaa", serif' }}>أمنية</h1>
         </div>
         <div className="header-badges" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -593,32 +577,6 @@ export default function POS() {
           </div>
         </div>
 
-        <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px', color: '#1e293b', fontSize: '13px', fontWeight: 'bold' }}>
-            <FaMusic style={{ color: '#dc2626' }} /> صوت المفاجأة (اختياري)
-          </label>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-             <div className="upload-btn-wrapper">
-               <div className="upload-btn-styled" style={audioFile ? { background: '#f0fdf4', borderColor: '#22c55e', color: '#16a34a' } : {}}>
-                 <FaUpload style={{ fontSize: '18px' }} /><span>{audioFile ? `تم: ${audioFile.name}` : 'رفع ملف MP3'}</span>
-               </div>
-               <input type="file" accept=".mp3, audio/mpeg" disabled={!!formData.song_url} onChange={handleFileChange} />
-             </div>
-             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-               <hr style={{ flex: 1, border: '0', borderTop: '1px solid #cbd5e1' }} />
-               <span style={{ color: '#94a3b8', fontSize: '11px', fontWeight: 'bold' }}>أو يوتيوب</span>
-               <hr style={{ flex: 1, border: '0', borderTop: '1px solid #cbd5e1' }} />
-             </div>
-             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-               <div style={{ flex: '1 1 180px', position: 'relative' }}>
-                 <FaYoutube style={{ position: 'absolute', right: '12px', top: '12px', color: '#dc2626', fontSize: '16px' }} />
-                 <input type="text" placeholder="رابط يوتيوب" disabled={!!audioFile} value={formData.song_url} onChange={e => setFormData({...formData, song_url: e.target.value})} className="custom-input" style={{ background: audioFile ? '#f1f5f9' : '#fff', paddingRight: '36px' }} />
-               </div>
-               <input type="number" placeholder="الثواني" value={formData.song_start_seconds} onChange={e => setFormData({...formData, song_start_seconds: Number(e.target.value)})} className="custom-input" style={{ flex: '1 1 100px' }} />
-             </div>
-          </div>
-        </div>
-
         <div>
           <div className={`barcode-toggle ${withBarcode ? 'active' : ''}`} onClick={() => setWithBarcode(!withBarcode)}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -688,6 +646,8 @@ export default function POS() {
             )}
           </div>
         )}
+
+        <OrderContextFields key={generatedLink} disabled={isGenerating} />
 
         <div style={{ background: '#f0fdf4', padding: '12px 16px', borderRadius: '12px', border: '1px solid #bbf7d0', marginTop: '10px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

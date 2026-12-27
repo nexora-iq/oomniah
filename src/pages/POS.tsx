@@ -447,7 +447,7 @@ export default function POS() {
         @keyframes pulseHint { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
         @keyframes splashOut { 0% { opacity: 1; pointer-events: auto; } 100% { opacity: 0; pointer-events: none; visibility: hidden; } }
       `}</style>
-      <div className="splash-logo-wrapper"><div className="splash-glow"></div><img src="/oomniah-logo.png" alt="أمنية" className="splash-logo" onError={(e) => { e.currentTarget.style.display = 'none' }} /></div>
+      <div className="splash-logo-wrapper"><div className="splash-glow"></div><img src="/brand/v1/wordmark-red.png" alt="أمنية" className="splash-logo" onError={(e) => { e.currentTarget.style.display = 'none' }} /></div>
       <h1 className="splash-brand">أُمنيــــة</h1>
       <h2 className="splash-welcome">أهلاً بك، <span style={{ color: '#dc2626' }}>{adminName || 'جاري التحميل...'}</span></h2>
       <div className="splash-hint">اضغط للتخطي</div>
@@ -491,7 +491,7 @@ export default function POS() {
       
       <div className="top-header">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-          <img src="/oomniah-logo.png" alt="أمنية" style={{ width: '32px', height: '32px', objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
+          <img src="/brand/v1/wordmark-red.png" alt="أمنية" style={{ width: '32px', height: '32px', objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
           <h1 style={{ fontSize: '20px', fontWeight: '900', color: '#dc2626', margin: 0, fontFamily: '"Aref Ruqaa", serif' }}>أمنية</h1>
         </div>
         <div className="header-badges" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>

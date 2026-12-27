@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+    <script src="/theme-runtime/theme-preload.js"></script>
+    <link rel="stylesheet" href="/theme-runtime/gift-media.css" data-gift-media-style="true">
+    <link rel="stylesheet" href="/theme-runtime/theme-galleries.css">
+    <link rel="stylesheet" href="/theme-runtime/message-ux.css" data-message-style="true" onerror="this.dataset.failed='1'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>لعبة النجوم ✨</title>
@@ -230,7 +234,7 @@
     <!-- 🎵 بطاقة الموسيقى -->
     <div class="player-card" id="musicCard">
         <div class="player-header">🎵 أغنيتنا المفضلة</div>
-        <div class="player-art"><img src="oomniah-logo.png" alt="Oomniah Logo"></div>
+        <div class="player-art"><img src="/brand/v1/wordmark-red.svg" alt="أمنية OOMNIA"></div>
         <div class="progress-container" id="progressContainer">
             <div class="progress-bar" id="progressBar">
                 <div class="progress-current" id="progressCurrent"><div class="progress-knob" id="progressKnob"></div></div>
@@ -269,16 +273,16 @@
             </div>
 
             <div style="display: flex; flex-direction: column; gap: 10px;">
-                <a href="https://www.instagram.com/oomnia.1/" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); color: #ffffff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px;">تواصل معنا عبر الانستغرام 📸</a>
+                <a href="/contact" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); color: #ffffff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px;">تواصل معنا عبر حسابات أمنية 📸</a>
                 <a href="/" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #1e293b; color: #ffffff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; border: 1px solid rgba(255,255,255,0.1);">زيارة الموقع الرسمي للمنصة 🌐</a>
             </div>
             <p style="color: #64748b; font-size: 12px; font-weight: bold; margin-top: 20px; margin-bottom: 0;">شاكرين تعاونكم — إدارة أمنية</p>
         </div>
     </div>
 
-    <script>
+    <script type="application/x-oomniah-scene">
         // 🌟 1. سحب البيانات
-        const urlParams = new URLSearchParams(window.location.search);
+        const urlParams = (window.__giftParams || new URLSearchParams(window.location.search));
         const recipient = urlParams.get('recipient') || 'اسم المستلم';
         const sender = urlParams.get('sender') || 'اسم المرسل';
         const message = (urlParams.get('message') || 'هنا تظهر الرسالة التي ترسلها للمتجر عند شراء الرابط.').replace(/\n/g, '<br>');
@@ -338,27 +342,30 @@
         if (hasAudio) {
             if (isMp3File) {
                 localAudio = new Audio(rawAudioUrl);
-                localAudio.preload = 'auto';
+                localAudio.preload = 'metadata';
                 localAudio.addEventListener('ended', () => { localAudio.currentTime = startTime; localAudio.play(); });
                 isAudioLoaded = true;
             } else {
                 function getYoutubeId(url) {
                     const m = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/);
-                    return (m && m[2].length === 11) ? m[2] : 'dQw4w9WgXcQ';
+                    return (m && m[2].length === 11) ? m[2] : '';
                 }
                 const tag = document.createElement('script');
                 tag.src = "https://www.youtube.com/iframe_api";
                 document.head.appendChild(tag);
                 
                 window.onYouTubeIframeAPIReady = function() {
+                    if (!getYoutubeId(rawAudioUrl)) return;
                     let ytContainer = document.createElement('div');
                     ytContainer.id = 'yt-audio-player-inner';
                     document.getElementById('youtube-wrapper').appendChild(ytContainer);
 
                     ytPlayer = new YT.Player('yt-audio-player-inner', {
                         videoId: getYoutubeId(rawAudioUrl),
-                        playerVars: { 'autoplay': 1, 'controls': 0, 'start': startTime, 'playsinline': 1, 'mute': 1 },
+                        playerVars: { 'autoplay': 0, 'controls': 0, 'start': startTime, 'playsinline': 1, 'mute': 1 },
                         events: {
+                            'onError': (event) => window.__giftAudioError?.(event.data),
+                            'onAutoplayBlocked': () => window.__giftAudioBlocked ? window.__giftAudioBlocked() : window.__giftAudioRetry?.(() => ytPlayer?.playVideo()),
                             'onReady': (e) => { 
                                 isAudioLoaded = true; 
                                 e.target.pauseVideo();
@@ -366,7 +373,7 @@
                             },
                             'onStateChange': (e) => {
                                 if (e.data === YT.PlayerState.PLAYING) { if(playPauseBtn) playPauseBtn.innerText = '⏸'; startProgressTracker(); }
-                                else if (e.data === YT.PlayerState.ENDED) { ytPlayer.seekTo(startTime, true); ytPlayer.playVideo(); }
+                                else if (e.data === YT.PlayerState.ENDED) { ytPlayer.seekTo(startTime, true); (window.__giftCanPlay() && ytPlayer.playVideo()); }
                                 else { if(playPauseBtn) playPauseBtn.innerText = '▶'; }
                             }
                         }
@@ -378,7 +385,8 @@
         // 🌟 دالة بدء اللعبة وتشغيل الصوت 🌟
         function startSearch() {
             // 🌟 كسر حماية المتصفح وإجبار الصوت على العمل من الوقت المحدد 🌟
-            if (hasAudio) {
+            if (window.oomniahStartAudio) window.oomniahStartAudio();
+            else if (hasAudio) {
                 if (isMp3File && localAudio) {
                     localAudio.currentTime = startTime;
                     localAudio.play().catch(e => console.log(e));
@@ -387,7 +395,7 @@
                     try { 
                         ytPlayer.unMute(); 
                         ytPlayer.seekTo(startTime, true); // إجبار التقديم للثانية المحددة
-                        ytPlayer.playVideo(); 
+                        (window.__giftCanPlay() && ytPlayer.playVideo()); 
                         if(playPauseBtn) playPauseBtn.innerText = '⏸'; 
                     } catch(e){}
                 }
@@ -403,6 +411,10 @@
             hiddenStar.style.top = y + '%';
             setTimeout(() => { hiddenStar.style.display = 'block'; }, 500);
         }
+
+        window.oomniahBeginRecipientScene = () => {
+            if (document.getElementById('slide-1').classList.contains('active')) startSearch();
+        };
 
         function revealMessage() {
             document.getElementById('slide-2').classList.remove('active');
@@ -455,7 +467,7 @@
             } else if (!isMp3File && ytPlayer) {
                 const state = ytPlayer.getPlayerState();
                 if (state === YT.PlayerState.PLAYING) { ytPlayer.pauseVideo(); if(playPauseBtn) playPauseBtn.innerText = '▶'; }
-                else { ytPlayer.playVideo(); if(playPauseBtn) playPauseBtn.innerText = '⏸'; }
+                else { (window.__giftCanPlay() && ytPlayer.playVideo()); if(playPauseBtn) playPauseBtn.innerText = '⏸'; }
             }
         }
         if(playPauseBtn) playPauseBtn.addEventListener('click', toggleAudio);
@@ -515,7 +527,7 @@
             const newTime = startTime + ((percent / 100) * (actualDuration - startTime));
 
             if (isMp3File && localAudio) { localAudio.currentTime = newTime; if(localAudio.paused) localAudio.play(); } 
-            else if (!isMp3File && ytPlayer && typeof ytPlayer.seekTo === 'function') { ytPlayer.seekTo(newTime, true); ytPlayer.playVideo(); }
+            else if (!isMp3File && ytPlayer && typeof ytPlayer.seekTo === 'function') { ytPlayer.seekTo(newTime, true); (window.__giftCanPlay() && ytPlayer.playVideo()); }
             if(playPauseBtn) playPauseBtn.innerText = '⏸';
         }
 
@@ -563,5 +575,8 @@
             }
         }
     </script>
+
+<script type="application/x-oomniah-scene">window.oomniahLegacyAudio = () => ({ localAudio, ytPlayer, isAudioLoaded, stopProgress:()=>clearInterval(progressInterval), hasAudio: !!rawAudioUrl.trim() });</script>
+<script type="module" src="/theme-runtime/legacy-bridge.js" onerror="parent.postMessage({protocol:'oomniah-theme-v1',channel:(window.__giftParams || new URLSearchParams(location.search)).get('gift_channel'),type:'error'},location.origin)"></script>
 </body>
 </html>

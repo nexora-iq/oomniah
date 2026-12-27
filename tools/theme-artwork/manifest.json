@@ -1,0 +1,241 @@
+{
+  "revision": "v1",
+  "items": [
+    {
+      "slug": "them-1-hello-kitty",
+      "name": "وردة كيتي",
+      "release": "v4",
+      "images": {
+        "catalog": {
+          "path": "public/official/launch-artwork/v1/them-1-hello-kitty/v4/catalog.webp",
+          "width": 1080,
+          "height": 800,
+          "bytes": 49070
+        },
+        "share": {
+          "path": "public/official/launch-artwork/v1/them-1-hello-kitty/v4/share.jpg",
+          "width": 1200,
+          "height": 630,
+          "bytes": 79704
+        }
+      },
+      "sources": [
+        "public/themes/them-1-hello-kitty/v4/src/kitty-rig.js",
+        "public/themes/them-1-hello-kitty/v4/src/theme-render.js",
+        "public/themes/them-1-hello-kitty/v4/assets/props/rose-bouquet.png",
+        "public/themes/them-1-hello-kitty/v4/assets/props/petal-pink.png"
+      ],
+      "brand": "public/brand/v1/wordmark-red.png",
+      "rights": "لم يظهر مستند مستقل يثبت حق الاستخدام التجاري لأصول الرسوم في المجلدات التي تمت مراجعتها."
+    },
+    {
+      "slug": "them-2-kitty-box",
+      "name": "صندوق كيتي",
+      "release": "v6-1",
+      "images": {
+        "catalog": {
+          "path": "public/official/launch-artwork/v1/them-2-kitty-box/v6-1/catalog.webp",
+          "width": 1080,
+          "height": 800,
+          "bytes": 27880
+        },
+        "share": {
+          "path": "public/official/launch-artwork/v1/them-2-kitty-box/v6-1/share.jpg",
+          "width": 1200,
+          "height": 630,
+          "bytes": 51793
+        }
+      },
+      "sources": [
+        "public/themes/them-2-kitty-box/v6-1/src/kitty-rig.js",
+        "public/themes/them-2-kitty-box/v6-1/src/box-kitty-motion.js",
+        "public/themes/them-2-kitty-box/v6-1/assets/box/closed.webp",
+        "public/themes/them-2-kitty-box/v6-1/assets/props/letter-closed.webp"
+      ],
+      "brand": "public/brand/v1/wordmark-red.png",
+      "rights": "لم يظهر مستند مستقل يثبت حق الاستخدام التجاري لأصول الرسوم في المجلدات التي تمت مراجعتها."
+    },
+    {
+      "slug": "them-9-wenter-wendow-final",
+      "name": "تحت المطر",
+      "release": "v4-5",
+      "images": {
+        "catalog": {
+          "path": "public/official/launch-artwork/v1/them-9-wenter-wendow-final/v4-5/catalog.webp",
+          "width": 1080,
+          "height": 800,
+          "bytes": 153702
+        },
+        "share": {
+          "path": "public/official/launch-artwork/v1/them-9-wenter-wendow-final/v4-5/share.jpg",
+          "width": 1200,
+          "height": 630,
+          "bytes": 154484
+        }
+      },
+      "sources": [
+        "public/themes/them-9-wenter-wendow-final/v4-5/src/render.js",
+        "public/themes/them-9-wenter-wendow-final/v4-5/src/core.js",
+        "public/themes/them-9-wenter-wendow-final/v4-5/assets/rain-poster.webp",
+        "public/themes/them-9-wenter-wendow-final/v4-5/assets/condensation.webp"
+      ],
+      "brand": "public/brand/v1/wordmark-white.png",
+      "rights": "لم يظهر مستند مستقل يثبت حق الاستخدام التجاري لأصول الرسوم في المجلدات التي تمت مراجعتها."
+    },
+    {
+      "slug": "them-3-mekasa",
+      "name": "السكارف الأحمر",
+      "release": "v2",
+      "images": {
+        "catalog": {
+          "path": "public/official/launch-artwork/v1/them-3-mekasa/v2/catalog.webp",
+          "width": 1080,
+          "height": 800,
+          "bytes": 224008
+        },
+        "share": {
+          "path": "public/official/launch-artwork/v1/them-3-mekasa/v2/share.jpg",
+          "width": 1200,
+          "height": 630,
+          "bytes": 212049
+        }
+      },
+      "sources": [
+        "public/themes/them-3-mekasa/v2/src/scarf.js",
+        "public/themes/them-3-mekasa/v2/assets/scarf.webp",
+        "public/themes/them-3-mekasa/v2/assets/sunset.webp"
+      ],
+      "brand": "public/brand/v1/wordmark-white.png",
+      "rights": "لم يظهر مستند مستقل يثبت حق الاستخدام التجاري لأصول الرسوم في المجلدات التي تمت مراجعتها."
+    },
+    {
+      "slug": "them-8-love-me1",
+      "name": "تحبني لو لا؟",
+      "release": "v4",
+      "images": {
+        "catalog": {
+          "path": "public/official/launch-artwork/v1/them-8-love-me1/v4/catalog.webp",
+          "width": 1080,
+          "height": 800,
+          "bytes": 119472
+        },
+        "share": {
+          "path": "public/official/launch-artwork/v1/them-8-love-me1/v4/share.jpg",
+          "width": 1200,
+          "height": 630,
+          "bytes": 122894
+        }
+      },
+      "sources": [
+        "public/themes/them-8-love-me1/v4/assets/pose-present.webp",
+        "public/themes/them-8-love-me1/v4/assets/pose-hug.webp"
+      ],
+      "brand": "public/brand/v1/wordmark-red.png",
+      "rights": "لم يظهر مستند مستقل يثبت حق الاستخدام التجاري لأصول الرسوم في المجلدات التي تمت مراجعتها."
+    },
+    {
+      "slug": "them-6-happy-birthday",
+      "name": "يوم ميلادك",
+      "release": "original-upgrade",
+      "images": {
+        "catalog": {
+          "path": "public/official/launch-artwork/v1/them-6-happy-birthday/original-upgrade/catalog.webp",
+          "width": 1080,
+          "height": 800,
+          "bytes": 91298
+        },
+        "share": {
+          "path": "public/official/launch-artwork/v1/them-6-happy-birthday/original-upgrade/share.jpg",
+          "width": 1200,
+          "height": 630,
+          "bytes": 122677
+        }
+      },
+      "sources": [
+        "public/themes/them-6-happy-birthday/Images/1.png",
+        "public/themes/them-6-happy-birthday/Images/balloon1.png",
+        "public/themes/them-6-happy-birthday/Images/balloon2.png",
+        "public/themes/them-6-happy-birthday/Images/hat.png",
+        "public/themes/them-6-happy-birthday/Images/heart_letter.png",
+        "public/themes/them-6-happy-birthday/original-upgrade/src/markup.html"
+      ],
+      "brand": "public/brand/v1/wordmark-red.png",
+      "rights": "لم يظهر مستند مستقل يثبت حق الاستخدام التجاري لأصول الرسوم في المجلدات التي تمت مراجعتها."
+    },
+    {
+      "slug": "them-5-stars",
+      "name": "بين النجوم",
+      "release": "original-upgrade",
+      "images": {
+        "catalog": {
+          "path": "public/official/launch-artwork/v1/them-5-stars/original-upgrade/catalog.webp",
+          "width": 1080,
+          "height": 800,
+          "bytes": 186124
+        },
+        "share": {
+          "path": "public/official/launch-artwork/v1/them-5-stars/original-upgrade/share.jpg",
+          "width": 1200,
+          "height": 630,
+          "bytes": 178259
+        }
+      },
+      "sources": [
+        "public/themes/them-5-stars/original-upgrade/src/sky.js"
+      ],
+      "brand": "public/brand/v1/wordmark-white.png",
+      "rights": "لم يظهر مستند مستقل يثبت حق الاستخدام التجاري لأصول الرسوم في المجلدات التي تمت مراجعتها."
+    },
+    {
+      "slug": "them-4-kromi",
+      "name": "مقياس الحب",
+      "release": "final-handoff",
+      "images": {
+        "catalog": {
+          "path": "public/official/launch-artwork/v1/them-4-kromi/final-handoff/catalog.webp",
+          "width": 1080,
+          "height": 800,
+          "bytes": 44404
+        },
+        "share": {
+          "path": "public/official/launch-artwork/v1/them-4-kromi/final-handoff/share.jpg",
+          "width": 1200,
+          "height": 630,
+          "bytes": 74525
+        }
+      },
+      "sources": [
+        "public/themes/them-4-kromi/final-handoff/assets/device.webp",
+        "public/themes/them-4-kromi/final-handoff/assets/duo-frame.webp"
+      ],
+      "brand": "public/brand/v1/wordmark-red.png",
+      "rights": "لم يظهر مستند مستقل يثبت حق الاستخدام التجاري لأصول الرسوم في المجلدات التي تمت مراجعتها."
+    },
+    {
+      "slug": "them-10-arrow-letter",
+      "name": "سهم الرسالة",
+      "release": "v1",
+      "images": {
+        "catalog": {
+          "path": "public/official/launch-artwork/v1/them-10-arrow-letter/v1/catalog.webp",
+          "width": 1080,
+          "height": 800,
+          "bytes": 96846
+        },
+        "share": {
+          "path": "public/official/launch-artwork/v1/them-10-arrow-letter/v1/share.jpg",
+          "width": 1200,
+          "height": 630,
+          "bytes": 113615
+        }
+      },
+      "sources": [
+        "public/themes/them-10-arrow-letter/v1/src/artwork.js",
+        "public/themes/them-10-arrow-letter/v1/src/pixel-cat.js",
+        "public/themes/them-10-arrow-letter/v1/assets/grain.png"
+      ],
+      "brand": "public/brand/v1/wordmark-red.png",
+      "rights": "لم يظهر مستند مستقل يثبت حق الاستخدام التجاري لأصول الرسوم في المجلدات التي تمت مراجعتها."
+    }
+  ]
+}

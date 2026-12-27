@@ -1,0 +1,25 @@
+.adm-date {position:relative;display:block;min-inline-size:0}
+.adm-date .adm-date-field[hidden] {display:none!important}
+.adm-date-popup {position:fixed;inset:auto;top:var(--picker-top);left:var(--picker-left);box-sizing:border-box;
+ width:var(--picker-width);max-height:var(--picker-height);margin:0;overflow:auto;overscroll-behavior:contain;
+ padding:.65rem;background:var(--ap-surface,var(--aw-card,#fff));color:var(--ap-ink,var(--aw-ink,#171717));
+ border:1px solid var(--ap-line,#dacdd0);border-radius:.85rem;box-shadow:0 .65rem 1.65rem #12102426;z-index:80;
+ font:inherit;text-align:start;animation:adm-menu-in .18s ease both}
+.adm-date-popup .adm-calendar-head {margin-block:0 .55rem;grid-template-columns:36px minmax(0,1fr) 64px 36px}
+.adm-date-popup .adm-calendar-head :is(input,button) {min-height:40px}
+.adm-date-popup .ap-icon,.adm-date-popup .adm-calendar-grid button {min-height:38px}
+.adm-date-popup .adm-calendar-grid button[aria-pressed=false] {background:var(--ap-field,transparent);color:inherit}
+.adm-date-popup .adm-date-time,.adm-date-actions {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;margin-block-start:.6rem}
+.adm-date-time input {width:5.5ch;min-inline-size:5.5rem;text-align:center}
+.adm-date-actions button,.adm-confirm-actions button {min-height:44px}
+.adm-date-popup :focus-visible,.adm-date-button:focus-visible {outline:2px solid var(--ap-red,#d71932);outline-offset:2px}
+@media (prefers-reduced-motion:reduce) {.adm-date-popup {animation:none}}
+.adm-confirm-panel {padding:.85rem 1rem;margin-block:.6rem;border:1px solid var(--ap-line,#dacdd0);
+ border-inline-start:3px solid var(--ap-red,#d71932);border-radius:.7rem;
+ background:var(--ap-surface,var(--aw-card,#fff));color:var(--ap-ink,var(--aw-ink,#171717));grid-column:1/-1}
+.adm-confirm-panel p {margin:0 0 .65rem}
+.adm-confirm-actions {display:flex;gap:.45rem;flex-wrap:wrap}
+
+.adm-calendar-month-label {align-self:center;text-align:center;line-height:1.35}
+.adm-calendar-grid.adm-calendar-months {grid-template-columns:repeat(3,minmax(0,1fr))}
+.adm-calendar-months button {padding:.25rem}

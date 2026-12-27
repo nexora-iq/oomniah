@@ -1,0 +1,33 @@
+{
+  "id": "/workspace/agent/overview",
+  "name": "وكيل أمنية",
+  "short_name": "وكيل أمنية",
+  "description": "مساحة عمل وكلاء أمنية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/workspace/agent/overview",
+  "scope": "/workspace/agent/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#D71932",
+  "icons": [
+    {
+      "src": "/pwa/agent-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/agent-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/agent-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

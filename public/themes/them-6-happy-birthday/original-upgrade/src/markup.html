@@ -1,0 +1,63 @@
+<main id="birthday-gift" dir="rtl" data-phase="start">
+  <section id="party" class="scene party">
+    <div class="flags" aria-hidden="true"><img src="/themes/them-6-happy-birthday/Images/1.png" alt=""><img src="/themes/them-6-happy-birthday/Images/1.png" alt=""></div>
+    <div class="party-layout">
+      <div class="portrait">
+        <div class="image-box"><img src="/brand/v1/wordmark-red.svg" alt="أمنية"></div>
+        <div class="name-badge"><span aria-hidden="true">♥</span><bdi id="party-name" class="fit-name"></bdi><span aria-hidden="true">♥</span></div>
+      </div>
+      <div class="greeting">
+        <h1 class="party-title" lang="en" dir="ltr" aria-label="Happy Birthday">
+          <span class="happy" aria-hidden="true"></span><span class="birthday" aria-hidden="true"></span>
+          <img class="hat" src="/themes/them-6-happy-birthday/Images/hat.png" alt="">
+        </h1>
+        <div class="party-actions">
+          <button id="start" type="button" class="cta">نبدأ الاحتفال؟</button>
+          <button id="surprise" type="button" class="cta" hidden>أكو مفاجأة بعد</button>
+        </div>
+      </div>
+    </div>
+    <div id="balloons" aria-label="بالونات الاحتفال">
+      <span class="balloon-slot"><button type="button" class="balloon" aria-label="فرقعة البالون الأول" disabled><img src="/themes/them-6-happy-birthday/Images/balloon1.png" alt=""></button></span>
+      <span class="balloon-slot"><button type="button" class="balloon" aria-label="فرقعة البالون الثاني" disabled><img src="/themes/them-6-happy-birthday/Images/balloon2.png" alt=""></button></span>
+    </div>
+    <div id="particles" aria-hidden="true"></div>
+    <div class="wishes" aria-hidden="true"><span></span><span></span></div>
+    <p id="wish-announcement" class="visually-hidden" role="status"></p>
+  </section>
+
+  <section id="envelope" class="scene envelope-scene" hidden>
+    <h2 id="invitation" class="fit-name" dir="auto"></h2>
+    <button id="open-letter" type="button" class="envelope">
+      <span class="envelope-flap" aria-hidden="true"></span><span class="envelope-paper" aria-hidden="true"></span>
+      <span class="envelope-front"><bdi id="envelope-sender" class="fit-name"></bdi><strong id="open-label"></strong></span>
+    </button>
+  </section>
+
+  <section id="reading" class="scene reading" hidden>
+    <article class="letter">
+      <h2 id="letter-name" class="fit-name" dir="auto"></h2>
+      <div class="letter-body"><div id="message" dir="auto"></div></div>
+      <bdi id="signature" class="fit-name"></bdi>
+    </article>
+    <div class="actions"><button id="after-reading" type="button" class="cta" disabled></button></div>
+  </section>
+
+  <section id="album" class="scene album" hidden>
+    <h2>صور من هاليوم</h2>
+    <img id="photo" alt="" referrerpolicy="no-referrer">
+    <div id="photo-error" role="status" hidden><span>تعذّر تحميل الصورة.</span> <button id="retry-photo" type="button" class="plain">إعادة المحاولة</button></div>
+    <div class="actions"><button id="previous-photo" type="button" class="plain">السابقة</button><span id="photo-count" dir="ltr"></span><button id="next-photo" type="button" class="cta"></button></div>
+  </section>
+
+  <section id="ending" class="scene ending" hidden>
+    <header><h2 id="farewell" class="fit-name" dir="auto"></h2><p id="brand-phrase"></p></header>
+    <div class="memory"><img id="memory-image" alt="معاينة ذكرى عيد الميلاد"><p id="memory-status" role="status"></p></div>
+    <div class="ending-actions">
+      <button id="save" type="button" class="cta" disabled></button>
+      <div class="actions"><button id="replay" type="button" class="plain">نعيد الاحتفال؟</button><button id="share" type="button" class="plain" hidden>مشاركة الرابط</button></div>
+    </div>
+  </section>
+  <p id="status" class="toast" role="status" hidden></p>
+  <div id="birthday-song" aria-hidden="true"></div>
+</main>

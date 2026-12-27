@@ -1,0 +1,65 @@
+<main id="stars" class="stars" lang="ar" dir="rtl" data-scene="waiting">
+ <div class="world" aria-hidden="true"><div class="plate mountains"></div><div class="plate search-sky"></div><div class="plate deep-sky"></div></div>
+ <canvas id="effects" class="effects" aria-hidden="true"></canvas>
+ <div id="song" class="song" aria-hidden="true"></div>
+ <section class="scene intro" id="entry" hidden aria-labelledby="intro-first">
+  <h1 id="intro-first"></h1><p id="intro-second"></p>
+ </section>
+ <section class="scene search" id="search" hidden aria-labelledby="search-title">
+  <header class="sky-heading"><h1 id="search-title"></h1><p id="search-subtitle"></p></header>
+  <div id="targets" class="targets"></div>
+ </section>
+ <section class="scene name" id="name" hidden aria-labelledby="recipient">
+  <div id="name-space" class="name-space"><span id="recipient" dir="auto" class="star-name"></span></div>
+  <button type="button" class="star-action" id="name-next" hidden><span></span><i class="light" aria-hidden="true"></i></button>
+ </section>
+ <section class="scene sender" id="sender" hidden aria-labelledby="sender-intro">
+  <header id="sender-title"><p id="sender-intro"></p><h1 id="sender-name" dir="auto"></h1><i class="light" aria-hidden="true"></i></header>
+  <button type="button" id="open-letter">
+   <span class="envelope" aria-hidden="true">
+    <img class="envelope-open" src="../assets/objects/open_envelope.webp" alt="">
+    <img class="envelope-closed" src="../assets/objects/closed_envelope.webp" alt="">
+    <img class="envelope-flap" src="../assets/objects/closed_envelope.webp" alt="">
+    <span class="letter-rise"></span><i class="seal-light light"></i>
+   </span>
+   <span class="star-action"><span id="open-label"></span><i class="light" aria-hidden="true"></i></span>
+  </button>
+ </section>
+ <section class="scene letter" id="letter" hidden aria-labelledby="letter-heading">
+  <div class="letter-stack">
+   <img class="letter-envelope" src="../assets/objects/open_envelope.webp" alt="">
+   <article id="paper" class="paper">
+    <header><h1 id="letter-heading" dir="auto"></h1><div class="divider" aria-hidden="true">✦</div></header>
+    <div id="message" dir="auto"></div>
+    <footer><span id="signature" dir="auto"></span></footer>
+   </article>
+  </div>
+  <button type="button" class="star-action" id="remember"><span></span><i class="light" aria-hidden="true"></i></button>
+ </section>
+ <section class="scene photos" id="photos" hidden aria-labelledby="photos-title">
+  <header class="sky-heading"><h1 id="photos-title"></h1><p id="photos-subtitle"></p></header>
+  <div class="orbit" id="orbit">
+   <svg class="orbit-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M12,41 Q3,13 38,17 T84,25 Q103,40 88,68 T44,88 Q15,86 8,66 Q6,56 12,41Z"/>
+    <path d="M15,30 Q50,18 86,55 T17,72 Q-2,49 15,30Z"/>
+   </svg>
+   <svg class="photo-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="photo-trail-path"/></svg>
+   <div id="photo-frame" class="photo-frame"><div id="picture"></div></div>
+   <div id="photo-stars" class="targets"></div>
+   <button id="photo-retry" type="button" hidden>تعذّر تحميل الصورة. إعادة المحاولة</button>
+  </div>
+  <nav id="photo-nav" class="photo-nav" aria-label="مدارات الصور" hidden><button type="button" id="photo-prev" aria-label="المدار السابق">›</button><span id="photo-count" dir="ltr"></span><button type="button" id="photo-next" aria-label="المدار التالي">‹</button></nav>
+  <button type="button" class="star-action inline" id="photos-done"><span></span><i class="light" aria-hidden="true"></i></button>
+ </section>
+ <section class="scene ending" id="ending" hidden aria-labelledby="ending-heading">
+  <h1 id="ending-heading"></h1>
+  <div id="memory-frame" class="memory-frame"><canvas id="memory" width="1080" height="1920" role="img"></canvas></div>
+  <button type="button" class="save" id="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="19" height="19" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span></span></button>
+  <div class="final-tools"><button type="button" id="replay"></button><button type="button" id="share">مشاركة تذكار</button></div>
+  <div id="sharing" class="share-options" hidden>
+   <label><input id="personal" type="checkbox"> إظهار الأسماء</label><button type="button" id="confirm-share">مشاركة الصورة</button><button type="button" id="close-share">إلغاء</button>
+  </div>
+ </section>
+ <div id="status" class="status" role="status" hidden></div>
+ <button type="button" id="retry" class="save retry" hidden>إعادة المحاولة</button>
+</main>

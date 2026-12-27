@@ -1,0 +1,29 @@
+/* Shared agent controls: let the search grow while filters keep a useful width. */
+.aw-operational .aw-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,230px);align-items:center;gap:14px}
+.aw-operational .aw-search{display:flex;flex-direction:row;align-items:center;min-width:0;width:100%;max-width:none;height:54px;margin:0}
+.aw-operational .aw-search input{min-width:0;flex:1;width:100%;height:100%;padding:10px 0;border:0;background:transparent}
+.aw-operational .aw-search>svg{flex:none}
+.aw-operational .aw-filters>select{width:100%;height:54px;min-height:54px;max-height:54px;margin:0}
+.aw-operational .aw-fields>*{min-width:0}.aw-operational input,.aw-operational select,.aw-operational textarea{min-width:0;max-width:100%}
+.aw-operational .aw-row-actions{flex-wrap:wrap}.aw-operational .aw-row-actions .aw-button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.aw-dialog-layer.aw-preview{min-height:0;padding:0;background:transparent}
+.aw-dialog-layer .aw-modal[open]{position:fixed;inset:0;margin:auto;display:flex;flex-direction:column;width:min(680px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overflow:hidden;transform:none}
+.aw-dialog-layer .aw-modal:not([open]){display:none!important}
+.aw-dialog-layer .aw-modal>header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none}
+.aw-dialog-layer .aw-modal-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.aw-dialog-layer .aw-modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;flex-wrap:wrap;gap:12px;width:100%}
+.aw-dialog-layer .aw-modal-actions>*{min-width:0;max-width:100%;white-space:normal}
+.aw-dialog-layer .aw-modal-actions>.aw-note{grid-column:1/-1}
+.aw-dialog-layer .aw-modal-actions .aw-button{width:100%;justify-content:center;overflow-wrap:anywhere}
+.aw-dialog-layer .aw-data dd,.aw-dialog-layer .aw-data dt{min-width:0;overflow-wrap:anywhere}
+.aw-dialog-layer .aw-password-field{display:flex;gap:8px;align-items:center}.aw-password-field>input{flex:1;min-width:0}
+.aw-dialog-layer .aw-password-field>button{flex:none}.aw-notification-meta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.aw-operational .aw-notice .aw-notice-content{flex:1;min-width:0}.aw-operational .aw-notice{cursor:default}
+.aw-operation-summary{display:grid;gap:16px}.aw-sensitive-actions{border-top:1px solid #e8e8e8;margin-top:20px;padding-top:20px}
+@media(max-width:700px){.aw-operational .aw-filters{grid-template-columns:minmax(0,1fr)}.aw-dialog-layer .aw-modal-actions{grid-template-columns:minmax(0,1fr)}.aw-operational .aw-link-card{align-items:stretch}.aw-operational .aw-row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.aw-operational .aw-row-actions>.aw-button{padding:12px 10px;gap:8px}.aw-operational .aw-row-actions>.aw-button svg{flex:none;width:18px}}
+@media(prefers-reduced-motion:reduce){.aw-dialog-layer .aw-modal,.aw-dialog-layer .aw-modal::backdrop{animation:none!important}}
+@media(max-width:700px){.aw-operational .aw-notice .aw-row-actions{grid-template-columns:minmax(0,1fr)}}
+
+.aw-operational .aw-notice[role=button]{cursor:pointer}.aw-operational .aw-notice[role=button]:focus-visible{outline:3px solid #d71932;outline-offset:3px}
+
+.aw-operational .aw-withdraw-request .aw-button:disabled{background:#e5e7eb;color:#52525b;border-color:#d4d4d8;opacity:1;box-shadow:none}.aw-withdraw-request .aw-note{margin-top:14px}

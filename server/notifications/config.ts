@@ -1,0 +1,1 @@
+export function pushConfig(env:(name:string)=>string|undefined){const key=env('OOMNIAH_VAPID_PUBLIC_KEY')??'';return Response.json({available:/^[A-Za-z0-9_-]{87}$/.test(key),public_key:/^[A-Za-z0-9_-]{87}$/.test(key)?key:null},{headers:{'Cache-Control':'no-store'}});}

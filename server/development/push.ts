@@ -1,0 +1,3 @@
+import{readFile}from'node:fs/promises';import{join}from'node:path';import{homedir}from'node:os';import{pushConfig}from'../notifications/config.ts';
+import {isOwnerReviewSupabaseOrigin} from '../../src/development/local-supabase.ts';
+export async function localPushConfig(env:(name:string)=>string|undefined){if(env('OOMNIAH_VAPID_PUBLIC_KEY'))return pushConfig(env);if(env('AUTH_ENVIRONMENT')!=='isolated-local'||!isOwnerReviewSupabaseOrigin(env('SUPABASE_URL')))return pushConfig(env);try{const secret=JSON.parse(await readFile(join(homedir(),'.codex','private','oomniah-vapid-local.json'),'utf8'));return pushConfig(name=>name==='OOMNIAH_VAPID_PUBLIC_KEY'?secret[name]:undefined);}catch{return pushConfig(env);}}

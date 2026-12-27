@@ -1,0 +1,87 @@
+<main id="arrow-gift" class="gift" dir="rtl" data-scene="aim">
+  <div class="ambient" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <section id="aim" class="aim" aria-labelledby="greeting">
+    <h1 id="greeting" class="fit-name" dir="auto"></h1>
+    <div id="stage" class="stage">
+      <div class="target" id="target">
+        <div class="envelope" aria-hidden="true">
+          <i class="envelope-paper"><b></b><b></b><b></b></i>
+          <i class="envelope-front"></i>
+          <i class="envelope-flap"></i>
+          <i id="seal" class="heart seal"></i>
+        </div>
+        <p id="target-name" class="fit-name" dir="auto"></p>
+        <canvas id="aim-cat" class="cat" role="img" aria-label="قطة تحمل قلباً"></canvas>
+      </div>
+      <svg id="bow-scene" class="bow-scene" aria-hidden="true">
+        <g id="flight-trail"></g>
+        <g id="bow" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path id="bow-edge" stroke="#8a522c" stroke-width="11"/>
+          <path id="bow-wood" stroke="#ba7b47" stroke-width="7"/>
+          <path id="string" stroke="#a05b3c" stroke-width="2"/>
+          <path d="M17 -10 Q21 0 17 10" stroke="#784332" stroke-width="9"/>
+          <path d="M18 -6 Q21 0 18 6" stroke="#af6b52" stroke-width="2"/>
+        </g>
+        <g id="arrow-drawing">
+          <path d="M-53 0H-5" stroke="#88512f" stroke-width="4" stroke-linecap="round"/>
+          <path d="M-42 0l-9 -6h-8l6 6-6 6h8Z" fill="#d97b73" stroke="#993f45" stroke-width="1.5"/>
+          <path d="M0 0c-3-4-13-6-13-12 0-7 10-8 13-2 3-6 13-5 13 2 0 6-10 8-13 12Z" fill="#e23b4e" stroke="#b22a3b" stroke-width="1.4" transform="rotate(-90)"/>
+        </g>
+      </svg>
+      <div id="grip" class="grip" aria-hidden="true"></div>
+    </div>
+    <footer class="aim-actions">
+      <p id="hint" aria-live="polite"></p>
+      <button id="send" type="button" class="quiet">إرسال السهم</button>
+    </footer>
+  </section>
+
+  <section id="reading" class="reading panel" aria-labelledby="letter-title" hidden>
+    <header class="titlebar">
+      <h2 id="letter-title" dir="auto" class="fit-name"></h2>
+      <canvas id="reading-cat" class="cat" aria-hidden="true"></canvas>
+    </header>
+    <div class="paper">
+      <p id="reveal" class="reveal fit-name" dir="auto"></p>
+      <h3 id="letter-name" class="fit-name" dir="auto"></h3>
+      <p id="message" tabindex="0" dir="auto"></p>
+      <div class="letter-actions">
+        <p id="signature" class="fit-name" dir="auto"></p>
+        <button id="after-reading" type="button" class="primary"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="album" class="album panel" aria-labelledby="album-title" hidden>
+    <header class="titlebar"><h2 id="album-title">صوركم</h2><i class="heart" aria-hidden="true"></i></header>
+    <div id="gallery"></div>
+    <button id="after-album" type="button" class="primary" aria-hidden="true" disabled>خلّيها ذكرى</button>
+  </section>
+
+  <section id="ending" class="ending" aria-labelledby="farewell" hidden>
+    <header class="farewell">
+      <h2 id="farewell">وصلت الرسالة... والباقي بالقلب 💌</h2>
+      <p id="ending-names" class="fit-name" dir="auto"></p>
+      <p id="brand-phrase"></p>
+    </header>
+    <figure class="memory">
+      <img id="memory-image" alt="الذكرى الكاملة لسهم الرسالة">
+      <p id="memory-status" role="status"></p>
+    </figure>
+    <footer class="memory-actions">
+      <button id="save" type="button" class="primary"></button>
+      <button id="replay" type="button" class="quiet">نرسل سهم ثاني؟</button>
+      <button id="share" type="button" class="quiet">مشاركة الهدية</button>
+    </footer>
+  </section>
+
+  <dialog id="share-dialog" class="panel">
+    <form method="dialog">
+      <p id="share-description">أي شخص يحصل على رابط الهدية يقدر يفتحها.</p>
+      <button value="confirm" class="primary">مشاركة الرابط</button>
+      <button value="cancel" class="quiet" autofocus>إلغاء</button>
+    </form>
+  </dialog>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <div id="song" class="song" aria-hidden="true"></div>
+</main>

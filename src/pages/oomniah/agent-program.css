@@ -1,0 +1,32 @@
+.of-brand-site .of-agent-program-hero {
+ background:radial-gradient(ellipse at 7% 24%,var(--hero-edge),var(--hero) 74%);
+ padding-block:clamp(24px,6vw,82px);
+}
+.of-brand-site .of-agent-program-grid,.of-brand-site .of-agent-verify-grid {
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(18px,5vw,64px);
+}
+.of-brand-site .of-agent-program-grid h1{
+ font-size:clamp(2.2rem,5.1vw,4.35rem);line-height:1.2;margin:10px 0;color:var(--hero-text,var(--ink));text-wrap:balance;
+}
+.of-brand-site .of-agent-program-grid>div>svg{color:var(--hero-accent,var(--accent))}
+.of-brand-site .of-agent-program-grid p{color:var(--hero-muted,var(--muted));font-size:clamp(1rem,2vw,1.27rem);max-width:33rem;margin:0 0 20px}
+.of-brand-site .of-agent-program-grid .of-button{background:var(--hero-button,var(--accent));color:var(--hero-button-text,var(--on-accent))}
+.of-brand-site .of-agent-program-grid .of-button-outline{background:transparent;color:var(--hero-text,var(--ink));border-color:currentColor}
+.of-brand-site .of-agent-program-grid figure{margin:0;border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);aspect-ratio:1.55}
+.of-brand-site .of-agent-program-grid img{display:block;width:100%;height:100%;object-fit:cover}
+.of-brand-site .of-agent-verification{padding-block:clamp(22px,4vw,47px);background:var(--feature)}
+.of-brand-site .of-agent-verification h2,.of-brand-site .of-agent-program-content h2{font-size:clamp(1.35rem,3vw,2.35rem);line-height:1.35;margin:5px 0 9px;color:var(--ink)}
+.of-brand-site .of-agent-verification svg{color:var(--accent)}
+.of-brand-site .of-agent-verification p,.of-brand-site .of-agent-program-content p{color:var(--muted);line-height:1.65}
+.of-brand-site .of-agent-verification label{font-weight:700;display:block;margin-block-end:8px;color:var(--ink)}
+.of-brand-site .of-agent-verification form>div{display:flex;align-items:stretch;gap:7px}
+.of-brand-site .of-agent-verification input{flex:1;min-width:0;padding:7px 12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:inherit}
+.of-brand-site .of-agent-program-content{display:grid;gap:clamp(28px,5vw,65px);padding-block:clamp(27px,6vw,75px)}
+.of-brand-site .of-agent-program-content h2{margin-bottom:15px}
+.of-brand-site .of-agent-program-content .of-feature-band>div{align-items:start;text-align:start}
+.of-brand-site .of-agent-benefits .of-feature-band b{color:var(--ink)}
+.of-brand-site .of-agent-policy{padding:clamp(16px,3vw,35px);border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+@media(prefers-reduced-motion:no-preference){.of-agent-program-hero .of-agent-program-grid{animation:of-reveal .38s ease-out both}}
+@media(max-width:760px){.of-brand-site .of-agent-program-grid,.of-brand-site .of-agent-verify-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:390px){.of-brand-site .of-agent-verification form>div{display:grid}}
+

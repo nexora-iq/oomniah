@@ -1,0 +1,6 @@
+.ap-finance{display:grid;gap:18px}.ap-finance-wallets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px}.ap-finance-wallet{display:grid;gap:15px}.ap-evidence{display:grid;gap:8px}.ap-evidence img{max-width:100%;max-height:420px;object-fit:contain}.ap-finance .ap-chart-canvas{height:310px}.ap-finance .ap-actions{flex-wrap:wrap}.ap-finance .ap-profile-tabs{overflow-x:auto;scrollbar-width:thin;max-width:100%}.ap-finance .ap-table-wrap{max-width:100%}@media(max-width:650px){.ap-finance .ap-chart-canvas{height:240px}.ap-finance .ap-filters{align-items:stretch}.ap-finance .ap-filters>*{min-width:0;flex:1 1 140px}}
+.post02-finance-wallets{display:grid;gap:14px}.post02-finance-wallets h2,.post02-finance-wallets h3,.post02-finance-wallets p{margin:0}
+.post02-finance-wallets .ap-finance-wallets{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.post02-finance-wallets .ap-finance-wallet{min-width:0}
+@media(max-width:1110px){.post02-finance-wallets .ap-finance-wallets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.post02-finance-wallets .ap-finance-wallets{grid-template-columns:repeat(2,minmax(0,1fr))}.post02-finance-wallets .ap-finance-wallet[data-method=cash]{grid-column:1/-1}}

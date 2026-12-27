@@ -1,0 +1,287 @@
+/* Foregrounds are paired with their surfaces in the workspace and its portaled dialogs. */
+:is(.aw-agent-restored, .aw-agent-modal) {
+  color-scheme: light;
+  --agent-canvas: #f8f9fc;
+  --agent-surface: #fff;
+  --agent-raised: #f8f9fc;
+  --agent-line: #e8e4ee;
+  --agent-text: #242129;
+  --agent-muted: #625c66;
+  --agent-field: var(--agent-surface);
+  --agent-link: #a01d47;
+  --agent-on-solid: #fff;
+  --agent-brand-soft: #f9ebf1;
+  --agent-positive: #166534;
+  --agent-positive-bg: #e9faef;
+  --agent-info: #2158a2;
+  --agent-info-bg: #eff6ff;
+  --agent-warn: #854d0e;
+  --agent-warn-bg: #fff4e5;
+  --agent-danger: #a1122b;
+  --agent-danger-bg: #fff0f2;
+  --agent-focus: #a82751;
+  --agent-quiet-bg: #f0edf3;
+  --ap-surface: var(--agent-surface);
+  --ap-field: var(--agent-field);
+  --ap-ink: var(--agent-text);
+  --ap-line: var(--agent-line);
+  --ap-red: var(--agent-link);
+  --ink: var(--agent-text);
+  --muted: var(--agent-muted);
+  --aw-ink: var(--agent-text);
+  --aw-muted: var(--agent-muted);
+  color: var(--agent-text);
+}
+
+:is(.aw-agent-restored, .aw-agent-modal)[data-agent-theme=dark] {
+  color-scheme: dark;
+  --agent-canvas: #181620;
+  --agent-surface: #25212e;
+  --agent-raised: #302a3a;
+  --agent-line: #504657;
+  --agent-text: #f6eff7;
+  --agent-muted: #c6bac9;
+  --agent-field: #302a3a;
+  --agent-link: #ffacc9;
+  --agent-brand-soft: #432836;
+  --agent-positive: #a7e8bc;
+  --agent-positive-bg: #203b30;
+  --agent-info: #afcfff;
+  --agent-info-bg: #26364f;
+  --agent-warn: #f9d29a;
+  --agent-warn-bg: #473522;
+  --agent-danger: #ffb3be;
+  --agent-danger-bg: #462632;
+  --agent-focus: #ffacc9;
+  --agent-quiet-bg: #3b3244;
+}
+
+.aw-agent-restored.aw-operational:is(:has(.aw-page-home), [data-agent-theme=dark]) {
+  background-color: var(--agent-canvas);
+}
+.aw-agent-restored[data-agent-theme=dark] {
+  background-image: radial-gradient(ellipse at 92% 0%, #3a263b 0%, transparent 29rem);
+}
+
+/* Keep both gradient tiles bound to the same on-gradient foreground. */
+.aw-agent-restored.aw-operational .aw-home-cards > .aw-home-card {
+  background: linear-gradient(120deg, var(--tile), var(--tile-end));
+  color: var(--agent-on-solid);
+}
+.aw-agent-restored.aw-operational .aw-home-cards > .aw-home-card :is(h2, p, .aw-big-icon) {
+  color: var(--agent-on-solid);
+}
+.aw-agent-restored.aw-operational .aw-home-cards > .aw-home-card .aw-big-icon {
+  background: #ffffff23;
+}
+.aw-agent-restored.aw-operational .aw-home-cards > .aw-home-card:disabled {
+  opacity: 1;
+  --tile: #682c42;
+  --tile-end: #7e3850;
+}
+
+.aw-agent-restored.aw-operational .aw-business-card {
+  background: linear-gradient(110deg, var(--agent-surface) 55%, var(--accent-bg));
+  border-color: var(--agent-line);
+  color: var(--agent-text);
+}
+.aw-agent-restored.aw-operational .aw-business-card > span { background: var(--accent-bg); color: var(--accent); }
+
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(
+  .aw-card, .aw-theme-card, .aw-chosen, .aw-empty, .aw-header, .aw-exit, .aw-search,
+  .aw-icon, .aw-modal, .aw-sale-celebration, .aw-app-actions > details, .record-profile .pw-card,
+  .records-workspace .pw-card, .records-workspace .record-tabs a, .agent-app .agent-card
+) {
+  background-color: var(--agent-surface);
+  border-color: var(--agent-line);
+  color: var(--agent-text);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(.pos-workspace, .record-profile) {
+  --pw-ink: var(--agent-text);
+  --pw-muted: var(--agent-muted);
+  --pw-line: var(--agent-line);
+}
+
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(
+  p, small, .aw-muted, .aw-kicker, .aw-data dt, .record-dl dt, .aw-stepper li, .aw-fill-steps li,
+  .aw-page-title .aw-back, .aw-empty, .aw-empty h2, .aw-chosen span, .aw-notice small,
+  .aw-target-number > span, .aw-qr-placeholder, .agent-lead, .agent-brand small
+) {
+  color: var(--agent-muted);
+}
+
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(label, legend, summary, .aw-data dd) {
+  color: var(--agent-text);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]), select, textarea,
+  .adm-select-button, .adm-select-popup
+) {
+  background-color: var(--agent-field);
+  color: var(--agent-text);
+  border-color: var(--agent-line);
+}
+:is(.aw-agent-restored, .aw-agent-modal) :is(input, textarea)::placeholder {
+  color: var(--agent-muted);
+  opacity: 1;
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .adm-select-options [aria-selected=true] {
+  color: var(--agent-link);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .adm-select-options [data-active=true] {
+  background-color: var(--agent-brand-soft);
+}
+
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(
+  .aw-button.aw-secondary, .aw-text-button, .aw-tabs button:not(.active), .aw-pagination button,
+  .record-actions .aw-button, .record-profile a.pw-button, .aw-app-actions a, .aw-app-actions button
+) {
+  background-color: var(--agent-surface);
+  color: var(--agent-link);
+  border-color: var(--agent-line);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(
+  .aw-button.aw-secondary, .aw-icon, .aw-tabs button:not(.active), .aw-pagination button
+):hover:not(:disabled) {
+  background-color: var(--agent-brand-soft);
+  color: var(--agent-link);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(
+  .aw-stepper .is-current, .aw-fill-steps li.is-current, .aw-bill-total strong, .aw-invoice-total strong,
+  .aw-notice-meta b, .aw-editor-price strong, .agent-kicker
+) {
+  color: var(--agent-link);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .aw-fill-steps li.is-complete {
+  color: var(--agent-positive);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(
+  .aw-bill-total, .aw-invoice-total, .aw-period-shortcuts [aria-pressed=true], .record-tabs a[aria-current=page]
+) {
+  background-color: var(--agent-brand-soft);
+  color: var(--agent-link);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(
+  .aw-stepper li:not(.is-current) > span, .aw-fill-steps li:not(.is-current):not(.is-complete) > span,
+  .aw-inset, .aw-upload, .om-qr-preview, .aw-photo-files > span, .aw-collection
+) {
+  background-color: var(--agent-raised);
+  border-color: var(--agent-line);
+}
+
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(.aw-feedback, .aw-status-active, .aw-status-confirmed, .aw-receipt-profit) {
+  background-color: var(--agent-positive-bg);
+  color: var(--agent-positive);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(.aw-note, .aw-status-pending, .aw-status-awaiting_payment) {
+  background-color: var(--agent-warn-bg);
+  color: var(--agent-warn);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(.aw-alert, .aw-status-disabled, .aw-status-rejected) {
+  background-color: var(--agent-danger-bg);
+  color: var(--agent-danger);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .aw-note { color: var(--agent-warn) !important; }
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .aw-alert { color: var(--agent-danger) !important; }
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(.aw-note, .aw-alert) :is(p, small, label, button.aw-text-button) { color: inherit; }
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(.aw-status-waiting, .aw-notice.is-unread) {
+  background-color: var(--agent-info-bg);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .aw-status-waiting { color: var(--agent-info); }
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .aw-status-expired {
+  background-color: var(--agent-quiet-bg);
+  color: var(--agent-muted);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(.aw-stat p, .aw-data dt, .record-dl dt) { color: var(--agent-muted); }
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .aw-stat strong { color: var(--tone, var(--agent-text)); }
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .aw-stat-grid[aria-busy=true] .aw-stat strong { color: var(--agent-muted); }
+:is(.aw-agent-restored, .aw-agent-modal) :is(a, button, input, textarea, select, summary):focus-visible { outline-color: var(--agent-focus); }
+:is(.aw-agent-restored, .aw-agent-modal) .aw-toast > .aw-icon { background: transparent; color: var(--agent-on-solid); }
+
+.aw-agent-restored[data-agent-theme=dark] [data-accent] {
+  --accent-bg: color-mix(in srgb, var(--agent-surface) 73%, var(--accent));
+}
+.aw-agent-restored[data-agent-theme=dark] .aw-business-card > :is(span, svg:last-child) {
+  color: color-mix(in srgb, var(--agent-text) 75%, var(--accent));
+}
+
+:is(.aw-agent-restored, .aw-agent-modal)[data-agent-theme=dark] [data-tone=blue] { --tone: var(--agent-info); --tint: var(--agent-info-bg); }
+:is(.aw-agent-restored, .aw-agent-modal)[data-agent-theme=dark] [data-tone=green] { --tone: var(--agent-positive); --tint: var(--agent-positive-bg); }
+:is(.aw-agent-restored, .aw-agent-modal)[data-agent-theme=dark] [data-tone=red] { --tone: var(--agent-danger); --tint: var(--agent-danger-bg); }
+:is(.aw-agent-restored, .aw-agent-modal)[data-agent-theme=dark] :is([data-tone=gold], [data-tone=orange]) { --tone: var(--agent-warn); --tint: var(--agent-warn-bg); }
+:is(.aw-agent-restored, .aw-agent-modal)[data-agent-theme=dark] [data-tone=purple] { --tone: #dfc0ff; --tint: #3b2d4e; }
+
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational[data-agent-theme=dark] :is(
+  .records-workspace, .record-profile, .agent-app, .aw-welcome, .aw-footer,
+  .aw-plan, .aw-achievement.is-locked, .aw-maintenance-workspace .aw-editor-section, .aw-maintenance-workspace .aw-media-order li
+) {
+  background: var(--agent-surface);
+  border-color: var(--agent-line);
+  color: var(--agent-text);
+}
+.aw-agent-restored.aw-operational[data-agent-theme=dark] .aw-method-card {
+  background: linear-gradient(145deg, var(--agent-surface), var(--agent-brand-soft));
+  color: var(--agent-text);
+}
+.aw-agent-restored.aw-operational[data-agent-theme=dark] .aw-method-card:nth-child(2) {
+  background: linear-gradient(145deg, var(--agent-surface), var(--agent-info-bg));
+}
+.aw-agent-restored[data-agent-theme=dark] .aw-performance-hero { background: linear-gradient(115deg, #382b4b, var(--agent-surface) 60%); }
+.aw-agent-restored[data-agent-theme=dark] .aw-insight { background: linear-gradient(140deg, var(--agent-surface), var(--tint)) !important; }
+.aw-agent-restored[data-agent-theme=dark] .aw-target-number strong { color: #dfc0ff; }
+.aw-agent-restored[data-agent-theme=dark] :is(.aw-chart-rail, .aw-goal-track, .aw-medal-progress) { background: var(--agent-quiet-bg); }
+.aw-agent-restored[data-agent-theme=dark] :is(.aw-skeleton-line, .aw-skeleton-cards > div) {
+  background-image: linear-gradient(100deg, var(--agent-raised) 25%, var(--agent-quiet-bg) 45%, var(--agent-raised) 65%);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational[data-agent-theme=dark] :is(
+  .aw-plan.is-selected, .aw-maintenance-workspace .aw-editor-price
+) {
+  background-color: var(--agent-brand-soft);
+  color: var(--agent-text);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational[data-agent-theme=dark] :is(
+  .aw-plan b, .aw-mini-insight p, .aw-achievement p, .aw-welcome-content > span, .aw-welcome-content > small,
+  .aw-notice-content p, .aw-receipt-profit > span
+) { color: var(--agent-muted); }
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational[data-agent-theme=dark] :is(
+  .aw-tabs button.active, .aw-fill-steps li.is-current > span, .aw-stepper .is-current > span, .aw-button:not(.aw-secondary)
+) { color: var(--agent-on-solid); }
+.aw-agent-modal.aw-operational[data-agent-theme=dark] .aw-modal .aw-icon {
+  background: var(--agent-raised);
+  color: var(--agent-text);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational[data-agent-theme=dark] :is(
+  .aw-withdraw-amount, .aw-receipt-profit strong, .om-qr-verified
+) { color: var(--agent-positive); }
+
+/* Embedded modules also own light defaults, so pair the surface at their boundary. */
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(.agent-card, .agent-upload, .aw-notice) {
+  background-color: var(--agent-surface);
+  color: var(--agent-text);
+  border-color: var(--agent-line);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .aw-notice.is-unread { background-color: var(--agent-info-bg); }
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .aw-notice-meta b { color: var(--agent-link); }
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational .om-qr-placeholder { color: var(--agent-muted); }
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(
+  .records-workspace .record-filters > button, .records-workspace .record-actions button,
+  .records-workspace > header button, .records-workspace > button, .records-workspace .record-section button
+) {
+  background-color: var(--agent-surface);
+  border-color: var(--agent-line);
+  color: var(--agent-text);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(
+  .records-workspace .record-filters > button, .records-workspace .record-actions button,
+  .records-workspace > header button, .records-workspace > button, .records-workspace .record-section button
+):hover:not(:disabled) {
+  background-color: var(--agent-brand-soft);
+  color: var(--agent-link);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational :is(.pw-card, .agent-card) a:not(.aw-button):not(.agent-button) {
+  color: var(--agent-link);
+}
+:is(.aw-agent-restored, .aw-agent-modal).aw-operational[data-agent-theme=dark] .agent-upload input {
+  background-color: var(--agent-field);
+  color: var(--agent-text);
+}

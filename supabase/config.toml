@@ -1,0 +1,56 @@
+# Local/staging candidates only. Each gateway verifies Auth.getUser and user JWTs.
+[functions.authentication]
+verify_jwt = false
+import_map = "./functions/authentication/deno.json"
+
+[functions.agent-onboarding]
+verify_jwt = false
+
+[functions.system-operations]
+verify_jwt = false
+import_map = "./functions/system-operations/deno.json"
+
+[functions.push-config]
+verify_jwt = false
+import_map = "./functions/push-config/deno.json"
+
+[functions.manual-accounting-proofs]
+verify_jwt = false
+
+# Anonymous recipients carry an unguessable link, not a user session. The
+# handler validates explicit POST intent, origin and a short-lived signed challenge.
+[functions.gift-recipient-open]
+verify_jwt = false
+
+[functions.gift-order-media]
+verify_jwt = false
+
+# Read uses the gift capability. Upload validates the user's bearer and scope.
+[functions.gift-link-media]
+verify_jwt = false
+
+[functions.customer-gift-fill]
+verify_jwt = false
+import_map = "./functions/customer-gift-fill/deno.json"
+
+[functions.campaign-media]
+verify_jwt = false
+import_map = "./functions/campaign-media/deno.json"
+
+[functions.theme-assets]
+verify_jwt = false
+import_map = "./functions/theme-assets/deno.json"
+
+[functions.website-assets]
+verify_jwt = false
+import_map = "./functions/website-assets/deno.json"
+
+[functions.website-suggestions]
+verify_jwt = false
+
+[functions.website-account-reports]
+verify_jwt = false
+
+[functions.music-library]
+verify_jwt = false
+import_map = "./functions/music-library/deno.json"

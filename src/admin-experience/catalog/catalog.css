@@ -1,0 +1,23 @@
+.admin-premium .ap-catalog{display:grid;gap:20px;min-width:0}.admin-premium .ap-catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px}.admin-premium .ap-theme-card,.admin-premium .ap-price-card,.admin-premium .ap-coupon-card{display:flex;flex-direction:column;gap:14px;min-width:0;transition:transform .2s,border-color .2s}.admin-premium .ap-theme-card:hover,.admin-premium .ap-coupon-card:hover{transform:translateY(-2px);border-color:var(--ap-red)}.admin-premium .ap-theme-cover{width:100%;height:180px;object-fit:cover;border-radius:14px;background:var(--ap-red-soft)}.admin-premium .ap-theme-cover.empty{display:grid;place-items:center;color:var(--ap-muted);font-size:12px}.admin-premium .ap-catalog .ap-actions{margin-top:auto;flex-wrap:wrap}.admin-premium .ap-catalog .ap-link-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}.admin-premium .ap-catalog dt{font-size:11px;color:var(--ap-muted)}.admin-premium .ap-catalog dd{margin:5px 0;font-size:13px;overflow-wrap:anywhere}.admin-premium .ap-choice-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;border:1px solid var(--ap-line);border-radius:12px;padding:14px;max-height:280px;overflow:auto;min-width:0}.admin-premium .ap-choice-list legend{font-size:12px;padding:0 7px}.admin-premium .ap-price-value{font-size:27px;color:var(--ap-red);margin:10px 0}.admin-premium .ap-coupon-code{font-size:24px;letter-spacing:1px;overflow-wrap:anywhere;color:var(--ap-red)}.admin-premium .ap-copy-message{margin:14px 0;white-space:pre-wrap;line-height:2}.admin-premium .pricing-estimate{border:0;padding:14px 0;min-width:0}.admin-premium .pricing-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:14px}.admin-premium .pricing-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:16px}.admin-premium .ap-catalog h2{font-size:18px}.admin-premium .ap-catalog p{line-height:1.9;overflow-wrap:anywhere}.admin-premium .ap-catalog .ap-table-wrap{max-width:100%}@media(max-width:600px){.admin-premium .ap-catalog-grid{grid-template-columns:1fr}.admin-premium .ap-theme-cover{height:160px}}@media(prefers-reduced-motion:reduce){.admin-premium .ap-theme-card,.admin-premium .ap-coupon-card{transition:none}.admin-premium .ap-theme-card:hover,.admin-premium .ap-coupon-card:hover{transform:none}}
+
+.admin-premium .adm-catalog-record .adm-card-actions{margin-top:auto;justify-content:space-between;padding-top:12px;border-top:1px solid var(--ap-line)}
+.admin-premium .adm-catalog-record .ap-link-facts>div{background:var(--ap-card-alt,var(--ap-red-soft));border-radius:11px;padding:8px 11px}
+.admin-premium .ap-price-calculator .pricing-estimate{padding:18px;border:1px solid var(--ap-line);border-radius:16px}
+.admin-premium .ap-price-calculator legend{font-weight:750;padding-inline:8px}
+.admin-premium .ap-price-calculator .pricing-summary{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:0}
+.admin-premium .ap-price-calculator .pricing-summary>div{padding:10px 12px;border-radius:12px;background:var(--ap-red-soft)}
+.admin-premium .ap-price-calculator dd{font-weight:750}
+.admin-premium .ap-price-calculator .pricing-total{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-premium .ap-price-calculator .pricing-total output{font-size:clamp(1.3rem,3vw,2rem);color:var(--ap-red)}
+.admin-premium .ap-price-calculator .pricing-checkbox{display:flex;align-items:center;gap:8px}
+.admin-premium .ap-price-calculator .pricing-checkbox input{width:auto}
+
+.admin-premium .ap-price-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-premium .ap-price-heading span{font-size:.84rem;color:var(--ap-muted)}
+.admin-premium .ap-price-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,216px),1fr));gap:10px}
+.admin-premium .ap-price-grid .ap-price-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;padding:11px 13px;gap:8px 11px}
+.ap-price-symbol{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--ap-red-soft);color:var(--ap-red)}
+.admin-premium .ap-price-card h3{margin:0;font-size:.88rem;color:var(--ap-muted)}
+.admin-premium .ap-price-card .ap-price-value{margin:0;font-size:1.26rem;font-weight:800;font-variant-numeric:tabular-nums}
+.ap-price-tools{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ap-line);padding-block-start:5px}
+.ap-price-tools .ap-check{margin:0;gap:6px}

@@ -1,0 +1,127 @@
+/verify/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/certificate/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/wedding/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/gift-fill
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/auth/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/control/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/workspace/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/master-dashboard
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/secure-portal-access
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/agent/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/account/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/branch/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/oomniah-sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /
+
+/app
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/functions/*
+  Cache-Control: no-store
+
+/pwa/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: no-cache
+
+/pwa/version.json
+  Cache-Control: no-cache
+
+/pwa/offline.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-cache
+
+/official/launch-artwork/*
+  Cache-Control: public, max-age=31536000, immutable
+
+
+/preview/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/__preview/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/themes/:slug/index.html
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/pwa/asset-index.json
+  Cache-Control: no-store
+
+/pwa/admin.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/pwa/agent.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: no-cache
+  X-Robots-Tag: noindex, nofollow
+
+/brand/*
+  Cache-Control: public, no-cache
+
+/themes/*
+  Cache-Control: public, no-cache
+
+/theme-runtime/*
+  Cache-Control: public, no-cache
+
+/official/final-02/*
+  Cache-Control: public, no-cache
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

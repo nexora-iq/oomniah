@@ -1,0 +1,13 @@
+.ap-suggestions .ap-page-heading h1 {display:flex;align-items:center;gap:9px}
+.ap-suggestion-controls,.ap-suggestion-review {display:flex;align-items:end;gap:12px;flex-wrap:wrap}
+.ap-suggestion-controls label,.ap-suggestion-review label {display:grid;gap:5px;flex:1;min-width:min(100%,155px)}
+.ap-suggestion-results {display:grid;gap:9px;margin-block:15px}
+.ap-suggestion-results .ap-card {display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 15px}
+.ap-suggestion-results .ap-card p {margin:5px 0;overflow-wrap:anywhere}
+.ap-suggestion-results time {display:block;margin-top:5px}
+.ap-suggestion-detail {margin-block:0 14px}
+.ap-suggestion-detail dt {font-weight:800}
+.ap-suggestion-detail dd {margin:3px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.ap-suggestion-review {display:grid;align-items:start;margin-block:16px}
+.ap-suggestion-review button {justify-self:start}
+

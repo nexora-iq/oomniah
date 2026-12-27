@@ -1,3 +1,5 @@
+@import url('/theme-runtime/message-pages.css');
+
 .one-soul {
   position: relative;
   width: 100%;
@@ -171,8 +173,8 @@
 
 .letter-names span { color: #d62850; padding: 0 6px; }
 
-.one-soul-letter p {
-  margin: 20px auto 27px;
+.one-soul-letter .one-soul-message {
+  margin: 0 auto;
   max-width: 520px;
   font-family: "Amiri", Georgia, serif;
   font-size: clamp(25px, 4vw, 38px);
@@ -226,5 +228,26 @@
   .one-soul-prompt { top: 14%; font-size: 12px; }
   .one-soul-action { bottom: 28px; width: max-content; max-width: 90vw; }
   .one-soul-letter { padding: 31px 21px 25px; border-radius: 24px; }
-  .one-soul-letter p { font-size: 25px; }
+  .one-soul-letter .one-soul-message { font-size: 25px; }
+}
+
+.one-soul-letter {
+  box-sizing: border-box;
+  height: min(78dvh, 680px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: clip;
+}
+.one-soul-letter > * { flex-shrink: 0; }
+.one-soul-letter .letter-mark { margin-bottom: 0; }
+.one-soul-letter .letter-names { overflow-wrap: anywhere; }
+.one-soul-letter .ux-type-region { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+.one-soul-letter .one-soul-message { flex: 1 1 0; width: 100%; min-height: 0; }
+.one-soul-letter .one-soul-music,.one-soul-letter .playing { align-self: center; }
+@media (max-height: 500px) {
+  .one-soul-letter { height: 94dvh; padding: 8px 14px; gap: 3px; }
+  .one-soul-letter .letter-mark { width: 26px; height: 26px; }
+  .one-soul-letter .one-soul-message { font-size: 20px; line-height: 1.5; }
+  .one-soul-letter .one-soul-music { padding: 9px 14px; }
 }

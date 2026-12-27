@@ -1,7 +1,9 @@
+import AdminSelect from '../admin-experience/AdminSelect';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../supabase';
-import logoImg from '../assets/oomniah-logo.png'; // 🖼️ الشعار
+import { SECURITY_RPC_V1 } from '../security/client';
+const logoImg='/brand/v1/wordmark-red.svg'; // 🖼️ الشعار
 
 export default function VIPSetup() {
   const [searchParams] = useSearchParams();
@@ -26,10 +28,12 @@ export default function VIPSetup() {
     const fetchPageData = async () => {
       if (!token) { setError('الرابط غير صالح.'); setLoading(false); return; }
 
-      const { data, error } = await supabase.from('user_pages').select('*').eq('access_token', token).single();
+      const { data, error } = SECURITY_RPC_V1
+        ? await supabase.rpc('oomniah_vip_editor_v1', { p_token: token })
+        : await supabase.from('user_pages').select('id,content,allowed_features').eq('access_token', token).single();
 
       if (error || !data) {
-        setError('الرابط غير موجود.');
+        setError(SECURITY_RPC_V1 ? 'يلزم تسجيل الدخول بحساب مالك الصفحة أو حساب مفوّض لتعديلها.' : 'الرابط غير موجود.');
       } else {
         setPageId(data.id);
         setAllowedFeatures(data.allowed_features || { font: false, background: false, youtube: false });
@@ -62,7 +66,9 @@ export default function VIPSetup() {
       hideFooter: hideFooter // تمريره كما هو
     };
 
-    const { error } = await supabase.from('user_pages').update({ content: newContent }).eq('access_token', token);
+    const { error } = SECURITY_RPC_V1
+      ? await supabase.rpc('oomniah_save_vip_v1', { p_token: token, p_content: newContent })
+      : await supabase.from('user_pages').update({ content: newContent }).eq('access_token', token);
 
     if (error) setError('حدث خطأ أثناء الحفظ.');
     else setSuccess(true);
@@ -95,13 +101,13 @@ export default function VIPSetup() {
           {allowedFeatures.font && (
             <div style={{ marginBottom: '20px' }}>
               <label style={{ display: 'block', marginBottom: '8px', color: '#475569', fontWeight: 'bold' }}>نوع الخط المزخرف:</label>
-              <select value={fontFamily} onChange={(e) => setFontFamily(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '10px', border: '2px solid #e2e8f0', outline: 'none', fontSize: '16px' }}>
+              <AdminSelect value={fontFamily} onChange={(e) => setFontFamily(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '10px', border: '2px solid #e2e8f0', outline: 'none', fontSize: '16px' }}>
                 <option value="Tajawal">تجوال (عصري)</option>
                 <option value="'Aref Ruqaa', serif">رقعة (كلاسيكي)</option>
                 <option value="'Cairo', sans-serif">كايرو (عريض)</option>
                 <option value="'Amiri', serif">أميري (رسمي)</option>
                 <option value="'Reem Kufi', sans-serif">كوفي (هندسي)</option>
-              </select>
+              </AdminSelect>
             </div>
           )}
 
@@ -127,22 +133,22 @@ export default function VIPSetup() {
             
             {/* 🆕 التدرجات الثابتة (النار الداكنة وغيرها) */}
             {bgType === 'static_gradient' && (
-              <select value={bgColor} onChange={(e) => setBgColor(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '10px', border: '2px solid #e2e8f0', fontSize: '16px' }}>
+              <AdminSelect value={bgColor} onChange={(e) => setBgColor(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '10px', border: '2px solid #e2e8f0', fontSize: '16px' }}>
                 <option value="linear-gradient(to bottom, #000000 0%, #3b0000 50%, #8b0000 100%)">نار داكنة (أسود إلى أحمر) 🔥</option>
                 <option value="linear-gradient(to bottom, #0f172a 0%, #334155 100%)">رمادي داكن كلاسيكي 🌑</option>
                 <option value="linear-gradient(to bottom, #1e3a8a 0%, #3b82f6 100%)">أزرق محيطي 🌊</option>
                 <option value="linear-gradient(to bottom, #fdfbfb 0%, #ebedee 100%)">أبيض ملكي 🤍</option>
-              </select>
+              </AdminSelect>
             )}
 
             {bgType === 'animated_color' && (
-              <select value={bgColor} onChange={(e) => setBgColor(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '10px', border: '2px solid #e2e8f0', fontSize: '16px' }}>
+              <AdminSelect value={bgColor} onChange={(e) => setBgColor(e.target.value)} style={{ width: '100%', padding: '12px', borderRadius: '10px', border: '2px solid #e2e8f0', fontSize: '16px' }}>
                 <option value="sky">سماء صافية ☁️</option>
                 <option value="calm_fire">نار هادئة 🔥</option>
                 <option value="strong_fire">جحيم (نار قوية مظلمة) ☄️</option>
                 <option value="linear-gradient(to right, #43e97b 0%, #38f9d7 100%)">أخضر نيون 🟢</option>
                 <option value="linear-gradient(to top, #30cfd0 0%, #330867 100%)">ليلة بنفسجية 🌌</option>
-              </select>
+              </AdminSelect>
             )}
           </div>
         </div>

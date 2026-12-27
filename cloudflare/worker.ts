@@ -1,0 +1,121 @@
+import {cloudflareAdminOrigin,cloudflareAgentOrigin,cloudflareOrigin,cloudflareRecipientPath,cloudflareSiteOrigin,cloudflareWorkspaceOrigin,productionProjectRef,productionSupabaseOrigin} from '../src/routing/production.ts';
+import {applyWebsiteMetadata} from '../server/website-cms/metadata.ts';
+import {discoveryDocument,isPrivateWebsitePage,isPublicWebsitePage,missingWebsitePage,needsWebsiteCatalog,privateWebsiteMetadata,readWebsiteRpc,setPrivateWebsiteHeaders,websiteAssetPath,websiteDocument,websiteNoindex} from '../server/website-cms/discovery.ts';
+import {defaultSite} from '../src/website-cms/content.ts';
+import {createReportExportHandler} from '../server/reports/export.ts';
+import {continuityDocument,continuityGatewayAllowed,continuityResponse} from '../netlify/edge-functions/_shared/recipient-continuity.ts';
+
+type Binding={fetch(request:Request):Promise<Response>};
+type Env={ASSETS:Binding;BROWSER?:{quickAction(kind:'pdf',input:object):Promise<Response>};SUPABASE_PUBLIC_KEY?:string;OOMNIAH_CLOUDFLARE_ENABLED?:string;OOMNIAH_RECIPIENT_CONTINUITY?:string};
+const wwwOrigin='https://www.oomniah.com';
+const noCache={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
+const secured={...noCache,'X-Robots-Tag':'noindex, nofollow, noarchive'};
+const unavailable=(status:number)=>Response.json({error:'GATEWAY_UNAVAILABLE'},{status,headers:secured});
+const gateways=new Set(['authentication','agent-onboarding','manual-accounting-proofs','gift-recipient-open','gift-order-media','gift-link-media','customer-gift-fill','campaign-media','theme-assets','website-assets','website-suggestions','website-account-reports','music-library','system-operations','push-config']);
+const acceptedHeaders=['accept','authorization','content-type','range','x-music-meta','x-document-kind','x-application-token','x-file-name','x-pos-slug','x-request-id','x-account-id','x-authority-revision','x-campaign-id','x-communication-channel','x-fill-asset','x-fill-kind','x-issuance-account','x-link-id','x-media-id','x-media-kind','x-proof-purpose','x-sales-kind','x-target-user','x-theme-id','x-theme-kind','x-theme-label','x-website-label'];
+
+async function gateway(request:Request,url:URL,env:Env){
+ if(!['GET','HEAD','POST','OPTIONS'].includes(request.method))return unavailable(405);
+ const origin=request.headers.get('Origin');
+ if((origin&&origin!==url.origin)||request.headers.get('Sec-Fetch-Site')==='cross-site'||request.method==='POST'&&origin!==url.origin)return unavailable(403);
+ const name=/^\/functions\/v1\/([a-z-]+)(?:\/[a-zA-Z0-9._-]+)*\/?$/.exec(url.pathname)?.[1];
+ if(!name)return unavailable(404);
+ if(name==='recipient-diagnostics'){
+  if(url.pathname!=='/functions/v1/recipient-diagnostics')return unavailable(404);
+  if(request.method!=='POST')return unavailable(405);
+  const reader=request.body?.getReader();if(!reader)return unavailable(400);
+  const bytes=new Uint8Array(512);let offset=0;
+  try{
+   for(;;){const {done,value}=await reader.read();if(done)break;if(offset+value.length>bytes.length){await reader.cancel();return unavailable(413);}bytes.set(value,offset);offset+=value.length;}
+   const data=JSON.parse(new TextDecoder().decode(bytes.subarray(0,offset)));
+   if(!['read','opening','assets','audio'].includes(data.stage)||!['network','response','module','markup','style','assets','fonts','audio','activation'].includes(data.kind))return unavailable(400);
+   console.warn(JSON.stringify({event:'recipient_issue',stage:data.stage,kind:data.kind,status:Number.isInteger(data.status)&&data.status>=0&&data.status<=599?data.status:undefined}));
+   return new Response(null,{status:204,headers:noCache});
+  }catch{return unavailable(400);}finally{reader.releaseLock();}
+ }
+ if(name==='admin-report-export'){
+  if(url.pathname!=='/functions/v1/admin-report-export')return unavailable(404);
+  if(url.origin!==cloudflareAdminOrigin||!env.SUPABASE_PUBLIC_KEY)return unavailable(403);
+  const config:Record<string,string>={AUTH_WEB_ORIGIN:url.origin,AUTH_ENVIRONMENT:'approved-production',OOMNIAH_PRODUCTION_PROJECT_REF:productionProjectRef,SUPABASE_URL:productionSupabaseOrigin,SUPABASE_ANON_KEY:env.SUPABASE_PUBLIC_KEY};
+  return createReportExportHandler(key=>config[key],{
+   async asset(path){const r=await env.ASSETS.fetch(new Request(url.origin+path));return r.ok?new Uint8Array(await r.arrayBuffer()):null;},
+   async pdf(html){
+    if(!env.BROWSER)throw Error('REPORT_PDF_RENDERER_UNAVAILABLE');
+    const r=await env.BROWSER.quickAction('pdf',{html,pdfOptions:{printBackground:true,preferCSSPageSize:true},rejectRequestPattern:['^https?://']});
+    if(!r.ok)throw Error('REPORT_PDF_RENDERER_UNAVAILABLE');
+    return new Uint8Array(await r.arrayBuffer());
+   },
+  })(request);
+ }
+ if(!gateways.has(name)||name==='push-config'&&url.pathname.replace(/\/$/,'')!=='/functions/v1/push-config')return unavailable(404);
+ const length=Number(request.headers.get('Content-Length')??0);
+ if(!Number.isSafeInteger(length)||length<0||length>24*1024*1024)return unavailable(413);
+ const headers=new Headers({Origin:url.origin});
+ for(const name of acceptedHeaders){const value=request.headers.get(name);if(value!==null)headers.set(name,value);}
+ try{
+  const target=new URL(url.pathname+url.search,productionSupabaseOrigin);
+  const upstream=await fetch(target,{method:request.method,headers,body:request.method==='POST'?request.body:null,redirect:'error'});
+  const outgoing=new Headers(upstream.headers);
+  for(const name of ['set-cookie','server','location','content-length','content-encoding','access-control-allow-origin'])outgoing.delete(name);
+  for(const [name,value] of Object.entries(noCache))outgoing.set(name,value);
+  return new Response(upstream.body,{status:upstream.status,headers:outgoing});
+ }catch{return unavailable(502);}
+}
+
+export default {async fetch(request:Request,env:Env){
+ const url=new URL(request.url),path=url.pathname,head=request.method==='HEAD';
+ if(url.origin===wwwOrigin)return new Response(null,{status:308,headers:{Location:cloudflareSiteOrigin+path+url.search,...secured}});
+ if(!cloudflareOrigin(url.origin)||env.OOMNIAH_CLOUDFLARE_ENABLED!=='true')return unavailable(503);
+ const continuity=env.OOMNIAH_RECIPIENT_CONTINUITY==='enabled';
+ if(path.startsWith('/functions/'))return continuity&&!continuityGatewayAllowed(request)?unavailable(503):gateway(request,url,env);
+ if(continuity){const maintenance=continuityResponse(request);if(maintenance)return maintenance;}
+ if(request.method!=='GET'&&!head)return unavailable(405);
+ if(path.startsWith('/.netlify/')||/^\/__(?:preview|developer)(?:\/|$)/.test(path))return unavailable(404);
+ if(path==='/website-analytics.html'&&url.origin===cloudflareSiteOrigin)return env.ASSETS.fetch(request);
+ const manifestOrigin=path==='/pwa/admin.webmanifest'?cloudflareAdminOrigin:path==='/pwa/agent.webmanifest'?cloudflareAgentOrigin:path==='/pwa/manifest.webmanifest'?cloudflareSiteOrigin:undefined;
+ if(manifestOrigin&&url.origin!==manifestOrigin)return unavailable(404);
+ const workspace=cloudflareWorkspaceOrigin(path);
+ if(workspace&&workspace!==url.origin)return new Response(null,{status:307,headers:{Location:workspace+path+url.search,...secured}});
+ if(path==='/'&&url.origin!==cloudflareSiteOrigin)return new Response(null,{status:302,headers:{Location:url.origin+'/app',...secured}});
+ if(url.origin!==cloudflareSiteOrigin&&(path==='/robots.txt'||path==='/sitemap.xml'))return new Response(head||path!=='/robots.txt'?null:'User-agent: *\nDisallow: /\n',{status:path==='/robots.txt'?200:404,headers:{...secured,'Content-Type':'text/plain; charset=utf-8'}});
+ if(!workspace&&url.origin!==cloudflareSiteOrigin&&(isPublicWebsitePage(path)||cloudflareRecipientPath(path)))return new Response(null,{status:307,headers:{Location:cloudflareSiteOrigin+path+url.search,...secured}});
+ const source=env.SUPABASE_PUBLIC_KEY?{origin:productionSupabaseOrigin,key:env.SUPABASE_PUBLIC_KEY}:undefined;
+ const read=source?readWebsiteRpc(source.origin,source.key):undefined;
+ const discovery=await discoveryDocument(new URL(path,cloudflareSiteOrigin),read);
+ if(discovery)return head?new Response(null,{status:discovery.status,headers:discovery.headers}):discovery;
+ if(/^\/(?:assets|audio|brand|official|qr|pwa|theme-runtime)\//.test(path)||websiteAssetPath(path)){
+  const asset=await env.ASSETS.fetch(request);
+  if(manifestOrigin){
+   const headers=new Headers(asset.headers);
+   headers.set('Content-Type','application/manifest+json');
+   headers.set('Cache-Control','no-cache');
+   return new Response(asset.body,{status:asset.status,headers});
+  }
+  return asset;
+ }
+ if(/^\/themes\/[^/]+\//.test(path)&&!isPublicWebsitePage(path)){
+  const asset=await env.ASSETS.fetch(request);
+  if(asset.ok&&!asset.headers.get('Content-Type')?.includes('text/html'))return asset;
+  if(asset.ok&&path.endsWith('.html')){const headers=new Headers(asset.headers);setPrivateWebsiteHeaders(headers);return new Response(asset.body,{status:asset.status,headers});}
+ }
+ const document=await env.ASSETS.fetch(new Request(new URL('/index.html',url),{method:request.method}));
+ const body=head?'':await document.text();
+ const headers=new Headers({'Content-Type':'text/html; charset=utf-8'});
+ if(url.origin!==cloudflareSiteOrigin||isPrivateWebsitePage(path)||continuityDocument(path)){
+  setPrivateWebsiteHeaders(headers);
+  const metadata=await privateWebsiteMetadata(path,cloudflareSiteOrigin,source);
+  return new Response(head?null:applyWebsiteMetadata(body,metadata,'',true),{headers});
+ }
+ if(!isPublicWebsitePage(path)){
+  setPrivateWebsiteHeaders(headers);
+  return new Response(head?null:applyWebsiteMetadata(body,missingWebsitePage,'',true),{status:404,headers});
+ }
+ const [site,catalog]=await Promise.all([read?.('oomniah_website_public_v2'),needsWebsiteCatalog(path)||path==='/'||path==='/themes'?read?.('oomniah_website_showcase_v1'):undefined]);
+ const page=websiteDocument(path,site??{content:defaultSite},catalog,cloudflareSiteOrigin,cloudflareSiteOrigin);
+ if(!page)return unavailable(404);
+ const noindex=websiteNoindex(url)||!page.metadata.indexable;
+ if(noindex)headers.set('X-Robots-Tag','noindex, follow');
+ headers.set('Cache-Control',page.status===200?'no-cache':'no-store');
+ if(page.status===503)headers.set('Retry-After','60');
+ return new Response(head?null:applyWebsiteMetadata(body,noindex?{...page.metadata,indexable:false,structured:[]}:page.metadata,page.canonical,false,page.copy),{status:page.status,headers});
+}};

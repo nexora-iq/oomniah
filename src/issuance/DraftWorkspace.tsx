@@ -1,0 +1,62 @@
+import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {FileText,Pencil,Search,Trash2} from 'lucide-react';
+import {Button,Empty,ErrorState,Loading,Modal} from '../admin-experience/ui';
+import {FloatingField} from './GiftFormControls';
+import {workingDraft,type DraftAccess,type DraftRow} from './workingDrafts';
+import {date} from '../agent-workspace/format';
+
+export function DraftButton({draft,disabled=false}:{draft:{active?:DraftRow;save:(name?:string)=>Promise<void>;busy:boolean;error:string};disabled?:boolean}){
+ const [open,setOpen]=useState(false),[name,setName]=useState('');
+ const [saving,setSaving]=useState(false);
+ useEffect(()=>{if(open&&saving&&!draft.busy&&(draft.error||draft.active)){setSaving(false);if(!draft.error&&draft.active){setOpen(false);setName('');}}},[open,saving,draft.busy,draft.error,draft.active]);
+ return <section className="om-draft-bar">
+  <button type="button" className="aw-button aw-secondary" disabled={disabled||draft.busy} onClick={()=>{if(draft.active)void draft.save();else setOpen(true);}}><FileText size={17}/>{draft.active?'حفظ الآن':'حفظ كمسودة'}</button>
+  {draft.active&&<small role="status">{draft.busy?'جارٍ الحفظ…':draft.active.name+' · آخر حفظ '+date(draft.active.updated_at)}</small>}
+  {!open&&draft.error&&<p role="alert">{draft.error}</p>}
+  {open&&<Modal dismissOnBackdrop title="حفظ مسودة" sheet closeDisabled={draft.busy} onClose={()=>setOpen(false)}><div className="om-draft-form">
+   <FloatingField label="اسم المسودة" value={name} onChange={setName} maxLength={120}/>
+   {draft.error&&<p role="alert">{draft.error}</p>}
+   <Button busy={draft.busy} disabled={!name.trim()||disabled} onClick={()=>{setSaving(true);void draft.save(name.trim());}}>حفظ المسودة</Button>
+  </div></Modal>}
+ </section>;
+}
+
+export default function DraftWorkspace({access,onOpen}:{access:DraftAccess;onOpen:(id:string)=>void}){
+ const [search,setSearch]=useState(''),[offset,setOffset]=useState(0),[retry,setRetry]=useState(0);
+ const [data,setData]=useState<{rows:DraftRow[];total:number}>(),[error,setError]=useState('');
+ const [action,setAction]=useState<{kind:'rename'|'delete';row:DraftRow}>(),[name,setName]=useState(''),[busy,setBusy]=useState(false),[actionError,setActionError]=useState('');
+ const pending=useRef(false);
+ useEffect(()=>{
+  const controller=new AbortController();
+  const timer=setTimeout(()=>{setError('');void workingDraft<{rows:DraftRow[];total:number}>(access,'list',{search,offset},controller.signal)
+   .then(value=>{if(!controller.signal.aborted)setData(value);}).catch((failure:Error)=>{if(!controller.signal.aborted)setError(failure.message);});},search?250:0);
+  return()=>{clearTimeout(timer);controller.abort();};
+ },[access.revision,access.account,search,offset,retry]);
+ async function apply(event:FormEvent){
+  event.preventDefault();event.stopPropagation();if(!action||pending.current)return;
+  pending.current=true;setBusy(true);setActionError('');
+  try{
+   await workingDraft(access,action.kind,{id:action.row.id,version:action.row.version,name:name.trim()});
+   if(action.kind==='delete'&&data?.rows.length===1&&offset)setOffset(Math.max(0,offset-20));
+   setAction(undefined);setRetry(n=>n+1);
+  }catch(failure){setActionError((failure as Error).message);setRetry(n=>n+1);}
+  finally{pending.current=false;setBusy(false);}
+ }
+ return <section className="om-drafts">
+  <div className="aw-search"><Search size={20}/><input type="search" aria-label="البحث في المسودات" placeholder="ابحث باسم المسودة" maxLength={120} value={search} onChange={event=>{setSearch(event.target.value);setOffset(0);}}/></div>
+  {error&&<ErrorState message={error} retry={()=>setRetry(n=>n+1)}/>}
+  {!data&&!error&&<Loading/>}
+  {data&&!data.rows.length&&<Empty>{search?'لا توجد مسودات مطابقة.':'لا توجد مسودات محفوظة.'}</Empty>}
+  <div className="om-draft-grid">{data?.rows.slice(0,20).map(row=><article className="aw-card" key={row.id}><FileText size={21}/><h3>{row.name}</h3><p>آخر حفظ · {date(row.updated_at)}</p><div>
+   <button type="button" className="aw-button" onClick={()=>onOpen(row.id)}>استكمال</button>
+   <button type="button" className="aw-icon" aria-label={'تسمية '+row.name} onClick={()=>{setAction({row,kind:'rename'});setActionError('');setName(row.name);}}><Pencil size={17}/></button>
+   <button type="button" className="aw-icon" aria-label={'حذف '+row.name} onClick={()=>{setAction({row,kind:'delete'});setActionError('');}}><Trash2 size={17}/></button>
+  </div></article>)}</div>
+  {data&&(offset>0||data.rows.length>20)&&<nav className="sales-actions"><Button kind="quiet" disabled={!offset} onClick={()=>setOffset(n=>n-20)}>السابق</Button><Button kind="quiet" disabled={data.rows.length<=20} onClick={()=>setOffset(n=>n+20)}>التالي</Button></nav>}
+  {action&&<Modal title={action.kind==='delete'?'حذف المسودة':'تعديل اسم المسودة'} sheet closeDisabled={busy} onClose={()=>setAction(undefined)}>
+   <form onSubmit={apply} className="om-draft-form">{action.kind==='rename'?<FloatingField label="اسم المسودة" value={name} onChange={setName} maxLength={120} required/>:<p>حذف «{action.row.name}» وصورها المحفوظة من المسودات؟</p>}
+    {actionError&&<p role="alert">{actionError}</p>}
+    <Button kind={action.kind==='delete'?'danger':'primary'} type="submit" busy={busy} disabled={action.kind==='rename'&&!name.trim()}>{action.kind==='delete'?'حذف المسودة':'حفظ الاسم'}</Button>
+   </form></Modal>}
+ </section>;
+}

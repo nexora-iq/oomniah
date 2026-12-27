@@ -1,9 +1,13 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-gift-state="preparing">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>oomniah | ثيم 2</title>
+    <link rel="stylesheet" href="/theme-runtime/opening.css">
+    <link rel="stylesheet" href="/theme-runtime/gift-media.css" data-gift-media-style="true">
+    <link rel="stylesheet" href="/theme-runtime/theme-galleries.css">
+    <link rel="stylesheet" href="/theme-runtime/message-ux.css" data-message-style="true" onerror="this.dataset.failed='1'">
+    <title>OOMNIA | ثيم 2</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; -webkit-tap-highlight-color: transparent; }
         
@@ -178,9 +182,36 @@
             margin-top: 30px; transition: transform 0.2s; width: 80%;
         }
         .btn-restart:active { transform: scale(0.95); }
+        html:not([data-gift-state="opened"]) body { visibility: hidden; }
+        html:not([data-gift-state="opened"]) .gift-opening { visibility: visible; }
+        html:not([data-gift-state="opened"]) body * { animation-play-state: paused !important; }
+        html:not([data-gift-state="opened"]) .gift-opening__activity { animation-play-state: running !important; }
+        .play-pause { border: 0; }
+        .message-card, .player-card { max-height: 85dvh; overflow-y: auto; }
+        #legacyMusicControls { display: contents; }
+        #legacyMusicControls[hidden], #nextMediaButton[hidden], #messageRestart[hidden] { display: none !important; }
+        #kittyMediaEnding { width: 100%; }
+        #kittyMediaEnding .gift-media { margin: 0; padding: 12px 0; }
+        #kittyMediaEnding .gift-media__stage { max-height: 42dvh; }
+        #kittyMediaEnding .gift-media__audio:first-child { border-top: 0; margin-top: 0; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+            .message-card.show, .player-card.show { transform: translate(-50%, -50%); }
+            .falling-bows-container, .bows-explosion-container, .touch-emoji { display: none; }
+        }
     </style>
 </head>
 <body>
+
+    <section id="gift-module-fallback" class="gift-opening" role="status">
+        <div class="gift-opening__card">
+            <img class="gift-opening__logo" src="/brand/v1/wordmark-red.png" alt="أمنية" width="88" height="88">
+            <div class="gift-opening__activity" aria-hidden="true"></div>
+            <h1>نجهّز هديتك بكل حب</h1>
+            <p>نحمّل الثيم… إذا طال الانتظار يمكنك إعادة المحاولة.</p>
+            <button onclick="location.reload()">إعادة المحاولة</button>
+        </div>
+    </section>
 
     <div id="youtube-container"></div>
 
@@ -218,25 +249,28 @@
     <div class="bows-explosion-container" id="explosionContainer"></div>
 
     <div class="message-card" id="messageCard">
-        <img src="./kitty-box-steckr1.gif" alt="Sticker" class="gif-sticker sticker-tr">
-        <img src="./kitty-box-steckr1.gif" alt="Sticker" class="gif-sticker sticker-bl">
+        <img src="./kitty-box-steckr1.gif" data-gift-essential alt="Sticker" class="gif-sticker sticker-tr">
+        <img src="./kitty-box-steckr1.gif" data-gift-essential alt="Sticker" class="gif-sticker sticker-bl">
         
         <div class="header-names">
             <span id="renderTo"></span>
             <span class="from-tag" id="renderFrom"></span>
         </div>
         <div class="letter-content" id="renderMessage"></div>
-        <button class="btn-next-music" onclick="showMusicCard()">استمع لأغنيتنا 🎵</button>
+        <button id="nextMediaButton" class="btn-next-music" disabled onclick="showMusicCard()">استمع لأغنيتنا 🎵</button>
+        <button id="messageRestart" class="btn-restart" hidden onclick="location.reload()">العودة للبداية 🤍</button>
     </div>
 
     <div class="player-card" id="musicCard">
+        <div id="kittyMediaEnding" class="theme-photo-gallery"></div>
+        <div id="legacyMusicControls">
         <div class="player-header">🎵 أغنيتنا المفضلة</div>
         
        <div class="player-art">
-    <img src="oomniah-logo.png" alt="Oomniah Logo" style="width: 100%; height: 100%; object-fit: contain;">
+    <img src="/brand/v1/wordmark-red.png" loading="lazy" data-gift-essential alt="أمنية OOMNIA" style="width: 100%; height: 100%; object-fit: contain;">
 </div>
         <div class="progress-container" id="progressContainer">
-            <div class="progress-bar" id="progressBar">
+            <div class="progress-bar" id="progressBar" role="slider" aria-label="موضع الأغنية" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
                 <div class="progress-current" id="progressCurrent">
                     <div class="progress-knob" id="progressKnob"></div> 
                 </div>
@@ -249,10 +283,11 @@
 
         <div class="controls">
             <button class="control-btn" onclick="seekAudio(-10)">⏮</button>
-            <div class="play-pause" id="playPauseBtn">⏸</div>
+            <button type="button" class="play-pause" id="playPauseBtn" aria-label="تشغيل الصوت">▶</button>
             <button class="control-btn" onclick="seekAudio(10)">⏭</button>
         </div>
 
+        </div>
         <button class="btn-restart" onclick="location.reload()">العودة للبداية 🤍</button>
     </div>
 
@@ -313,8 +348,8 @@
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 10px;">
-            <a href="https://www.instagram.com/oomnia.1/" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); color: #ffffff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; box-shadow: 0 4px 15px rgba(220, 39, 67, 0.3); transition: all 0.2s ease;">
-                تواصل معنا عبر الانستغرام 📸
+            <a href="/contact" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); color: #ffffff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; box-shadow: 0 4px 15px rgba(220, 39, 67, 0.3); transition: all 0.2s ease;">
+                تواصل معنا عبر حسابات أمنية 📸
             </a>
             
             <a href="/" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #1e293b; color: #ffffff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; box-shadow: 0 4px 15px rgba(30, 41, 59, 0.3); transition: all 0.2s ease;">
@@ -323,386 +358,12 @@
         </div>
 
         <p style="color: #94a3b8; font-size: 12px; font-weight: bold; margin-top: 20px; margin-bottom: 0;">
-            شاكرين تعاونكم — إدارة أمنية (Oomniah)
+            شاكرين تعاونكم — إدارة أمنية (OOMNIA)
         </p>
         
     </div>
 </div>
 
-    <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const db_sender = urlParams.get('sender') || "أسم المرسل";
-        const db_recipient = urlParams.get('recipient') || "أسم المستلم";
-        const db_message = (urlParams.get('message') || "رسالتك التي ترسلها للموقع عند شراء الرابط ").replace(/\n/g, '<br>');
-        
-        const rawAudioUrl = urlParams.get('yt_clean') || urlParams.get('yt') || "";
-        
-        let startTime = parseInt(urlParams.get('start'));
-        if (isNaN(startTime) || startTime === 0) {
-            const startMatch = rawAudioUrl.match(/[?&]start=(\d+)/);
-            if (startMatch) startTime = parseInt(startMatch[1]);
-            else startTime = 0;
-        }
-
-        const gender = urlParams.get('gender') || 'female';
-        const textSentToYou = (gender === 'male' || gender === 'ذكر') ? "أرسل إليكَ" : "أرسل إليكِ";
-
-        document.getElementById('hintText').innerHTML = `${textSentToYou} ${db_sender} رسالة 🎀<br>انقر على الصندوق لفتحها`;
-        document.getElementById('renderTo').innerText = db_recipient + " ✨";
-        document.getElementById('renderFrom').innerText = "من: " + db_sender + " 💙";
-        document.getElementById('renderMessage').innerHTML = db_message;
-        document.addEventListener('contextmenu', e => e.preventDefault());
-
-        const hasAudio = rawAudioUrl.trim().length > 0;
-        const isMp3File = rawAudioUrl.toLowerCase().includes('.mp3') || rawAudioUrl.includes('supabase.co/storage');
-
-        let ytPlayer = null;
-        let localAudio = null;
-        let isAudioLoaded = false;
-        let progressInterval;
-        let isDragging = false;
-        let appStarted = false;
-
-        const playPauseBtn = document.getElementById('playPauseBtn');
-        const progressCurrent = document.getElementById('progressCurrent');
-        const progressBar = document.getElementById('progressBar');
-        const currentTimeEl = document.getElementById('currentTime');
-        const durationTimeEl = document.getElementById('durationTime');
-        const progressKnob = document.getElementById('progressKnob');
-
-        if (hasAudio) {
-            if (isMp3File) {
-                localAudio = new Audio(rawAudioUrl);
-                localAudio.preload = 'auto';
-                localAudio.addEventListener('ended', () => {
-                    localAudio.currentTime = startTime;
-                    localAudio.play();
-                });
-                isAudioLoaded = true;
-            } else {
-                function getYoutubeId(url) {
-                    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
-                    const match = url.match(regExp);
-                    return (match && match[2].length === 11) ? match[2] : 'qtK4XLAVDVc';
-                }
-
-                const tag = document.createElement('script');
-                tag.src = "https://www.youtube.com/iframe_api";
-                document.head.appendChild(tag);
-
-                window.onYouTubeIframeAPIReady = function() {
-                    let ytContainer = document.getElementById('youtube-container');
-                    
-                    ytPlayer = new YT.Player('youtube-container', {
-                        videoId: getYoutubeId(rawAudioUrl),
-                        playerVars: { 'autoplay': 0, 'controls': 0, 'start': startTime, 'playsinline': 1 },
-                        events: { 
-                            'onReady': (e) => { 
-                                isAudioLoaded = true; 
-                                if(appStarted) {
-                                    e.target.playVideo();
-                                    setTimeout(() => { e.target.seekTo(startTime, true); }, 200);
-                                    if(playPauseBtn) playPauseBtn.innerText = '⏸';
-                                    startProgressTracker();
-                                }
-                            },
-                            'onStateChange': (e) => {
-                                if(e.data === YT.PlayerState.PLAYING) {
-                                    playPauseBtn.innerText = '⏸';
-                                } else if (e.data === YT.PlayerState.ENDED) {
-                                    ytPlayer.seekTo(startTime, true);
-                                    ytPlayer.playVideo();
-                                } else {
-                                    playPauseBtn.innerText = '▶';
-                                }
-                            }
-                        }
-                    });
-                }
-            }
-        }
-
-        function createFallingBows() {
-            const container = document.getElementById('fallingBowsContainer');
-            const bowSymbols = ['🎀', '💝', '💕'];
-            for (let i = 0; i < 22; i++) { 
-                const bow = document.createElement('div');
-                bow.className = 'falling-bow';
-                bow.innerText = bowSymbols[Math.floor(Math.random() * bowSymbols.length)];
-                bow.style.left = Math.random() * 100 + 'vw';
-                bow.style.animationDelay = Math.random() * 8 + 's';
-                bow.style.animationDuration = (Math.random() * 4 + 4) + 's'; 
-                bow.style.fontSize = (Math.random() * 0.4 + 0.8) + 'rem'; 
-                container.appendChild(bow);
-            }
-        }
-        createFallingBows();
-
-        let lastTapTime = 0;
-        function handleTapEffect(e) {
-            const now = Date.now();
-            if (now - lastTapTime < 100) return; 
-            lastTapTime = now;
-
-            let x = e.clientX;
-            let y = e.clientY;
-            
-            if (e.type.includes('touch')) {
-                x = e.touches[0].clientX;
-                y = e.touches[0].clientY;
-            }
-
-            if (x === undefined || y === undefined) return;
-
-            const emojis = ['❤️', '🎀', '💝'];
-            for(let i=0; i<3; i++) {
-                const el = document.createElement('div');
-                el.className = 'touch-emoji';
-                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
-                el.style.left = x + 'px';
-                el.style.top = y + 'px';
-                el.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px');
-                el.style.animationDelay = (Math.random() * 0.15) + 's';
-                
-                document.body.appendChild(el);
-                
-                setTimeout(() => { if(el.parentNode) el.remove(); }, 1200);
-            }
-        }
-        document.addEventListener('mousedown', handleTapEffect);
-        document.addEventListener('touchstart', handleTapEffect, {passive: true});
-
-        let isOpened = false;
-
-        function openGiftBox() {
-            if (isOpened) return;
-            isOpened = true;
-            appStarted = true;
-
-            if (hasAudio) {
-                if (isMp3File && localAudio) {
-                    localAudio.currentTime = startTime;
-                    localAudio.play().catch(e => console.log(e));
-                    playPauseBtn.innerText = '⏸';
-                    startProgressTracker();
-                } else if (!isMp3File && ytPlayer && typeof ytPlayer.playVideo === 'function') {
-                    try {
-                        ytPlayer.playVideo();
-                        setTimeout(() => { ytPlayer.seekTo(startTime, true); }, 200);
-                    } catch(e) {}
-                    playPauseBtn.innerText = '⏸';
-                    startProgressTracker();
-                }
-            }
-
-            const boxContainer = document.getElementById('boxContainer');
-            const mainBox = document.getElementById('mainBox');
-            const boxLid = document.getElementById('boxLid');
-            const hintText = document.getElementById('hintText');
-            const giftScene = document.getElementById('giftScene');
-            const messageCard = document.getElementById('messageCard');
-
-            hintText.style.opacity = '0';
-            boxContainer.classList.add('shake');
-
-            setTimeout(() => {
-                boxContainer.classList.remove('shake'); 
-                boxLid.classList.add('lid-fly-away');   
-
-                setTimeout(() => {
-                    mainBox.classList.add('box-explode'); 
-                    triggerMegaBowExplosion();
-
-                    setTimeout(() => {
-                        giftScene.style.opacity = '0';
-                        giftScene.style.display = 'none';
-                        messageCard.classList.add('show'); 
-                    }, 800);
-                }, 400);
-            }, 600);
-        }
-
-        function showMusicCard() {
-            const messageCard = document.getElementById('messageCard');
-            const musicCard = document.getElementById('musicCard');
-            
-            messageCard.classList.remove('show');
-            messageCard.style.display = 'none';
-            musicCard.classList.add('show');
-        }
-
-        function triggerMegaBowExplosion() {
-            const container = document.getElementById('explosionContainer');
-            const fragment = document.createDocumentFragment(); 
-            const bowPool = ['🎀', '🔴', '💝', '💕', '🎀']; 
-            const totalBows = window.innerWidth < 600 ? 100 : 180; 
-
-            for (let i = 0; i < totalBows; i++) {
-                const el = document.createElement('div');
-                el.className = 'burst-bow';
-                el.innerText = bowPool[Math.floor(Math.random() * bowPool.length)];
-
-                const angle = Math.random() * Math.PI * 2;
-                const distance = Math.random() * Math.max(window.innerWidth, window.innerHeight) * 1.2;
-                
-                el.style.setProperty('--tx', Math.cos(angle) * distance + 'px');
-                el.style.setProperty('--ty', Math.sin(angle) * distance + 'px');
-                el.style.setProperty('--scale', (Math.random() * 3.5 + 2.0).toFixed(2));
-                el.style.setProperty('--rot', Math.floor(Math.random() * 1080 - 540) + 'deg');
-                el.style.animationDelay = (Math.random() * 0.15).toFixed(2) + 's';
-
-                fragment.appendChild(el);
-            }
-            container.appendChild(fragment);
-            setTimeout(() => { container.innerHTML = ''; }, 2500);
-        }
-
-        function toggleAudio() {
-            if (!hasAudio) return;
-            if (isMp3File && localAudio) {
-                if (localAudio.paused) { localAudio.play(); playPauseBtn.innerText = '⏸'; }
-                else { localAudio.pause(); playPauseBtn.innerText = '▶'; }
-            } else if (!isMp3File && ytPlayer) {
-                const state = ytPlayer.getPlayerState();
-                if (state === YT.PlayerState.PLAYING) { ytPlayer.pauseVideo(); playPauseBtn.innerText = '▶'; }
-                else { ytPlayer.playVideo(); playPauseBtn.innerText = '⏸'; }
-            }
-        }
-        
-        document.getElementById('playPauseBtn').addEventListener('click', toggleAudio);
-
-        function seekAudio(seconds) {
-            if (!hasAudio) return;
-            if (isMp3File && localAudio) {
-                localAudio.currentTime += seconds;
-            } else if (!isMp3File && ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
-                const currentTime = ytPlayer.getCurrentTime();
-                ytPlayer.seekTo(currentTime + seconds, true);
-            }
-        }
-
-        function startProgressTracker() {
-            clearInterval(progressInterval);
-            progressInterval = setInterval(() => {
-                if (isDragging) return; 
-
-                let currentTime = 0;
-                let actualDuration = 0;
-
-                if (isMp3File && localAudio) {
-                    currentTime = localAudio.currentTime;
-                    actualDuration = localAudio.duration || 200;
-                } else if (!isMp3File && ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
-                    currentTime = ytPlayer.getCurrentTime() || 0;
-                    actualDuration = ytPlayer.getDuration() || 200;
-                } else {
-                    return;
-                }
-
-                const totalDuration = actualDuration - startTime;
-                const currentProgress = currentTime - startTime;
-                
-                const progressPercent = Math.max(0, Math.min(100, (currentProgress / totalDuration) * 100));
-                
-                if(progressCurrent) progressCurrent.style.width = `${progressPercent}%`;
-
-                let displayTime = Math.max(0, currentTime - startTime);
-                let currentMins = Math.floor(displayTime / 60);
-                let currentSecs = Math.floor(displayTime % 60);
-                if (currentSecs < 10) currentSecs = '0' + currentSecs;
-                if(currentTimeEl) currentTimeEl.innerText = `${currentMins}:${currentSecs}`;
-
-                let durationMins = Math.floor(totalDuration / 60);
-                let durationSecs = Math.floor(totalDuration % 60);
-                if (durationSecs < 10) durationSecs = '0' + durationSecs;
-                if(durationTimeEl) durationTimeEl.innerText = `${durationMins}:${durationSecs}`;
-                
-            }, 500);
-        }
-
-        function updateProgressFromEvent(e) {
-            const rect = progressBar.getBoundingClientRect();
-            let clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
-            let x = clientX - rect.left;
-            let width = rect.width;
-            let percent = Math.max(0, Math.min(100, (x / width) * 100));
-            progressCurrent.style.width = percent + '%';
-            return percent;
-        }
-
-        function seekToPercent(percent) {
-            if (!hasAudio) return;
-            let actualDuration = 200;
-            if (isMp3File && localAudio) actualDuration = localAudio.duration || 200;
-            else if (!isMp3File && ytPlayer && typeof ytPlayer.getDuration === 'function') actualDuration = ytPlayer.getDuration() || 200;
-
-            const totalDuration = actualDuration - startTime;
-            const newTime = startTime + ((percent / 100) * totalDuration);
-
-            if (isMp3File && localAudio) {
-                localAudio.currentTime = newTime;
-                if(localAudio.paused) localAudio.play();
-            } else if (!isMp3File && ytPlayer && typeof ytPlayer.seekTo === 'function') {
-                ytPlayer.seekTo(newTime, true);
-                ytPlayer.playVideo();
-            }
-            playPauseBtn.innerText = '⏸';
-        }
-
-        if(progressBar) {
-            progressBar.addEventListener('mousedown', (e) => {
-                isDragging = true;
-                progressKnob.classList.add('dragging');
-                updateProgressFromEvent(e);
-            });
-            document.addEventListener('mousemove', (e) => {
-                if (isDragging) updateProgressFromEvent(e);
-            });
-            document.addEventListener('mouseup', (e) => {
-                if (isDragging) {
-                    let percent = updateProgressFromEvent(e);
-                    seekToPercent(percent);
-                    isDragging = false;
-                    progressKnob.classList.remove('dragging');
-                }
-            });
-
-            progressBar.addEventListener('touchstart', (e) => {
-                isDragging = true;
-                progressKnob.classList.add('dragging');
-                updateProgressFromEvent(e);
-            }, {passive: true});
-            document.addEventListener('touchmove', (e) => {
-                if (isDragging) updateProgressFromEvent(e);
-            }, {passive: true});
-            document.addEventListener('touchend', (e) => {
-                if (isDragging) {
-                    const rect = progressBar.getBoundingClientRect();
-                    let clientX = e.changedTouches[0].clientX;
-                    let x = clientX - rect.left;
-                    let percent = Math.max(0, Math.min(100, (x / rect.width) * 100));
-                    seekToPercent(percent);
-                    isDragging = false;
-                    progressKnob.classList.remove('dragging');
-                }
-            });
-        }
-
-        // إجبار تشغيل الصوت بمجرد لمس الشاشة (مهم لمتصفح الانستغرام)
-        function forcePlayOnTouch() {
-            if (hasAudio) {
-                if (isMp3File && localAudio && localAudio.paused) {
-                    localAudio.play().catch(e => console.log(e));
-                    if(playPauseBtn) playPauseBtn.innerText = '⏸';
-                } else if (!isMp3File && ytPlayer && typeof ytPlayer.playVideo === 'function') {
-                    try { ytPlayer.playVideo(); if(playPauseBtn) playPauseBtn.innerText = '⏸'; } catch(e){}
-                }
-            }
-            document.removeEventListener('click', forcePlayOnTouch);
-            document.removeEventListener('touchstart', forcePlayOnTouch);
-        }
-        document.addEventListener('click', forcePlayOnTouch, { once: true });
-        document.addEventListener('touchstart', forcePlayOnTouch, { once: true });
-    </script>
+    <script type="module" src="./kitty-box.js" onerror="document.querySelector('#gift-module-fallback p').textContent='تعذّر تحميل محرّك الهدية. تحقق من الإنترنت ثم أعد المحاولة.'"></script>
 </body>
 </html>

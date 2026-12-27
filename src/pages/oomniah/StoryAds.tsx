@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { supabase } from '../../supabase'; // 🔌 تأكد من مسار الاستدعاء
+import { readPublicRows } from '../../security/client';
 
 export default function StoryAds() {
   const [ads, setAds] = useState<any[]>([]); // 👈 مصفوفة فارغة بالبداية
@@ -13,10 +13,7 @@ export default function StoryAds() {
   // 📥 جلب الستوريات من قاعدة البيانات
   useEffect(() => {
     const fetchStories = async () => {
-      const { data, error } = await supabase
-        .from('story_ads')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data, error } = await readPublicRows('story_ads');
 
       if (data && data.length > 0) {
         // ترتيب البيانات حتى تطابق تصميم المكون الحالي

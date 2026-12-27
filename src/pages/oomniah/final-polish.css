@@ -1,0 +1,42 @@
+.of-cinematic .om-verify-panel{display:grid;gap:20px;padding:clamp(16px,4vw,34px);border:1px solid var(--line);border-radius:clamp(16px,3vw,26px);background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.om-verify-heading{display:flex;align-items:flex-start;gap:14px;max-inline-size:66ch}
+.om-verify-heading h2{margin:0 0 .3em;font-size:clamp(1.42rem,4vw,2.25rem)}
+.om-verify-heading p,.om-verify-card>p{margin:.25rem 0;color:var(--muted);line-height:1.75}
+.om-verify-icon{display:grid;place-items:center;flex:none;color:var(--accent);border:1px solid var(--line);background:var(--feature, var(--surface));border-radius:15px;width:46px;height:46px}
+.om-verify-form{display:grid;gap:6px;max-width:570px}
+.om-verify-form>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.om-verify-form input{min-width:0;max-width:100%;padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font:inherit}
+.om-verify-form :is(button,input):focus-visible,.of-cinematic :is(.of-icon,.of-text,.of-button):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.om-verify-form button:disabled{opacity:.65}
+.om-verify-result{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0;padding:10px 12px;color:var(--ink);background:var(--feature, var(--surface));border-inline-start:3px solid var(--accent)}
+.om-verify-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px}
+.om-verify-card{background:var(--feature, var(--surface));color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:15px;overflow-wrap:anywhere}
+.om-verify-card h3{margin:0;display:flex;gap:6px;align-items:center}
+.om-verify-card h3 svg,.om-verify-result svg{color:var(--accent);flex:none}
+.of-cinematic :is(.of-theme-card,.of-invitation-grid>a,.of-partners .of-rails a){border-color:var(--line)}
+.of-cinematic .of-card-copy{display:grid;align-content:start;min-width:0}
+.of-cinematic .of-card-copy :is(h3,p){overflow-wrap:anywhere}
+.of-cinematic .of-footer-bottom nav{line-height:1.9}
+.of-cinematic .of-order-dialog{max-height:min(85dvh,740px);border-color:var(--line)}
+.of-cinematic :is(.of-prices,.of-price-card,.of-plan-card,.of-hero-copy,.of-section-heading,.of-footer-grid)>*{min-width:0}
+.of-cinematic :is(.of-price-card,.of-plan-card){border-color:var(--line);background:var(--surface);color:var(--ink)}
+.of-cinematic .om-page-loading{min-height:calc(100dvh - 85px);background:var(--surface)}
+@media(max-width:370px){.om-verify-heading{gap:8px}.om-verify-icon{width:36px;height:36px}.om-verify-form>div{grid-template-columns:1fr}}
+
+.of-cinematic .of-prices>article{display:grid;align-content:space-between;gap:.45rem;min-height:110px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);box-shadow:none;padding:clamp(11px,2vw,17px)}
+.of-cinematic .of-prices>article h3{margin:0;color:var(--ink);font-size:clamp(.88rem,2vw,1.05rem);line-height:1.55}
+.of-cinematic .of-prices>article strong{color:var(--accent);font-size:clamp(1rem,3vw,1.35rem)}
+.of-cinematic :is(.of-partners,.of-footer-grid,.of-hero-copy,.of-section-heading,.of-story,.of-contact-page-grid) p{text-wrap:pretty;overflow-wrap:anywhere}
+.of-cinematic .of-action-list a,.of-cinematic .of-order-links a{min-width:0;overflow-wrap:anywhere}
+
+.of-cinematic .of-navbar nav a[aria-current]{background:color-mix(in srgb,var(--accent) 10%,var(--surface));color:var(--ink)}
+.of-cinematic .of-screen{border-color:var(--line)}
+.of-cinematic .of-screen .of-ad :is(p,h2){min-inline-size:0;overflow-wrap:anywhere}
+.of-cinematic .of-suggestion-form :is(input,textarea){background:var(--surface);color:var(--ink);border-color:var(--line)}
+.of-cinematic :is(.of-suggestion-form,.om-verify-form,.of-order-dialog) :is(input,textarea)::placeholder{color:var(--muted)}
+.of-cinematic :is(.of-story,.of-hero,.of-occasions,.of-partners) :is(h1,h2,h3){text-wrap:balance}
+.of-cinematic :is(.of-nav-row,.of-footer-grid,.of-contact-page-grid) :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:480px){
+ .of-cinematic .of-hero-actions{gap:8px}
+ .of-cinematic .of-suggestion-form :is(input,textarea),.om-verify-form input{font-size:max(16px,1rem)}
+}

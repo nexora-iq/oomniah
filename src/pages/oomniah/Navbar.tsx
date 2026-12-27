@@ -1,206 +1,105 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { supabase } from '../../supabase'; // 🔌 تأكد من مسار الاستدعاء
-import { FaHome, FaPalette, FaMoneyBillWave, FaShieldAlt, FaHeadset, FaMagic } from 'react-icons/fa'; // 🌟 استدعاء الأيقونات
+import BrandLogo from '../../brand/BrandLogo';
+import {websiteHeaderTone} from '../../website-cms/appearance';
+import {usePublicSite} from '../../website-cms/publicSite';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {Link,useLocation,useNavigate} from 'react-router-dom';
+import {ArrowLeft,ChevronLeft,Menu,X} from 'lucide-react';
+import {useWhiteLanding} from './landingNavigation';
 
-const translations = {
-  ar: {
-    home: "الرئيسية",
-    themes: "الثيمات",
-    pricing: "الأسعار",
-    verifiedPages: "البيجات المعتمدة",
-    support: "الدعم الفني",
-    discoverBtn: "اكتشف تصاميمنا",
-  },
-  en: {
-    home: "Home",
-    themes: "Themes",
-    pricing: "Pricing",
-    verifiedPages: "Verified Pages",
-    support: "Support",
-    discoverBtn: "Discover Designs",
-  }
-};
-
-export default function Navbar() {
-  const [lang] = useState<'ar' | 'en'>('ar'); // ثبتنا اللغة على العربي حالياً
-  
-  const [marqueeAr, setMarqueeAr] = useState('');
-  const [marqueeEn, setMarqueeEn] = useState('');
-
-  const t = translations[lang];
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  // 📥 جلب نصوص الشريط من قاعدة البيانات
-  useEffect(() => {
-    const fetchMarquee = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('settings')
-          .select('marquee_text_ar, marquee_text_en')
-          .eq('id', 1)
-          .single();
-
-        if (data && !error) {
-          setMarqueeAr(data.marquee_text_ar || '');
-          setMarqueeEn(data.marquee_text_en || '');
-        }
-      } catch (err) {
-        console.error('خطأ في جلب شريط النصوص:', err);
-      }
-    };
-
-    fetchMarquee();
-  }, []);
-
-  // دالة الانتقال السلس للأقسام
-  const scrollToSection = (sectionId: string) => {
-    if (location.pathname !== '/') {
-      navigate('/');
-      setTimeout(() => {
-        const element = document.getElementById(sectionId);
-        if (element) window.scrollTo({ top: element.getBoundingClientRect().top + window.pageYOffset - 130, behavior: 'smooth' });
-      }, 100);
-    } else {
-      const element = document.getElementById(sectionId);
-      if (element) window.scrollTo({ top: element.getBoundingClientRect().top + window.pageYOffset - 130, behavior: 'smooth' });
-    }
+export default function Navbar(){
+ const location=useLocation(),{pathname,hash}=location,navigate=useNavigate(),{content}=usePublicSite(),landing=useWhiteLanding();
+ const dialog=useRef<HTMLDialogElement>(null),menu=useRef<HTMLButtonElement>(null),header=useRef<HTMLElement>(null);
+ const open=location.state?.publicMenu===true;
+ const [active,setActive]=useState('');
+ const [hidden,setHidden]=useState(false);
+ const ids=landing.links.map(([id])=>id).join(' ');
+ function dismiss(){if(open)navigate(-1);}
+ useLayoutEffect(()=>{
+  const bar=header.current;
+  if(!bar)return;
+  const getScroll=()=>Math.max(0,Math.min(scrollY,(document.scrollingElement?.scrollHeight??innerHeight)-innerHeight));
+  let anchor=getScroll(),frame=0;
+  setHidden(false);
+  const measure=()=>{
+   frame=0;
+   const y=getScroll();
+   if(open||bar.contains(document.activeElement)||document.querySelector('dialog[open]')||y<=8){
+    anchor=y;setHidden(false);return;
+   }
+   const delta=y-anchor;
+   if(Math.abs(delta)<12)return;
+   anchor=y;setHidden(delta>0&&y>=bar.offsetHeight+12);
   };
-
-  const currentMarqueeText = lang === 'ar' ? marqueeAr : marqueeEn;
-
-  return (
-    <>
-      <style>
-        @import url('https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&display=swap');
-      </style>
-
-      <div style={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 1000, direction: lang === 'ar' ? 'rtl' : 'ltr', fontFamily: 'Tajawal, sans-serif' }}>
-        
-        {/* الهيدر الرئيسي */}
-        <header style={{ background: '#ffffff', boxShadow: '0 4px 15px rgba(0,0,0,0.05)', position: 'relative', zIndex: 2 }}>
-          <div className="header-container">
-            
-            {/* 1. اللوغو (يمين) */}
-            <Link to="/" className="logo-section">
-              <img src="/oomniah-logo.png" alt="أمنية" className="logo-img" onError={(e) => { e.currentTarget.style.display = 'none' }} />
-              <h1 className="logo-text">{lang === 'ar' ? 'أُمنيــــة' : 'Oomniah'}</h1>
-            </Link>
-
-            {/* 2. الأقسام (وسط) */}
-            <nav className="nav-links-container">
-              <button onClick={() => scrollToSection('home-hero')} className="nav-item">
-                <FaHome style={{ fontSize: '16px' }} /> {t.home}
-              </button>
-              <button onClick={() => scrollToSection('themes-section')} className="nav-item">
-                <FaPalette style={{ fontSize: '16px' }} /> {t.themes}
-              </button>
-              <button onClick={() => scrollToSection('pricing-section')} className="nav-item">
-                <FaMoneyBillWave style={{ fontSize: '16px' }} /> {t.pricing}
-              </button>
-              <button onClick={() => scrollToSection('verified-pages-section')} className="nav-item">
-                <FaShieldAlt style={{ fontSize: '16px' }} /> {t.verifiedPages}
-              </button>
-              <button onClick={() => scrollToSection('faq-section')} className="nav-item">
-                <FaHeadset style={{ fontSize: '16px' }} /> {t.support}
-              </button>
-            </nav>
-
-            {/* 3. الإجراءات (يسار) */}
-            <div className="action-section">
-              <button className="cta-hover" onClick={() => scrollToSection('themes-section')}>
-                <FaMagic style={{ fontSize: '14px' }} /> {t.discoverBtn}
-              </button>
-            </div>
-
-          </div>
-        </header>
-
-        {/* 🌟 شريط النصوص المتحرك */}
-        {currentMarqueeText && (
-          <div className="marquee-wrapper">
-            <div className="marquee-content">
-               {currentMarqueeText} &nbsp;&nbsp;&nbsp; 🌸 &nbsp;&nbsp;&nbsp; {currentMarqueeText} &nbsp;&nbsp;&nbsp; 🌸 &nbsp;&nbsp;&nbsp; {currentMarqueeText}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <style>{`
-        /* تنسيقات الهيكل الرئيسي لتجنب الفراغات */
-        .header-container {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 10px 5%;
-          max-width: 1400px;
-          margin: 0 auto;
-        }
-
-        .logo-section {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          text-decoration: none;
-          cursor: pointer;
-        }
-        
-        .logo-img { width: 45px; height: 45px; object-fit: contain; }
-        .logo-text { font-size: 26px; font-weight: 900; color: #dc2626; margin: 0; line-height: 1; font-family: 'Aref Ruqaa', serif; }
-
-        .cta-hover {
-          display: flex; align-items: center; justify-content: center; gap: 6px;
-          background: #dc2626; color: white; border: none; padding: 8px 16px; border-radius: 8px;
-          font-weight: bold; cursor: pointer; font-size: 13px; font-family: Tajawal, sans-serif;
-          transition: all 0.3s ease; white-space: nowrap;
-        }
-        .cta-hover:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(220, 38, 38, 0.3); background: #b91c1c; }
-
-        .nav-item {
-          display: flex; align-items: center; justify-content: center; gap: 6px;
-          background: none; border: none; color: #1e293b; font-size: 15px; font-weight: bold; cursor: pointer;
-          transition: color 0.3s; font-family: Tajawal, sans-serif; white-space: nowrap;
-        }
-        .nav-item:hover { color: #dc2626; }
-
-        .marquee-wrapper {
-          background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(5px); border-bottom: 1px solid #fecaca;
-          padding: 6px 0; overflow: hidden; white-space: nowrap; position: relative; z-index: 1;
-        }
-        .marquee-content {
-          display: inline-block; color: #ef4444; font-weight: bold; font-size: 13px; direction: ltr;
-          animation: ${lang === 'ar' ? 'scroll-rtl' : 'scroll-ltr'} 40s linear infinite;
-        }
-
-        @keyframes scroll-rtl { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
-        @keyframes scroll-ltr { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
-
-        /* إخفاء شريط التمرير لأقسام الموبايل */
-        .nav-links-container::-webkit-scrollbar { display: none; }
-        .nav-links-container { -ms-overflow-style: none; scrollbar-width: none; }
-
-        /* الشاشات الكبيرة (لابتوب وايباد) */
-        @media (min-width: 850px) {
-          .nav-links-container {
-            display: flex; gap: 20px; align-items: center; justify-content: center; flex-grow: 1; padding: 0 20px;
-          }
-        }
-
-        /* الشاشات الصغيرة (الموبايل) */
-        @media (max-width: 849px) {
-          .header-container {
-            flex-wrap: wrap; 
-            padding: 10px 15px 5px 15px; /* تقليل الفراغات العلوية والسفلية بالموبايل */
-            gap: 12px;
-          }
-          .logo-section { order: 1; }
-          .action-section { order: 2; }
-          .nav-links-container {
-            order: 3; width: 100%; display: flex; gap: 15px; overflow-x: auto; padding-bottom: 5px;
-          }
-        }
-      `}</style>
-    </>
-  );
+  const queue=()=>{if(!frame)frame=requestAnimationFrame(measure);};
+  window.addEventListener('scroll',queue,{passive:true});
+  return()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',queue);};
+ },[open,pathname]);
+ useLayoutEffect(()=>{
+  const node=dialog.current;
+  if(!open||!node)return;
+  const opener=menu.current;
+  node.showModal();
+  node.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});
+  return()=>{node.close();opener?.focus({preventScroll:true});};
+ },[open]);
+ useEffect(()=>{
+  if(!open)return;
+  const desktop=matchMedia('(min-width:1000px)');
+  const resize=()=>{if(desktop.matches)navigate(-1);};
+  desktop.addEventListener('change',resize);
+  return()=>desktop.removeEventListener('change',resize);
+ },[open,navigate]);
+ useEffect(()=>{
+  if(pathname!=='/')return;
+  const sections=ids.split(' ');
+  let frame=0;
+  const measure=()=>{
+   frame=0;
+   const header=document.querySelector('.of-navbar');
+   const line=(header?.getBoundingClientRect().height??0)+42;
+   let current='home-hero',closest=-Infinity;
+   for(const id of sections){
+    const element=document.getElementById(id);
+    const top=element?.getBoundingClientRect().top;
+    if(top!==undefined&&top<=line&&top>closest){current=id;closest=top;}
+   }
+   setActive(current);
+  };
+  const queue=()=>{if(!frame)frame=requestAnimationFrame(measure);};
+  const view=document.querySelector('.of-home');
+  const layout=new ResizeObserver(queue);
+  if(view)layout.observe(view);
+  const root=document.querySelector('#official-content');
+  const observer=new MutationObserver(()=>{const next=document.querySelector('.of-home');if(next)layout.observe(next);queue();});
+  if(root)observer.observe(root,{subtree:true,childList:true});
+  window.addEventListener('scroll',queue,{passive:true});window.addEventListener('resize',queue);
+  queue();
+  return()=>{cancelAnimationFrame(frame);layout.disconnect();observer.disconnect();window.removeEventListener('scroll',queue);window.removeEventListener('resize',queue);};
+ },[ids,pathname,hash]);
+ const isActive=(id:string)=>pathname==='/'?active===id:pathname==='/about'&&id==='features-section'||pathname==='/agents'&&id==='join-us-section';
+ const mark=<BrandLogo tone={websiteHeaderTone(content.appearance)} width={160} height={52} alt=""/>;
+ return <header ref={header} className="of-navbar of-landing-nav om-white-nav omx-nav" data-home-header
+  data-scroll-hidden={hidden&&!open||undefined} onFocusCapture={()=>setHidden(false)} data-at-top={active==='home-hero'}>
+  <div className="of-wrap of-nav-row">
+   <Link className="of-brand" to={landing.to('home-hero')} state={{landingScroll:true}} aria-label="أمنية، الرئيسية">{mark}</Link>
+   <nav aria-label="التنقل الرئيسي" className="omx-desktop-nav">
+    {landing.links.map(([id,label])=><Link key={id} to={landing.to(id)} state={{landingScroll:true}}
+     aria-current={isActive(id)?'location':undefined}>{label}</Link>)}
+   </nav>
+   {landing.contactTo&&<Link className="of-button om-white-desktop-contact" to={landing.contactTo}
+    state={{landingScroll:true}}>تواصل معنا <ArrowLeft size={19}/></Link>}
+   <button ref={menu} type="button" className="of-menu of-icon" aria-controls="official-navigation" aria-expanded={open} aria-label="فتح القائمة"
+    onClick={()=>navigate(pathname+location.search+hash,{state:{...location.state,landingScroll:false,publicMenu:true}})}><Menu/></button>
+  </div>
+  <dialog ref={dialog} id="official-navigation" className="omx-mobile-menu" aria-label="القائمة الرئيسية"
+   onCancel={event=>{event.preventDefault();dismiss();}} onClick={event=>{if(event.target===event.currentTarget)dismiss();}}>
+   <div className="omx-menu-top"><Link className="of-brand" to={landing.to('home-hero')} replace state={{landingScroll:true}} aria-label="أمنية، الرئيسية">{mark}</Link>
+    <button type="button" className="of-icon" aria-label="إغلاق القائمة" onClick={dismiss}><X/></button></div>
+   <nav aria-label="التنقل على الهاتف" className="omx-menu-links">
+    {landing.links.map(([id,label])=><Link key={id} to={landing.to(id)} replace state={{landingScroll:true}}
+     aria-current={isActive(id)?'location':undefined}>{label} <ChevronLeft size={20}/></Link>)}
+   </nav>
+   {landing.contactTo&&<Link className="of-button" to={landing.contactTo} replace state={{landingScroll:true}}>تواصل معنا <ArrowLeft size={20}/></Link>}
+  </dialog>
+ </header>;
 }

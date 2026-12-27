@@ -1,0 +1,25 @@
+.om-appearance-admin{display:grid;gap:1.15rem}
+.om-appearance-admin h1{margin:0}
+.om-appearance-admin h2{font-size:1.1rem;margin-block:.6rem;display:flex;align-items:center;gap:.45rem}
+.om-appearance-grid,.om-appearance-audio{display:grid;gap:1rem}
+.om-appearance-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+.om-appearance-audio{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+.om-appearance-card{min-height:145px}
+.om-appearance-swatches{display:flex;gap:.3rem}
+.om-appearance-swatches i{width:24px;height:24px;border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:50%}
+.om-appearance-admin .ap-status{display:inline-flex;gap:.25rem;align-items:center}
+
+.om-hero-editor{display:grid;gap:12px}
+.om-hero-editor h2,.om-hero-editor p{margin:0}
+.om-hero-editor>label{inline-size:min(100%,20rem)}
+.om-hero-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0;border:0;margin:0;min-inline-size:0}
+.om-hero-editor-field{display:grid;align-content:start;gap:8px;min-inline-size:0;border:1px solid var(--ad-line,#bfb5b940);border-radius:14px;padding:12px}
+.om-hero-editor-field :is(input[type=text],textarea){inline-size:100%;resize:vertical}
+.om-hero-editor-scene{grid-column:1/-1}
+.om-hero-editor-actions,.om-hero-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.om-hero-preview{container-type:inline-size;border-radius:16px;overflow:clip;min-block-size:0}
+@media(max-width:640px){.om-hero-editor-fields{grid-template-columns:minmax(0,1fr)}}
+
+.om-appearance-card .om-appearance-thumbnail{min-block-size:0;isolation:isolate;overflow:hidden;aspect-ratio:2.65;border-radius:12px;background:var(--oom-hero-stage,#fff)}
+.om-appearance-thumbnail img{display:block;width:100%;height:100%;object-fit:contain}
+.om-appearance-thumbnail:is([data-website-theme=ramadan],[data-website-theme=eid],[data-website-theme=christmas],[data-website-theme=valentine]) img{object-fit:cover;object-position:50% 48%}

@@ -1,20 +1,38 @@
-import React, { useEffect, useState } from 'react';
+import {loadPublicModule} from '../theme-runtime/publicModules';
+import type {GiftAudioController} from '../theme-runtime/media/types';
+import RecipientOpening from '../theme-runtime/RecipientOpening';
+import WebsiteStatus from './oomniah/WebsiteStatus';
+import React, { lazy, Suspense, useEffect, useState, useRef, type ReactNode } from 'react';
+import {pinnedCinematicRelease} from '../theme-runtime/cinematicReleases';
+const CinematicGift=lazy(()=>import('../theme-runtime/CinematicGift'));
+import {isHelloKittyCinematic,usesHelloKittyV4} from '../theme-runtime/helloKittyRelease';
+const HelloKittyV4=lazy(()=>import('../theme-runtime/HelloKittyV4'));
+const noKittyPhotos:readonly GiftImage[]=[];
+const HelloKittyEdition=lazy(()=>import('../theme-runtime/HelloKittyEdition'));
+import {communicationsEnabled} from '../communications/api';
+import {GiftCampaigns} from '../communications/PublicCampaigns';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../supabase';
-import { 
-  FaGift, FaBan, FaHourglassEnd, 
-  FaExclamationTriangle, FaHeadset, FaSyncAlt, 
-  FaRocket, FaGlobe, FaMusic, FaHeart
-} from 'react-icons/fa';
+import { readRecipientGift, purgeLegacyGiftCache, type PublicGift } from '../security/publicData';
+import PageLoading from '../brand/PageLoading';
+import { SECURITY_RPC_V1 } from '../security/client';
+import PreparedThemeFrame, { type ThemeBridge } from '../theme-runtime/PreparedThemeFrame';
+import type { GiftImage } from '../theme-runtime/media/types';
+import {useRecipientHost,type RecipientEntry,type ResourceIssue,type RecipientMode} from '../theme-runtime/recipientHost';
+import KittyGift from '../theme-runtime/KittyGift';
+import { KITTY_THEME, giftAccessError } from '../theme-runtime/policy';
+import { issuanceEnabled, confirmRecipientAccess, prepareRecipientActivation } from '../issuance/runtimeLifecycle';
+
 
 // 🌟 استدعاء الثيمات الـ VIP كـ React Components
-import ThemeOneSoul from './them-mul-player/ThemeOneSoul/ThemeOneSoul';
+const loadOneSoul=()=>import('./them-mul-player/ThemeOneSoul/ThemeOneSoul');
+const ThemeOneSoul=lazy(loadOneSoul);
 // تأكد أن اسم الملف هو ThemeVoiceGift1 أو حسب اللي عندك
 import ThemeVoiceGift from './them-mul-player/ThemeVoiceGift1'; 
 
 const getCleanYouTubeEmbed = (url: string, start: number) => {
   if (!url) return '';
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
   const match = url.match(regExp);
   const ytId = (match && match[2].length === 11) ? match[2] : '';
   if (!ytId) return '';
@@ -25,238 +43,205 @@ const getGreetingText = (sGender: string, rGender: string) => {
   const isSenderMale = sGender === 'male' || sGender === 'ذكر';
   const isReceiverMale = rGender === 'male' || rGender === 'ذكر';
   const action = isSenderMale ? 'أرسل' : 'أرسلت';
-  const preposition = isReceiverMale ? 'لك' : 'لكِ';
-  const friend = isSenderMale ? 'صديقك' : 'صديقتك';
+  const preposition = isReceiverMale ? 'إلك' : 'إلج';
+  const friend = isSenderMale ? (isReceiverMale?'صديقك':'صديقج') : (isReceiverMale?'صديقتك':'صديقتج');
   return `${action} ${preposition} ${friend}`;
 };
 
-export default function Viewer() {
-  const { themeSlug, shortId } = useParams<{ themeSlug: string, shortId: string }>();
-  const [error, setError] = useState<string | null>(null);
-  const [readyUrl, setReadyUrl] = useState<string | null>(null);
-  const [isOpened, setIsOpened] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false); 
-  
-  // تخزين بيانات الطلب
-  const [orderData, setOrderData] = useState<any>(null);
-  
-  // حالات المتصفحات
-  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
-  const [isAndroid, setIsAndroid] = useState(false);
-
-  const OOMNIAH_INSTAGRAM = "https://www.instagram.com/oomnia.1/";
-
+export default function Viewer({ images, theme, token, initialGift }: { images?: readonly GiftImage[];theme?:string;token?:string;initialGift?:PublicGift }) {
+  const params=useParams(),themeSlug=theme??params.themeSlug,shortId=token??params.shortId;
   useEffect(() => {
-    const ua = navigator.userAgent || navigator.vendor;
-    if (/Instagram|FBAN|FBAV|TikTok|Bytedance|Snapchat|Snap/i.test(ua)) {
-      setIsInAppBrowser(true);
-    }
-    
-    if (/iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream) {
-      setIsIOS(true);
-    } else if (/android/i.test(ua)) {
-      setIsAndroid(true);
-    }
+    try { purgeLegacyGiftCache(sessionStorage); } catch { /* Storage may be disabled. */ }
+  }, []);
+  const afterOpen=communicationsEnabled&&shortId?<GiftCampaigns key={shortId} shortId={shortId}/>:null;
+  return themeSlug===KITTY_THEME?<KittyGift key={shortId} shortId={shortId} images={images} afterOpen={afterOpen}/>:
+   <RecipientViewer key={`${themeSlug}/${shortId}`} themeSlug={themeSlug} shortId={shortId} initialGift={initialGift} images={images} afterOpen={afterOpen}/>;
+}
+
+function RecipientViewer({images,afterOpen,themeSlug,shortId,initialGift}:{images?:readonly GiftImage[];afterOpen?:ReactNode;themeSlug?:string;shortId?:string;initialGift?:PublicGift}){
+  const [dataAttempt,setDataAttempt]=useState(0);
+  const [error,setError]=useState<string|null>(null);
+  const [orderData,setOrderData]=useState<PublicGift|null>(initialGift??null);
+  const [isOpened,setIsOpened]=useState(false);
+  const [activationExpiry,setActivationExpiry]=useState<string|null>(null);
+  useEffect(()=>{
+    const revalidate=()=>setDataAttempt(value=>value+1);
+    const restore=(event:PageTransitionEvent)=>{if(event.persisted)revalidate();};
+    window.addEventListener('pageshow',restore);
+    window.addEventListener('online',revalidate);
+    return ()=>{
+      window.removeEventListener('pageshow',restore);
+      window.removeEventListener('online',revalidate);
+    };
+  },[]);
+  useEffect(()=>{
+    if(dataAttempt===0&&initialGift)return;
+    let current=true;
+    const giftRequest=new AbortController();
+    const requestTimeout=setTimeout(()=>giftRequest.abort(),15000);
 
     const processGift = async () => {
       try {
         if (!themeSlug || !shortId) return;
 
-        let giftData = null;
-        const cacheKey = `oomniah_gift_${shortId}`;
-        const cachedData = sessionStorage.getItem(cacheKey);
-
-        if (cachedData) {
-          giftData = JSON.parse(cachedData);
-        } else {
-          const { data, error: fetchError } = await supabase.from('gift_links').select('*').eq('short_id', shortId).single();
-          if (fetchError || !data) { setError('not_found'); return; }
-          giftData = data;
-          sessionStorage.setItem(cacheKey, JSON.stringify(giftData));
-        }
+        // '*' is retained ONLY in the explicitly legacy transport until schema
+        // review (sender_gender may be optional). Never retain the full response.
+        const result = await readRecipientGift(supabase, shortId, SECURITY_RPC_V1, giftRequest.signal, '*', issuanceEnabled);
+        if (!current) return;
+        if (result.outcome !== 'ok') { setError(result.outcome === 'activation_expired' ? 'expired' : result.outcome); return; }
+        const giftData = result.gift!;
+        if (giftData.lifecycle_policy && giftData.lifecycle_policy !== 'legacy' && giftData.theme_slug !== themeSlug && giftData.deliverySlug !== themeSlug) { setError('not_found'); return; }
 
         if (giftData.status === 'inactive' || giftData.status === 'disabled') { setError('blocked'); return; }
-        if (new Date(giftData.expires_at) < new Date()) { setError('expired'); return; }
+        if (!giftData.serverValidated && new Date(giftData.expires_at!) < new Date()) { setError('expired'); return; }
 
-        setOrderData(giftData);
+        setError(null);
+        setOrderData(previous=>previous&&JSON.stringify(previous)===JSON.stringify(giftData)?previous:giftData);
 
-        const { data: themeInfo } = await supabase.from('themes').select('name, description, img_url').eq('slug', themeSlug).single();
-
-        if (themeInfo && themeInfo.img_url) {
-          const setMetaTag = (property: string, content: string) => {
-            let element = document.querySelector(`meta[property="${property}"]`);
-            if (!element) {
-              element = document.createElement('meta');
-              element.setAttribute('property', property);
-              document.head.appendChild(element);
-            }
-            element.setAttribute('content', content);
-          };
-
-          document.title = `مفاجأة من أمنية | ${themeInfo.name}`;
-          setMetaTag('og:title', `مفاجأة خاصة لك - ${themeInfo.name}`);
-          setMetaTag('og:description', giftData.message ? `"${giftData.message}"` : (themeInfo.description || 'اضغط هنا لفتح هديتك السرية!'));
-          setMetaTag('og:image', themeInfo.img_url); 
-        }
-
-        // 🌟 التعديل هنا: منع الثيمات الـ VIP من الدخول في iframe (الروح الواحدة ونبض الصوت) 🌟
-        if (themeSlug !== 'one-soul' && themeSlug !== 'voice-gift1') {
-          const cleanYtUrl = getCleanYouTubeEmbed(giftData.song_url, giftData.song_start_seconds);
-          const greeting = getGreetingText(giftData.sender_gender, giftData.recipient_gender);
-
-          const queryParams = new URLSearchParams({
-            sender: giftData.sender_name || 'مجهول',
-            recipient: giftData.recipient_name || 'صديقي',
-            message: giftData.message || '',
-            yt: giftData.song_url || '',
-            yt_clean: cleanYtUrl,
-            greeting: greeting,
-            gender: giftData.recipient_gender || 'female'
-          }).toString();
-          
-          setReadyUrl(`/themes/${themeSlug}/index.html?${queryParams}`);
-        }
-        
-        setTimeout(() => setIsLoaded(true), 1500);
-
-      } catch (err) {
-        setError('unexpected');
+      } catch {
+        if (!current) return;
+        setError(previous=>previous??'resource');
       }
     };
 
-    processGift();
-  }, [themeSlug, shortId]);
+    void processGift().finally(() => clearTimeout(requestTimeout));
+    return () => { current = false; clearTimeout(requestTimeout); giftRequest.abort(); };
+  },[themeSlug,shortId,dataAttempt,initialGift]);
+  useEffect(()=>{if(orderData)prepareRecipientActivation(orderData);},[orderData]);
+  // An opened journey can tolerate a transport failure, but a known deadline still applies.
+  const expiresAt=isOpened?Date.parse(orderData?.expires_at??activationExpiry??''):NaN;
+  useEffect(()=>{
+    if(!Number.isFinite(expiresAt))return;
+    let timer:number;
+    const enforce=()=>{
+      clearTimeout(timer);
+      const remaining=expiresAt-Date.now();
+      if(remaining<=0){setError('expired');return;}
+      timer=window.setTimeout(enforce,Math.min(remaining,2147483647));
+    };
+    enforce();
+    window.addEventListener('pageshow',enforce);
+    return ()=>{clearTimeout(timer);window.removeEventListener('pageshow',enforce);};
+  },[expiresAt]);
+  const recipientMode=orderData?{
+    recipient:orderData.recipient_name,gender:orderData.recipient_gender,
+    activate:async(event:Event,signal:AbortSignal)=>{
+      const activated=await confirmRecipientAccess(orderData,event,signal,async activationSignal=>{
+        const current=await readRecipientGift(supabase,orderData.short_id,SECURITY_RPC_V1,activationSignal,undefined,issuanceEnabled);
+        if(current.outcome!=='ok'||!current.gift||giftAccessError(current.gift)){
+          if(!activationSignal.aborted)setError(current.outcome==='activation_expired'?'expired':current.outcome==='ok'?'expired':current.outcome);
+          throw Error('GIFT_ACCESS');
+        }
+      }).catch(failure=>{
+        const outcome=(failure as {outcome?:string}).outcome;
+        if(!signal.aborted&&outcome&&['blocked','expired','not_found','maintenance','activation_expired'].includes(outcome))setError(outcome==='activation_expired'?'expired':outcome);
+        throw failure;
+      });
+      if(!signal.aborted){
+        if(activated)setActivationExpiry(activated.expires_at);
+        setIsOpened(true);
+      }
+    },
+  }:undefined;
+  const rendererSlug=orderData?.deliverySlug && orderData.theme_slug ? orderData.theme_slug : themeSlug;
+  const loading=orderData?<RecipientOpening slug={rendererSlug} phase="loading"/>:<PageLoading/>;
+  if(!orderData&&error==='resource')return <WebsiteStatus issue="load" retry={()=>{setError(null);setDataAttempt(n=>n+1);}}/>;
+  if(error==='maintenance')return <WebsiteStatus issue="service" title="روابط الهدايا تحت الصيانة"/>;
+  if(error==='blocked'||error==='expired')return <WebsiteStatus issue={error}/>;
+  if(error==='not_found'||error==='unexpected')return <WebsiteStatus issue="missing"/>;
 
-  const forceOpenExternalBrowser = () => {
-    const currentUrl = window.location.href;
-    if (isAndroid) {
-      window.location.href = `intent://${currentUrl.replace(/^https?:\/\//i, '')}#Intent;scheme=https;package=com.android.chrome;end`;
-    } else if (isIOS) {
-      window.location.href = `googlechrome://${currentUrl.replace(/^https?:\/\//i, '')}`; 
-      setTimeout(() => { window.location.href = `x-web-search://?${currentUrl}`; }, 500);
-    } else {
-      window.open(currentUrl, '_blank'); 
-    }
-  };
+  if(!orderData||!rendererSlug||!recipientMode)return loading;
+  const story=pinnedCinematicRelease(rendererSlug,orderData.themeRuntimeVersion,orderData.themeRuntimeRelease);
+  if(story)return <Suspense fallback={loading}>
+    <CinematicGift slug={story} gift={orderData} shortId={orderData.short_id} version={orderData.themeRuntimeVersion} release={orderData.themeRuntimeRelease}
+     photos={images??orderData.images??noKittyPhotos} issuedAt={orderData.issuedAt} recipientMode={recipientMode}/>
+    {isOpened&&afterOpen}
+  </Suspense>;
+  if(usesHelloKittyV4(rendererSlug,orderData.themeRuntimeVersion,orderData.themeRuntimeRelease))return <Suspense fallback={loading}>
+    <HelloKittyV4 shortId={orderData.short_id} sender={orderData.sender_name} recipient={orderData.recipient_name}
+     gender={orderData.recipient_gender} message={orderData.message} photos={images??orderData.images??noKittyPhotos}
+     music={orderData.song_url} startSecond={orderData.song_start_seconds} recipientMode={recipientMode}/>
+    {isOpened&&afterOpen}
+  </Suspense>;
+  if(isHelloKittyCinematic(rendererSlug,orderData.themeRuntimeVersion))return <Suspense fallback={loading}>
+    <EditionReception slug={rendererSlug} mode={recipientMode} gift={orderData} photos={images??orderData.images??noKittyPhotos}/>
+    {isOpened&&afterOpen}
+  </Suspense>;
+  return <LegacyReception slug={rendererSlug} mode={recipientMode} gift={orderData} photos={images??orderData.images}
+   afterOpen={isOpened?afterOpen:undefined}/>;
+}
 
-  const handleOpenGift = () => {
-    setIsOpened(true);
-  };
+type CompatibilityProps={slug:string;mode:RecipientMode;gift:PublicGift;photos?:readonly GiftImage[];afterOpen?:ReactNode};
 
-  const pageContainer: React.CSSProperties = {
-    height: '100vh', display: 'flex', justifyContent: 'center', alignItems: 'center',
-    background: 'linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%)', fontFamily: 'Tajawal, system-ui, -apple-system, sans-serif',
-    padding: '20px', direction: 'rtl', position: 'relative', overflow: 'hidden'
-  };
+function EditionReception({slug,mode,gift,photos,afterOpen}:CompatibilityProps){
+ const entry=useRecipientHost(mode),gate=useRef<RecipientEntry>(undefined);
+ const {portFor,attempt}=entry;
+ useEffect(()=>{
+  const abort=new AbortController();
+  gate.current=portFor(abort.signal);
+  return()=>{abort.abort();gate.current=undefined;};
+ },[portFor,attempt]);
+ const gated=entry.phase!=='open',revealing=entry.phase==='revealing';
+ return <>
+  <div className="recipient-host" inert={gated} aria-hidden={gated||undefined} data-revealing={revealing||undefined}>
+   <HelloKittyEdition key={attempt} assets={gift.themeAssets} reception={gate} gift={{
+    sender:gift.sender_name,recipient:gift.recipient_name,message:gift.message,gender:gift.recipient_gender,
+    audio:gift.song_url,start:gift.song_start_seconds,images:photos??noKittyPhotos,
+   }}/>
+  </div>
+  <RecipientOpening slug={slug} recipient={mode.recipient} gender={mode.gender} phase={entry.phase} progress={entry.progress}
+   error={entry.error} onRetry={entry.retry} onOpen={entry.open} onReveal={entry.reveal}/>
+  {!gated&&afterOpen}
+ </>;
+}
 
-  const cardStyle: React.CSSProperties = {
-    background: 'rgba(255, 255, 255, 0.85)', backdropFilter: 'blur(20px)',
-    padding: '40px 30px', borderRadius: '30px', border: '1px solid rgba(255,255,255,0.5)',
-    boxShadow: '0 20px 50px rgba(0, 0, 0, 0.05), 0 0 20px rgba(220, 38, 38, 0.05)', 
-    textAlign: 'center', maxWidth: '420px', width: '100%', 
-    display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 10
-  };
+function LegacyReception({slug,mode,gift,photos,afterOpen}:CompatibilityProps){
+ const [cycle,setCycle]=useState(0);
+ return <LegacyReceptionCycle key={cycle} slug={slug} mode={mode} gift={gift} photos={photos} afterOpen={afterOpen} restart={()=>setCycle(n=>n+1)}/>;
+}
 
-  const actionBtnStyle: React.CSSProperties = {
-    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
-    background: 'linear-gradient(45deg, #dc2626, #f43f5e)', color: '#ffffff', textDecoration: 'none', 
-    padding: '16px 35px', borderRadius: '50px', fontWeight: '900', fontSize: '18px', 
-    boxShadow: '0 10px 25px rgba(220, 38, 38, 0.3)', transition: 'all 0.3s ease', 
-    marginTop: '15px', width: '100%', cursor: 'pointer', border: 'none', outline: 'none'
-  };
-
-  const logoStyle: React.CSSProperties = {
-    width: '90px', height: '90px', marginBottom: '20px', objectFit: 'contain',
-    filter: 'drop-shadow(0 10px 15px rgba(220, 38, 38, 0.2))'
-  };
-
-  if (error === 'blocked') return ( <div style={pageContainer}><div style={{...cardStyle, borderTop: '5px solid #dc2626'}}><img src="/oomniah-logo.png" alt="أمنية" style={logoStyle} /><FaBan style={{ fontSize: '50px', color: '#dc2626', marginBottom: '15px' }} /><h2 style={{ color: '#1e293b', fontSize: '24px', marginBottom: '10px', fontWeight: '900' }}>تم إيقاف الرابط</h2><p style={{ color: '#64748b', fontSize: '15px', lineHeight: '1.6', marginBottom: '25px' }}>عذراً، تم إيقاف هذا الرابط من قبل الإدارة المركزية.</p><a href={OOMNIAH_INSTAGRAM} target="_blank" rel="noreferrer" style={actionBtnStyle}><FaHeadset /> مراسلة الدعم الفني</a></div></div> );
-  if (error === 'expired') return ( <div style={pageContainer}><div style={{...cardStyle, borderTop: '5px solid #ea580c'}}><img src="/oomniah-logo.png" alt="أمنية" style={logoStyle} /><FaHourglassEnd style={{ fontSize: '50px', color: '#ea580c', marginBottom: '15px' }} /><h2 style={{ color: '#1e293b', fontSize: '24px', marginBottom: '10px', fontWeight: '900' }}>انتهت صلاحية الهدية!</h2><p style={{ color: '#64748b', fontSize: '15px', lineHeight: '1.6', marginBottom: '25px' }}>عذراً، الوقت المخصص لعرض هذه الهدية قد انتهى.</p><a href={OOMNIAH_INSTAGRAM} target="_blank" rel="noreferrer" style={{...actionBtnStyle, background: 'linear-gradient(45deg, #ea580c, #f97316)', boxShadow: '0 10px 25px rgba(234, 88, 12, 0.3)'}}><FaSyncAlt /> طلب تجديد الرابط</a></div></div> );
-  if (error === 'not_found' || error === 'unexpected') return ( <div style={pageContainer}><div style={cardStyle}><img src="/oomniah-logo.png" alt="أمنية" style={logoStyle} /><FaExclamationTriangle style={{ fontSize: '50px', color: '#1e293b', marginBottom: '15px' }} /><h2 style={{ color: '#1e293b', fontSize: '24px', marginBottom: '10px', fontWeight: '900' }}>الرابط غير صحيح</h2><p style={{ color: '#64748b', fontSize: '15px', lineHeight: '1.6', marginBottom: '25px' }}>عذراً، لا يمكننا العثور على هذه الهدية. قد يكون الرابط خاطئاً أو تم حذفه.</p><a href={window.location.origin} style={{...actionBtnStyle, background: 'linear-gradient(45deg, #1e293b, #334155)', boxShadow: '0 10px 25px rgba(30, 41, 59, 0.3)'}}><FaRocket /> تصفح خدمات منصة أمنية</a></div></div> );
-
-  if (isOpened) {
-    // تشغيل ثيم الروح الواحدة
-    if (themeSlug === 'one-soul' && orderData) {
-      return (
-        <ThemeOneSoul 
-          roomId={shortId} 
-          orderData={{
-            sender_name: orderData.sender_name,
-            receiver_name: orderData.recipient_name,
-            message: orderData.message,
-            audio_url: orderData.song_url
-          }} 
-        />
-      );
-    }
-    
-    // 🌟 تشغيل ثيم النبض الصوتي (بالـ Slug الصحيح voice-gift1) 🌟
-    if (themeSlug === 'voice-gift1' && orderData) {
-      return (
-        <ThemeVoiceGift 
-          roomId={shortId} 
-          orderData={{
-            sender_name: orderData.sender_name,
-            receiver_name: orderData.recipient_name,
-            message: orderData.message,
-            audio_url: orderData.song_url
-          }} 
-        />
-      );
-    }
-    
-   if (readyUrl) {
-      return (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: '#050a15', zIndex: 999999, margin: 0, padding: 0, overflow: 'hidden' }}>
-          <iframe src={readyUrl} style={{ width: '100%', height: '100%', border: 'none', display: 'block', margin: 0, padding: 0 }} allow="autoplay; fullscreen" title="Oomniah Gift" />
-        </div>
-      );
-    }
-  }
-
-  // 🌟 التعديل هنا ليتوافق مع voice-gift1
-  if (!isLoaded || (!readyUrl && themeSlug !== 'one-soul' && themeSlug !== 'voice-gift1')) return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', background: 'linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%)' }}>
-      <img src="/oomniah-logo.png" alt="أمنية" style={{ width: '80px', height: '80px', animation: 'pulseLogo 1.5s infinite alternate', objectFit: 'contain' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
-      <p style={{ marginTop: '20px', fontSize: '15px', color: '#dc2626', fontWeight: 'bold', fontFamily: 'Tajawal', letterSpacing: '1px' }}>جاري تجهيز المفاجأة...</p>
-      <style>{`@keyframes pulseLogo { 0% { transform: scale(0.9); filter: drop-shadow(0 0 5px rgba(220,38,38,0.2)); } 100% { transform: scale(1.1); filter: drop-shadow(0 0 20px rgba(220,38,38,0.6)); } }`}</style>
-    </div>
-  );
-
-  return (
-    <div style={pageContainer}>
-      <style>{`@keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-15px); } 100% { transform: translateY(0px); } } @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.4); } 70% { box-shadow: 0 0 0 20px rgba(220, 38, 38, 0); } 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); } } .pulse-btn { animation: pulse-ring 2s infinite; } .hover-effect:hover { transform: translateY(-3px) scale(1.03); } .background-blob { position: absolute; filter: blur(60px); opacity: 0.4; z-index: 1; border-radius: 50%; }`}</style>
-      
-      <div className="background-blob" style={{ top: '-10%', left: '-10%', width: '300px', height: '300px', background: '#fca5a5' }}></div>
-      <div className="background-blob" style={{ bottom: '-10%', right: '-10%', width: '300px', height: '300px', background: '#fbcfe8' }}></div>
-
-      <div style={cardStyle} className="fade-in">
-        <img src="/oomniah-logo.png" alt="أمنية" style={{ width: '100px', height: '100px', animation: 'float 4s ease-in-out infinite', objectFit: 'contain', marginBottom: '20px', filter: 'drop-shadow(0 15px 25px rgba(220,38,38,0.25))' }} onError={(e) => { e.currentTarget.style.display = 'none' }} />
-        <h2 style={{ color: '#1e293b', fontSize: '28px', marginBottom: '5px', fontWeight: '900' }}>مفاجأة بانتظارك</h2>
-        <p style={{ color: '#64748b', fontSize: '15px', marginBottom: '30px', fontWeight: 'bold' }}>اضغط على الزر أدناه لفتح هديتك الخاصة</p>
-        
-        {isInAppBrowser ? (
-          <div style={{ textAlign: 'center', padding: '25px 20px', background: '#fff0f2', borderRadius: '20px', border: '1px dashed #fecaca', width: '100%' }}>
-            <div style={{ background: '#fff', width: '60px', height: '60px', borderRadius: '50%', display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 15px', boxShadow: '0 4px 10px rgba(220,38,38,0.1)' }}>
-              <FaMusic style={{ fontSize: '24px', color: '#dc2626' }} />
-            </div>
-            <h2 style={{ color: '#dc2626', fontSize: '18px', fontWeight: '900', marginBottom: '10px' }}>لتعمل الموسيقى بشكل صحيح!</h2>
-            <p style={{ color: '#475569', fontSize: '13px', lineHeight: '1.6', marginBottom: '20px', fontWeight: 'bold' }}>أنت تستخدم متصفح تطبيق. لضمان تجربة المفاجأة كاملة مع الصوت، يرجى فتح الرابط في المتصفح الخارجي.</p>
-            <button onClick={forceOpenExternalBrowser} style={{...actionBtnStyle, marginTop: 0, padding: '14px 20px', fontSize: '15px'}} className="hover-effect">فتح في المتصفح الأساسي <FaGlobe style={{ fontSize: '18px' }} /></button>
-            <button onClick={handleOpenGift} style={{ background: 'transparent', color: '#94a3b8', border: 'none', marginTop: '15px', fontSize: '13px', textDecoration: 'underline', cursor: 'pointer', fontWeight: 'bold' }}>تخطي وفتح الهدية هنا (بدون موسيقى)</button>
-          </div>
-        ) : (
-          <button onClick={handleOpenGift} style={actionBtnStyle} className="hover-effect pulse-btn">
-            <FaHeart style={{ fontSize: '20px' }} /> افتح الهدية الآن
-          </button>
-        )}
-      </div>
-      
-      {/* 🌟 التعديل هنا ليتوافق مع voice-gift1 */}
-      {!isOpened && readyUrl && themeSlug !== 'one-soul' && themeSlug !== 'voice-gift1' && (
-        <iframe src={readyUrl} style={{ width: 0, height: 0, border: 'none', position: 'absolute', opacity: 0, pointerEvents: 'none' }} title="preload" />
-      )}
-    </div>
-  );
+function LegacyReceptionCycle({slug,mode,gift,photos,afterOpen,restart}:CompatibilityProps&{restart:()=>void}){
+ const entry=useRecipientHost(mode,true),bridge=useRef<ThemeBridge>(null),gate=useRef<RecipientEntry>(undefined);
+ const {attempt,portFor}=entry,oneSoul=slug==='one-soul',voice=slug==='voice-gift1';
+ const songHost=useRef<HTMLDivElement>(null),song=useRef<GiftAudioController>(undefined);
+ const gated=entry.phase!=='open',revealing=entry.phase==='revealing',visible=!gated||revealing;
+ useEffect(()=>{
+  const abort=new AbortController();
+  const channel=portFor(abort.signal);
+  gate.current=channel;
+  if(oneSoul)void loadOneSoul().then(async()=>{
+   if(abort.signal.aborted)return;
+   if(gift.song_url){
+    const media=await loadPublicModule('/theme-runtime/runtime.js');
+    if(abort.signal.aborted)return;
+    const controller=media.createAudioController(gift.song_url,gift.song_start_seconds,undefined,{youtubeContainer:songHost.current});
+    song.current=controller;channel?.attachAudio(controller);
+   }
+   channel?.ready();
+  }).catch(()=>channel?.fail('module'));
+  return()=>{abort.abort();gate.current=undefined;song.current?.dispose();song.current=undefined;};
+ },[attempt,portFor,oneSoul,gift.song_url,gift.song_start_seconds]);
+ const reportError=(issue:ResourceIssue)=>gate.current?.fail(issue);
+ const data={sender_name:gift.sender_name,receiver_name:gift.recipient_name,message:gift.message,audio_url:gift.song_url};
+ return <>
+  {oneSoul?<><div ref={songHost} hidden aria-hidden/>{visible&&<Suspense fallback={<RecipientOpening slug={slug} phase="opening"/>}><ThemeOneSoul roomId={gift.short_id} orderData={data} recipientAudio={song.current}/></Suspense>}</>:
+   voice?<div className="recipient-host" aria-hidden={gated||undefined} inert={gated} data-revealing={revealing||undefined}
+    style={{position:'fixed',inset:0,zIndex:999999}}>
+    <ThemeVoiceGift key={attempt} onRestart={restart} roomId={gift.short_id} active={visible} images={photos} reception={gate}
+     songStart={gift.song_start_seconds} orderData={data}/>
+   </div>:
+   <PreparedThemeFrame key={attempt} ref={bridge} recipient onRestart={restart}
+    src={'/themes/'+encodeURIComponent(slug)+'/index.html'} images={photos} opened={visible} video={gift.themeAssets?.video}
+    gift={{sender:gift.sender_name||'مجهول',recipient:gift.recipient_name||'صديقي',message:gift.message||'',yt:gift.song_url||'',
+     yt_clean:getCleanYouTubeEmbed(gift.song_url,gift.song_start_seconds),start:String(gift.song_start_seconds??0),
+     greeting:getGreetingText(gift.sender_gender??'',gift.recipient_gender),gender:gift.recipient_gender||'female'}}
+    onReady={()=>{
+     gate.current?.attachAudio({state:'ready',prepare:async()=>{},prime:()=>bridge.current?.prime?.(),
+      confirm:()=>{},cancel:()=>bridge.current?.cancel?.()});
+     gate.current?.ready(()=>{if(!bridge.current?.open())throw Error('GIFT_FRAME');});
+    }} onError={()=>reportError('assets')}/>}
+  <RecipientOpening slug={slug} recipient={mode.recipient} gender={mode.gender} phase={entry.phase} progress={entry.progress}
+   error={entry.error} onRetry={entry.retry} onOpen={entry.open} onReveal={entry.reveal}/>
+  {!gated&&afterOpen}
+ </>;
 }

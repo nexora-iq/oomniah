@@ -1,0 +1,22 @@
+.pricing-estimate,.pricing-admin form,.pricing-audit{padding:1rem;border:1px solid #a0a0a080;border-radius:1rem;margin:1rem 0;min-inline-size:0}
+.pricing-estimate legend{padding-inline:.5rem;font-weight:700}
+.pricing-fields,.pricing-summary,.pricing-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.85rem}
+.pricing-fields label{display:grid;gap:.25rem;min-inline-size:0}
+.pricing-fields label.pricing-checkbox{display:flex;align-items:center;gap:.5rem}
+.pricing-fields :is(input:not([type=checkbox]),select){font:inherit;width:100%;min-inline-size:0;padding:.5rem;border:1px solid #909090;border-radius:.5rem;color:inherit;background:transparent}
+.pricing-summary dd{margin:0;font-weight:700}
+.pricing-admin button,.pricing-retry{font:inherit;padding:.5rem .9rem;border-radius:.5rem;border:1px solid #a91829;background:#a91829;color:white}
+.pricing-admin button:disabled{opacity:.55}
+.pricing-admin nav{display:flex;flex-wrap:wrap;gap:.5rem}
+.pricing-admin nav button[aria-pressed=false]{background:transparent;color:inherit}
+.pricing-admin pre{overflow:auto;direction:ltr;text-align:left}
+.pricing-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.pricing-cards article{background:#fff;padding:1.25rem;border-radius:1rem;border:1px solid #e2e8f0}
+.pricing-cards h3{margin:0;color:#1e293b}
+.pricing-cards strong{color:#a91829;font-size:1.25rem}
+.sa-shell .pricing-admin :is(form,.pricing-audit,.pricing-estimate) {background:var(--sa-surface);border-color:var(--sa-line);color:var(--sa-text)}
+.sa-shell .pricing-admin :is(select,input:not([type=checkbox])) {color:var(--sa-text);background:var(--sa-surface);border-color:var(--sa-line)}
+.sa-shell .pricing-admin :is(button,summary) {min-height:42px}
+.sa-shell .pricing-admin button:not([aria-pressed=false]) {background:var(--sa-accent);border-color:var(--sa-accent);color:var(--sa-surface)}
+.sa-shell .pricing-admin pre {padding:.75rem;background:var(--sa-bg);border-radius:var(--sa-control)}
+.sa-shell .pricing-admin [role=alert] {color:var(--sa-accent)}

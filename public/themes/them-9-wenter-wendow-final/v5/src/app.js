@@ -1,0 +1,471 @@
+import {bounded,createAudioController} from '/theme-runtime/runtime.js';
+import {mountMessagePages} from '/theme-runtime/message-runtime.js';
+import {keepsakeImage} from '/theme-runtime/keepsake-output.js';
+import {storyLifetime} from '/theme-runtime/story-lifetime.js';
+import {asset,clamp,heartSamples,heartTrace,movingRain,nameParticles,paintFog} from './glass.js';
+import {satinCloth} from './cloth.js';
+import {drawMemory,loadMemory,makeMemory} from './memory.js';
+
+const panels={'01':'intro','02':'drawing','03':'revealed','04':'sender-scene','05':'untying','06':'letter','07':'album','08':'ending'};
+const props={
+  'envelope-back':'envelope_open','envelope-flap':'envelope_open','envelope-front':'envelope_open','envelope-closed':'envelope_closed',
+  'wrapped':'ribbon_full','paper-prop':'letter_blank','loose':'ribbon_loose','memory-base':'keepsake_base',
+};
+const label=(name,prefix)=>name?prefix+name:'';
+const usable=value=>typeof value==='string'?value.trim():'';
+
+export function mountGift(root,config,host={}){
+  const life=storyLifetime(),{signal}=life,on=life.listen,$=id=>root.getElementById(id);
+  const story=$('rain-story'),glass=$('heart-glass'),envelope=$('envelope'),gallery=$('gallery');
+  const motion=matchMedia('(prefers-reduced-motion: reduce)'),portrait=matchMedia('(orientation: portrait)');
+  const rain=movingRain($('rain')),cloth=satinCloth($('cloth'),$('pull-ribbon'));
+  const samples=heartSamples(root.querySelector('#heart-guide path'));
+  const sender=usable(config.sender),recipient=usable(config.recipient),names={sender,recipient};
+  const photos=config.photos??[];
+  const female=config.gender==='female',speakerFemale=config.senderGender==='female';
+  const say=(femaleText,maleText)=>female?femaleText:maleText;
+  const set=(id,value)=>{$(id).textContent=value;};
+  const focus=id=>$(id).focus({preventScroll:true});
+  const player=createAudioController(config.music,config.startSecond,undefined,{youtubeContainer:$('song')});
+  host.entry?.attachAudio(player);
+  let scene='waiting',step='ribbon',trace=heartTrace(samples),drawing,keyboardIndex=0,highlight=0;
+  let frame,last,clock=0,animation,ink,readPane,propsReady,memoryReady;
+  let drag,clothState={p:0,x:0,y:0},pull=0,changing=false,preparing=false,roomImage;
+  let photoIndex=0,swipe,loadedPhotos=[],photoLife;
+  let previewUrl,saveJob,saveVersion=0,saveBlob;
+  const downloads=new Set();
+
+  set('intro-title',say('تدرين؟ مرات المطر يرجّع ببالنا أشخاص...','تدري؟ مرات المطر يرجّع ببالنا أشخاص...'));
+  set('intro-subtitle',say('واليوم، أكو شخص تذكّرج.','واليوم، أكو شخص تذكّرك.'));
+  set('start',say('كمّلي','كمّل'));set('draw-title',say('ارسمي قلب عالزجاج...','ارسم قلب عالزجاج...'));
+  set('recipient-line',say('لأنج مو مجرد شخص عابر بالذاكرة.','لأنك مو مجرد شخص عابر بالذاكرة.'));
+  set('show-sender',say('تدرين منو تذكّرج؟','تدري منو تذكّرك؟'));
+  set('sender-line',(speakerFemale?'عندها':'عنده')+' حجي يمكن المطر يعرفه أكثر '+say('منج.','منك.'));
+  set('go-to-ribbon',say('افتحي الرسالة','افتح الرسالة'));
+  set('ribbon-line',speakerFemale?'فخلّته رسالة.':'فخلّاه رسالة.');
+  set('letter-to',label(recipient,'إلى '));set('signature',label(sender,'من '));
+  $('letter-to').hidden=!recipient;$('signature').hidden=!sender;
+  $('recipient').setAttribute('aria-label',recipient);$('sender').setAttribute('aria-label',sender);
+  $('draw').setAttribute('aria-label',say('ارسمي القلب باتباع النقاط أو استخدمي الأسهم','ارسم القلب باتباع النقاط أو استخدم الأسهم'));
+  set('swipe-label',say('اسحبي الصور','اسحب الصور'));set('ending-line',say('كل ما اشتقتي، ارجعي لهنا.','كل ما اشتقت، ارجع لهنا.'));
+  set('save',say('احفظي الذكرى','احفظ الذكرى'));
+
+  function queue(){
+    if(frame===undefined&&!document.hidden&&!signal.aborted)frame=requestAnimationFrame(tick);
+  }
+  function tick(now){
+    frame=undefined;
+    clock+=last===undefined?0:Math.min(50,now-last);last=now;
+    if(animation){
+      const current=animation,p=clamp((clock-current.start)/current.duration);
+      current.paint(p);
+      if(p===1){animation=undefined;current.done?.();}
+    }
+    if(ink){
+      const p=clamp((clock-ink.start)/ink.duration);ink.paint(p);
+      if(p===1)ink=undefined;
+    }
+    rain.paint(clock,motion.matches,scene==='06'?.58:1);
+    if(scene!=='waiting'&&(!motion.matches||animation||ink))queue();else last=undefined;
+  }
+  function animate(duration,paint,done){
+    const time=motion.matches?20:duration;
+    animation={start:clock,duration:time,paint,done};queue();
+  }
+  function ease(t){return 1-(1-t)**3;}
+  function focusNext(id){
+    if(story.matches(':focus-within'))focus(id);
+  }
+  function recalcName(target,animateName=false){
+    const text=target==='recipient'?recipient:sender;
+    const paint=nameParticles($(target),text);
+    if(!paint)return;
+    if(animateName){
+      ink={paint,start:clock,duration:motion.matches?20:1110};queue();
+    }else paint(1);
+  }
+  function change(next){
+    ink=undefined;scene=next;story.dataset.scene=next;
+    for(const [code,id] of Object.entries(panels))$(id).hidden=code!==next;
+    glass.hidden=!['02','03','04'].includes(next);$('draw').hidden=next!=='02'||changing;
+    $('recipient').hidden=next!=='03'||!recipient;
+    envelope.hidden=!['04','05','06'].includes(next);$('loose').hidden=!['06','07'].includes(next);
+    $('pull-ribbon').hidden=next!=='05'||step!=='ribbon';
+    $('pull-paper').hidden=next!=='05'||!['open','paper'].includes(step);
+    if(next==='02'||next==='03'||next==='04')redrawHeart();
+    if(next==='03')recalcName('recipient',true);
+    if(next==='04')recalcName('sender',true);
+    queue();
+  }
+  function start(){if(scene!=='waiting')return;change('01');}
+  function beginReplay(){
+    if(scene!=='08')return;
+    closeSave();trace=heartTrace(samples);keyboardIndex=0;highlight=0;changing=false;drag=drawing=swipe=undefined;
+    step='ribbon';envelope.dataset.step=step;pull=0;clothState={p:0,x:0,y:0};paintCloth(clothState);
+    $('pull-paper').style.removeProperty('--pull');$('pull-paper').classList.remove('enter');
+    $('wrapped').hidden=false;$('cloth').hidden=true;$('recipient').getContext('2d').clearRect(0,0,$('recipient').width,$('recipient').height);
+    photoIndex=0;$('photos').replaceChildren();releasePhotos();change('01');focusNext('start');
+  }
+  function redrawHeart(){if(!glass.hidden)paintFog($('heart'),trace,samples,scene==='02',highlight);}
+  function markPoint(event,rect){
+    trace.add({x:clamp((event.clientX-rect.left)/rect.width),y:clamp((event.clientY-rect.top)/rect.height)},rect.width,rect.height);
+  }
+  function doneHeart(){
+    if(changing||scene!=='02'||!trace.finished())return;
+    changing=true;
+    animate(590,p=>{highlight=Math.sin(p*Math.PI)*.82;redrawHeart();},()=>{
+      highlight=.22;changing=false;change('03');focusNext('show-sender');
+    });
+  }
+  function stopDrawing(event){
+    if(drawing!==event.pointerId)return;
+    if(event.type==='pointerup'){
+      const rect=$('draw').getBoundingClientRect();markPoint(event,rect);redrawHeart();
+    }
+    drawing=undefined;trace.release();
+    if(event.type==='pointerup')doneHeart();
+  }
+  on($('draw'),'pointerdown',event=>{
+    if(drawing!==undefined||changing||event.button!==0)return;
+    event.preventDefault();drawing=event.pointerId;trace.begin();
+    $('draw').setPointerCapture(drawing);markPoint(event,$('draw').getBoundingClientRect());redrawHeart();
+  });
+  on($('draw'),'pointermove',event=>{
+    if(event.pointerId!==drawing)return;
+    const rect=$('draw').getBoundingClientRect(),steps=event.getCoalescedEvents?.();
+    for(const point of steps?.length?steps:[event])markPoint(point,rect);
+    redrawHeart();
+  });
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])on($('draw'),name,stopDrawing);
+  on($('draw'),'keydown',event=>{
+    if(scene!=='02'||changing||drawing!==undefined||!['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Enter',' '].includes(event.key))return;
+    event.preventDefault();
+    const direction=['ArrowLeft','ArrowUp'].includes(event.key)?-1:1,rect=$('draw').getBoundingClientRect();
+    trace.begin();
+    for(let i=0;i<14;i++){
+      trace.add(samples[keyboardIndex],rect.width,rect.height);
+      keyboardIndex=(keyboardIndex+direction+samples.length)%samples.length;
+    }
+    trace.release();redrawHeart();doneHeart();
+  });
+
+  function paintCloth(value){
+    clothState=value;envelope.dataset.pulling=String(value.p);
+    cloth.paint(value.p,value.x,value.y);
+    const amount=clamp(value.p*18);
+    $('wrapped').style.opacity=String(1-amount);$('cloth').style.opacity=String(amount);
+  }
+  function animateCloth(target,duration,done){
+    const from=clothState;
+    animate(duration,p=>{
+      const t=ease(p);
+      paintCloth({p:from.p+(target.p-from.p)*t,x:from.x+(target.x-from.x)*t,y:from.y+(target.y-from.y)*t});
+    },done);
+  }
+  function setStep(next){
+    envelope.dataset.step=step=next;
+    $('pull-ribbon').hidden=next!=='ribbon';
+    $('pull-paper').hidden=!['open','paper'].includes(next);
+    const target=next==='paper'?'pull-paper':'pull-ribbon';
+    const text=next==='paper'?say('اسحبي الرسالة','اسحب الرسالة'):say('اسحبي طرف الشريط','اسحب طرف الشريط');
+    $('gesture-cue').hidden=!['ribbon','paper'].includes(next);set('gesture-label',text);
+    set('gesture-arrow',next==='paper'?'↑':'⟷');$(target).setAttribute('aria-label',text);
+  }
+  function startRibbon(){
+    if(scene!=='04'||changing)return;
+    changing=true;
+    void propsReady.then(()=>{if(signal.aborted)return;changing=false;setStep('ribbon');change('05');focusNext('pull-ribbon');},()=>{
+      if(!signal.aborted){changing=false;$('retry').hidden=false;}
+    });
+  }
+  function finishRibbon(){
+    changing=true;
+    animateCloth({p:1,x:clothState.x+21,y:clothState.y+10},495,()=>{
+      $('cloth').hidden=true;$('wrapped').hidden=true;
+      $('loose').hidden=false;setStep('open');$('pull-paper').classList.add('enter');
+      animate(1330,()=>{},()=>{
+        $('pull-paper').classList.remove('enter');changing=false;setStep('paper');focusNext('pull-paper');
+      });
+    });
+  }
+  function paintPaper(value){pull=value;$('pull-paper').style.setProperty('--pull',String(pull*59));}
+  function finishPaper(){
+    changing=true;const initial=pull;
+    animate(500,p=>paintPaper(initial+(1-initial)*ease(p)),()=>{
+      changing=false;setStep('finished');change('06');
+      fitLetterNames();
+      readPane=mountMessagePages($('message'),config.message,{
+        signature:$('signature'),actions:[$('finish-letter')],reveal:'word',interval:170,maxDuration:21000,wait:true,
+        transition:'paper',nextLabel:say('كمّلي القراءة','كمّل القراءة'),
+        onStateChange(complete){$('finish-letter').disabled=!complete;},
+      });
+      $('pages').append(root.querySelector('.gift-message-nav'));
+      animate(720,()=>{},()=>{readPane?.start();focusNext('message');});
+    });
+  }
+  function travel(event,kind){
+    if(kind==='paper')return clamp(Math.min(envelope.clientHeight*.51,event.clientY*.65),44,175);
+    const right=story.clientWidth-event.clientX,below=story.clientHeight-event.clientY;
+    return clamp(Math.min(envelope.clientWidth*.19,right*.76+below*.38),46,155);
+  }
+  function startDrag(event,kind){
+    if(scene!=='05'||step!==kind||changing||drag||event.button!==0)return;
+    event.preventDefault();
+    drag={id:event.pointerId,kind,x:event.clientX,y:event.clientY,length:travel(event,kind),p:0};
+    envelope.setPointerCapture(event.pointerId);
+  }
+  function moveDrag(event){
+    if(drag?.id!==event.pointerId)return;
+    const x=event.clientX-drag.x,y=event.clientY-drag.y;
+    drag.p=clamp((drag.kind==='paper'?-y:Math.max(0,x)+Math.max(0,y)*.55)/drag.length);
+    if(drag.kind==='paper')paintPaper(drag.p);
+    else paintCloth({p:drag.p,x:x*.71,y:y*.43});
+  }
+  function releaseDrag(event){
+    if(drag?.id!==event.pointerId)return;
+    if(event.type==='pointerup'&&drag.p<.92)moveDrag(event);
+    const {kind,p}=drag;drag=undefined;
+    if(event.type==='pointerup'&&p>=.92){if(kind==='paper')finishPaper();else finishRibbon();return;}
+    changing=true;
+    envelope.dataset.returning='';
+    const restored=()=>{changing=false;delete envelope.dataset.returning;};
+    if(kind==='paper')animate(465,t=>paintPaper(p*(1-ease(t))),restored);
+    else animateCloth({p:0,x:0,y:0},520,restored);
+  }
+  for(const [id,kind] of [['pull-ribbon','ribbon'],['pull-paper','paper']]){
+    const node=$(id);
+    on(node,'pointerdown',event=>startDrag(event,kind));
+    on(node,'click',event=>{
+      if(event.detail||scene!=='05'||step!==kind||changing||drag)return;
+      if(kind==='paper')finishPaper();else finishRibbon();
+    });
+  }
+  on(window,'pointermove',moveDrag,{capture:true});
+  for(const type of ['pointerup','pointercancel'])on(window,type,releaseDrag,{capture:true});
+  on(envelope,'lostpointercapture',releaseDrag);
+
+  function fitLetterNames(){
+    if(scene!=='06')return;
+    for(const id of ['letter-to','signature']){
+      const element=$(id);if(element.hidden)continue;
+      const cap=element.parentElement.clientHeight;
+      element.style.fontSize='';
+      let size=parseFloat(getComputedStyle(element).fontSize);
+      while(size>8&&(element.offsetHeight>cap||element.scrollWidth>element.clientWidth+1)){
+        size-=.65;element.style.fontSize=size+'px';
+      }
+    }
+  }
+  function releasePhotos(){
+    photoLife?.abort();photoLife=undefined;
+    loadedPhotos.forEach(({image})=>image?.removeAttribute('src'));loadedPhotos=[];
+  }
+  const framePhoto=()=>asset('photo_frame');
+  function newPhoto(index){
+    const slot=document.createElement('figure');slot.className='photo';
+    const art=document.createElement('div');art.className='photo-art';
+    const frame=document.createElement('img');frame.alt='';frame.className='photo-frame';frame.src=framePhoto();
+    const status=document.createElement('div');status.className='photo-loading';status.textContent='جارٍ تحميل الصورة…';
+    const retry=document.createElement('button');retry.type='button';retry.className='photo-retry';retry.textContent='إعادة تحميل الصورة';retry.hidden=true;
+    art.append(status,frame,retry);slot.append(art);
+    slot.style.setProperty('--index',index);
+    const record={slot,art,status,retry,loading:false,image:undefined};
+    retry.addEventListener('click',()=>void loadPhoto(index),{signal:photoLife.signal});
+    return record;
+  }
+  async function loadPhoto(index){
+    const photo=loadedPhotos[index],abort=photoLife;
+    if(!photo||photo.image||photo.loading)return;
+    photo.loading=true;photo.retry.hidden=true;photo.status.hidden=false;
+    try{
+      const image=await keepsakeImage(photos[index].src,abort.signal);
+      if(abort.signal.aborted)return;
+      image.className='photo-image';image.alt=photos[index].alt||'صورة الهدية '+(index+1);
+      photo.image=image;photo.art.prepend(image);photo.status.hidden=true;
+    }catch{if(!abort.signal.aborted){photo.retry.hidden=false;photo.status.hidden=true;}}
+    finally{photo.loading=false;}
+  }
+  function alignPhotos(){
+    const dots=$('dots');
+    if(photos.length>9){dots.textContent=(photoIndex+1)+' / '+photos.length;dots.classList.add('photo-count');}
+    else for(const [i,dot] of [...dots.children].entries())dot.setAttribute('aria-current',String(i===photoIndex));
+    for(const [i,{slot}] of loadedPhotos.entries()){
+      const d=i-photoIndex;slot.style.setProperty('--offset',clamp(d,-2,2));
+      slot.style.setProperty('--photo-scale',d?.83:1);
+      slot.style.setProperty('--photo-angle',clamp(d,-1,1)*-9+'deg');
+      slot.style.zIndex=d===0?'2':'1';slot.style.opacity=Math.abs(d)>1?'0':'1';slot.inert=d!==0;
+      slot.setAttribute('aria-hidden',String(d!==0));
+      if(Math.abs(d)<=1)void loadPhoto(i);
+    }
+  }
+  function toAlbum(){
+    photoLife=new AbortController();const p=$('photos'),dots=$('dots');p.replaceChildren();dots.replaceChildren();
+    loadedPhotos=photos.map((_,index)=>newPhoto(index));p.append(...loadedPhotos.map(item=>item.slot));
+    dots.classList.remove('photo-count');
+    if(photos.length>1&&photos.length<=9)photos.forEach((_,i)=>{
+      const dot=document.createElement('button');dot.type='button';dot.setAttribute('aria-label','الصورة '+(i+1));
+      dot.addEventListener('click',()=>{photoIndex=i;alignPhotos();},{signal:photoLife.signal});dots.append(dot);
+    });
+    photoIndex=photos.length>2?1:0;$('album-tools').hidden=photos.length===1;
+    change('07');alignPhotos();focusNext('gallery');
+  }
+  function stepPhoto(direction){photoIndex=clamp(photoIndex+direction,0,photos.length-1);alignPhotos();}
+  on(gallery,'pointerdown',event=>{
+    if(scene!=='07'||photos.length<2||event.button!==0||event.target.closest('button'))return;
+    swipe={id:event.pointerId,x:event.clientX,delta:0};gallery.setPointerCapture(event.pointerId);
+    gallery.dataset.dragging='';
+  });
+  on(gallery,'pointermove',event=>{
+    if(swipe?.id!==event.pointerId)return;
+    swipe.delta=event.clientX-swipe.x;
+    const max=gallery.clientWidth*.43;
+    $('photos').style.setProperty('--drag',clamp(swipe.delta,-max,max)+'px');
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])on(gallery,type,event=>{
+    if(swipe?.id!==event.pointerId)return;
+    const {delta}=swipe;swipe=undefined;delete gallery.dataset.dragging;
+    $('photos').style.removeProperty('--drag');
+    if(type==='pointerup'&&Math.abs(delta)>clamp(gallery.clientWidth*.13,40,120))stepPhoto(-Math.sign(delta));
+  });
+  on(gallery,'keydown',event=>{
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    event.preventDefault();stepPhoto(event.key==='ArrowRight'?1:-1);
+  });
+
+  async function ending(){
+    if(!['06','07'].includes(scene)||changing)return;
+    changing=true;
+    try{
+      const assets=await memoryReady;
+      if(signal.aborted)return;
+      readPane?.dispose();readPane=undefined;releasePhotos();
+      $('memory').setAttribute('aria-label',[recipient,label(sender,'من '),'من أمنية إلى ذكرى'].filter(Boolean).join('، '));
+      drawMemory($('memory'),assets,trace.strokes,names,false);
+      change('08');focusNext('save');
+    }catch{if(!signal.aborted)$('retry').hidden=false;}
+    finally{changing=false;}
+  }
+  function revokePreview(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=undefined;}$('save-preview').removeAttribute('src');}
+  function closeSave(){
+    saveVersion++;saveJob=undefined;saveBlob=undefined;revokePreview();
+    if($('save-dialog').open)$('save-dialog').close();
+  }
+  function note(text){set('save-status',text);$('save-status').hidden=!text;}
+  async function prepareSave(){
+    const version=++saveVersion,selected=$('personal').checked;
+    saveBlob=undefined;$('download').disabled=$('share').disabled=true;note('');revokePreview();
+    const task=memoryReady.then(assets=>makeMemory(assets,trace.strokes,selected?names:undefined));saveJob=task;
+    try{
+      const blob=await task;if(signal.aborted||version!==saveVersion)return;
+      saveBlob=blob;previewUrl=URL.createObjectURL(blob);$('save-preview').src=previewUrl;
+    }catch{if(version===saveVersion)note('تعذّر تجهيز الصورة. حاول مرة ثانية.');}
+    finally{if(version===saveVersion){$('download').disabled=$('share').disabled=false;if(saveJob===task)saveJob=undefined;}}
+  }
+  function download(){
+    if(!saveBlob){if(!saveJob)void prepareSave();return;}
+    try{
+      const url=URL.createObjectURL(saveBlob),link=document.createElement('a');downloads.add(url);
+      link.href=url;link.download=$('personal').checked?'OOMNIA-Rain-V5.png':'OOMNIA-Rain-V5-Share.png';
+      document.body.append(link);link.click();link.remove();
+      life.later(()=>{URL.revokeObjectURL(url);downloads.delete(url);},2500);
+    }catch{note('تعذّر حفظ الصورة. حاول مرة ثانية.');}
+  }
+  async function share(){
+    if(!saveBlob){if(!saveJob)void prepareSave();return;}
+    const files=[new File([saveBlob],'OOMNIA-Rain-V5.png',{type:'image/png'})];
+    if(!navigator.canShare?.({files})){download();return;}
+    $('share').disabled=true;
+    try{await navigator.share({files});}
+    catch(error){if(error.name!=='AbortError')note('تعذّرت مشاركة الصورة. حاول مرة ثانية.');}
+    finally{$('share').disabled=false;}
+  }
+  on($('save'),'click',()=>{
+    if(scene!=='08'||$('save-dialog').open)return;
+    $('personal').checked=false;$('personal-option').hidden=!sender&&!recipient;
+    $('share').hidden=typeof navigator.share!=='function';
+    $('save-dialog').showModal();void prepareSave();
+  });
+  on($('personal'),'change',()=>void prepareSave());
+  on($('download'),'click',download);on($('share'),'click',()=>void share());
+  on($('close-save'),'click',closeSave);
+  on($('save-dialog'),'cancel',event=>{event.preventDefault();closeSave();});
+  on($('save-dialog'),'click',event=>{if(event.target===$('save-dialog'))closeSave();});
+  on($('replay'),'click',beginReplay);
+  on($('start'),'click',()=>{if(scene==='01'){change('02');focusNext('draw');}});
+  on($('show-sender'),'click',()=>{if(scene==='03'){change('04');focusNext('go-to-ribbon');}});
+  on($('go-to-ribbon'),'click',startRibbon);
+  on($('finish-letter'),'click',()=>{
+    if(scene!=='06'||$('finish-letter').disabled)return;
+    if(photos.length){readPane?.dispose();readPane=undefined;toAlbum();}else void ending();
+  });
+  on($('finish-album'),'click',()=>void ending());
+  on(story,'click',event=>{if(scene!=='waiting'&&event.isTrusted&&player.state==='blocked')player.play();},{capture:true});
+
+  const backgroundName=()=>portrait.matches?'window_portrait':'window_wide';
+  let backgroundRequest=0;
+  async function backdrop(){
+    const request=++backgroundRequest,key=backgroundName();
+    const image=await keepsakeImage(asset(key),signal);
+    if(signal.aborted||backgroundRequest!==request)return;
+    roomImage=image;$('window').src=image.src;rain.resize(image,key==='window_portrait');queue();
+  }
+  function backdropChanging(){
+    void backdrop().catch(()=>{if(!signal.aborted&&!roomImage)$('retry').hidden=false;});
+  }
+  on(portrait,'change',backdropChanging);
+  let measuredWidth=0,measuredHeight=0;
+  const resize=new ResizeObserver(()=>{
+    const width=story.clientWidth,height=story.clientHeight;
+    if(width===measuredWidth&&height===measuredHeight)return;
+    measuredWidth=width;measuredHeight=height;
+    if(roomImage)rain.resize(roomImage,roomImage.src.includes('portrait'));
+    if(drag&&envelope.hasPointerCapture(drag.id)){
+      envelope.releasePointerCapture(drag.id);
+    }
+    redrawHeart();
+    if(scene==='03'||scene==='04'){
+      const target=scene==='03'?'recipient':'sender';
+      if(ink){
+        const paint=nameParticles($(target),target==='recipient'?recipient:sender);
+        if(paint)ink.paint=paint;
+      }else recalcName(target);
+    }
+    fitLetterNames();queue();
+  });
+  resize.observe(story);
+  on(document,'visibilitychange',()=>{
+    story.toggleAttribute('data-inactive',document.hidden);
+    if(document.hidden){cancelAnimationFrame(frame);frame=last=undefined;}else queue();
+  });
+  on(motion,'change',queue);
+  function preloadRest(){
+    for(const [id,name] of Object.entries(props))$(id).src=asset(name);
+    propsReady=Promise.all(['envelope_closed','ribbon_full','envelope_open','letter_blank','ribbon_loose','satin_texture'].map(name=>keepsakeImage(asset(name),signal)))
+      .then(images=>cloth.prepare(images.at(-1)));
+    propsReady.catch(()=>{});
+    memoryReady=loadMemory(signal);memoryReady.catch(()=>{});
+  }
+  async function preload(){
+    if(preparing)return;preparing=true;$('retry').hidden=true;
+    try{
+      const [,atlas]=await Promise.all([backdrop(),keepsakeImage(asset('droplet_atlas'),signal),
+        bounded(Promise.all([document.fonts.load('400 24px RainNaskh','أمنية'),document.fonts.load('700 36px RainNaskh','أمنية')]),6500,signal)]);
+      if(signal.aborted)return;
+      rain.prepare(atlas);preloadRest();
+      if(host.entry){host.entry.progress(.84);host.entry.ready(start,()=>focus('start'));}
+      else {void player.prepare();start();}
+    }catch{
+      if(!signal.aborted){if(host.entry)host.entry.fail('assets');else $('retry').hidden=false;}
+    }finally{preparing=false;}
+  }
+  on($('retry-assets'),'click',()=>{
+    $('retry').hidden=true;
+    if(scene==='waiting')void preload();
+    else{preloadRest();if(scene==='04')startRibbon();else if(['06','07'].includes(scene))void ending();}
+  });
+  void preload();
+  return ()=>{
+    life.dispose();resize.disconnect();cancelAnimationFrame(frame);closeSave();releasePhotos();readPane?.dispose();player.dispose();
+    for(const url of downloads)URL.revokeObjectURL(url);
+  };
+}

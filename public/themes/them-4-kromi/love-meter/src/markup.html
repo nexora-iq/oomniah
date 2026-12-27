@@ -1,0 +1,41 @@
+<main id="kuromi-gift" dir="rtl" data-scene="intro">
+ <div class="night" aria-hidden="true"><div class="moon"></div><div id="night-stars"></div></div>
+ <section id="intro" class="scene character-scene">
+  <img class="character" src="../assets/idle.webp" alt="كورومي">
+  <div class="bubble"><p id="greeting" dir="auto"></p></div>
+  <button type="button" class="action" id="start">هلاااوو!</button>
+ </section>
+ <section id="meter" class="scene meter-scene" hidden>
+  <div class="cast"><img id="pose" class="character" src="../assets/curious.webp" alt="كورومي"><span id="shock" aria-hidden="true">✦</span></div>
+  <div class="meter-content">
+   <div class="device" id="device">
+    <div class="shell-trim" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="meter-screen"><p>جهاز قياس الحب</p><output id="result" dir="ltr">0%</output><div class="power" aria-hidden="true"><span></span></div></div>
+    <button type="button" id="hold" aria-label="اضغط مطولاً على القلب لقياس الحب"><span aria-hidden="true">♥</span></button>
+    <span class="speaker" aria-hidden="true"></span>
+    <div id="meter-confetti" aria-hidden="true"></div>
+   </div>
+   <div class="bubble meter-copy"><p id="meter-line" aria-live="polite" dir="auto"></p><button type="button" id="meter-next" class="action" hidden></button></div>
+  </div>
+ </section>
+ <section id="letter" class="scene character-scene" hidden>
+  <img class="character smaller" src="../assets/happy.webp" alt="كورومي">
+  <div class="bubble"><p id="secret-copy" dir="auto"></p></div>
+  <button type="button" id="open-letter" class="envelope"><span aria-hidden="true">♥</span><bdi id="envelope-name"></bdi><strong id="open-label"></strong></button>
+ </section>
+ <section id="reading" class="scene reading" hidden>
+  <article class="paper"><h2 id="letter-name" class="fit"></h2><div class="letter-body"><div id="message" dir="auto"></div></div><bdi id="signature" class="fit"></bdi></article>
+  <button type="button" id="after-reading" class="action" disabled></button>
+ </section>
+ <section id="album" class="scene album" hidden>
+  <h2>ذكريات حلوة</h2><img id="photo" alt="" referrerpolicy="no-referrer">
+  <div id="photo-error" role="status" hidden>تعذّر تحميل الصورة. <button type="button" id="retry" class="plain">إعادة المحاولة</button></div>
+  <div class="actions"><button type="button" id="previous-photo" class="plain">السابقة</button><span id="photo-count"></span><button type="button" id="next-photo" class="action"></button></div>
+ </section>
+ <section id="ending" class="scene ending" hidden>
+  <header><p id="brand"></p></header>
+  <div class="memory"><img id="memory-image" alt="معاينة ذكرى جهاز قياس الحب"><p id="memory-state" role="status"></p></div>
+  <div class="ending-actions"><button type="button" id="save" class="action" disabled></button><div class="actions"><button type="button" id="replay" class="plain">نعيد التجربة؟</button><button type="button" id="share" class="plain" hidden>مشاركة الرابط</button></div></div>
+ </section>
+ <p id="status" role="status" class="toast" hidden></p><div id="song" aria-hidden="true"></div>
+</main>

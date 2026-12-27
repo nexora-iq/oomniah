@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+    <script src="/theme-runtime/theme-preload.js"></script>
+    <link rel="stylesheet" href="/theme-runtime/gift-media.css" data-gift-media-style="true">
+    <link rel="stylesheet" href="/theme-runtime/theme-galleries.css">
+    <link rel="stylesheet" href="/theme-runtime/message-ux.css" data-message-style="true" onerror="this.dataset.failed='1'">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>النافذة الشتوية ❄️</title>
@@ -150,7 +154,7 @@
         <div class="player-card">
             <button class="close-modal" onclick="closeMusicModal()">✕</button>
             <div class="player-header">🎵 أغنيتنا المفضلة</div>
-            <div class="player-logo"><img src="oomniah-logo.png" alt="Oomniah"></div>
+            <div class="player-logo"><img src="/brand/v1/wordmark-red.svg" alt="أمنية OOMNIA"></div>
             <div class="progress-container" id="progressContainer">
                 <div class="progress-bar" id="progressBar">
                     <div class="progress-current" id="progressCurrent"><div class="progress-knob" id="progressKnob"></div></div>
@@ -194,20 +198,19 @@
                 <a href="/privacy" target="_blank" style="flex: 1; background: #f1f5f9; color: #475569; text-decoration: none; padding: 12px; border-radius: 12px; font-weight: bold; font-size: 13px; transition: all 0.2s ease; border: 1px solid #e2e8f0;">🔒 سياسة الخصوصية</a>
             </div>
             <div style="display: flex; flex-direction: column; gap: 10px;">
-                <a href="https://www.instagram.com/oomnia.1/" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); color: #ffffff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; box-shadow: 0 4px 15px rgba(220, 39, 67, 0.3); transition: all 0.2s ease;">تواصل معنا عبر الانستغرام 📸</a>
+                <a href="/contact" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); color: #ffffff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; box-shadow: 0 4px 15px rgba(220, 39, 67, 0.3); transition: all 0.2s ease;">تواصل معنا عبر حسابات أمنية 📸</a>
                 <a href="/" target="_blank" style="display: flex; align-items: center; justify-content: center; gap: 8px; background: #1e293b; color: #ffffff; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: bold; font-size: 15px; box-shadow: 0 4px 15px rgba(30, 41, 59, 0.3); transition: all 0.2s ease;">زيارة الموقع الرسمي للمنصة 🌐</a>
             </div>
-            <p style="color: #94a3b8; font-size: 12px; font-weight: bold; margin-top: 20px; margin-bottom: 0;">شاكرين تعاونكم — إدارة أمنية (Oomniah)</p>
+            <p style="color: #94a3b8; font-size: 12px; font-weight: bold; margin-top: 20px; margin-bottom: 0;">شاكرين تعاونكم — إدارة أمنية (OOMNIA)</p>
         </div>
     </div>
 
     <!-- 🌟 صوت المطر (مع إضافة كود لمنع التقطيع عند الإعادة) -->
-    <audio id="rainAudio" src="assets/audio/rain.mp3" loop preload="auto"></audio>
 
-    <script>
-        const urlParams = new URLSearchParams(window.location.search);
+    <script type="application/x-oomniah-scene">
+        const urlParams = (window.__giftParams || new URLSearchParams(window.location.search));
         const rawMessage = (urlParams.get('message') || 'إلى سارة..\nفي كل شتاء أنتِ دفئ أيامي\nوشعاع ليلي..\nمن: أحمد').replace(/\n/g, '<br>');
-        document.getElementById('fullMessageContent').innerHTML = rawMessage;
+        document.getElementById('fullMessageContent').textContent = urlParams.get('message') ?? rawMessage.replace(/<br>/g, '\n');
         
         const rawAudioUrl = urlParams.get('yt_clean') || urlParams.get('yt') || '';
         let startTime = parseInt(urlParams.get('start')) || 0;
@@ -222,36 +225,44 @@
         const progressBar = document.getElementById('progressBar');
         const currentTimeEl = document.getElementById('currentTime');
         const durationTimeEl = document.getElementById('durationTime');
-        const rainAudio = document.getElementById('rainAudio');
         const bgVideo = document.getElementById('bgVideo');
-
-        // 🌟 حل مشكلة التقطيع في صوت المطر (Seamless Loop)
-        rainAudio.addEventListener('timeupdate', function() {
-            if (this.duration - this.currentTime < 0.3) { this.currentTime = 0; this.play(); }
-        });
 
         if (hasAudio) {
             if (isMp3File) {
                 localAudio = new Audio(rawAudioUrl);
-                localAudio.preload = 'auto';
+                localAudio.preload = 'metadata';
                 localAudio.volume = 1.0; 
                 localAudio.addEventListener('ended', () => { localAudio.currentTime = startTime; localAudio.play(); });
                 isAudioLoaded = true;
             } else {
                 function getYoutubeId(url) {
                     const m = url.match(/^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/);
-                    return (m && m[2].length === 11) ? m[2] : 'dQw4w9WgXcQ';
+                    return (m && m[2].length === 11) ? m[2] : '';
                 }
                 const tag = document.createElement('script'); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
                 window.onYouTubeIframeAPIReady = function() {
-                    ytPlayer = new YT.Player('yt-audio-player', {
-                        videoId: getYoutubeId(rawAudioUrl),
-                        playerVars: { 'autoplay': 1, 'controls': 0, 'start': startTime, 'playsinline': 1 },
+                    const videoId = getYoutubeId(rawAudioUrl);
+                    const target = document.getElementById('yt-audio-player');
+                    if (!videoId || !target || target.querySelector('iframe')) return;
+                    const playerFrame = document.createElement('iframe');
+                    playerFrame.id = 'yt-audio-player-inner';
+                    playerFrame.title = 'أغنية الهدية';
+                    playerFrame.allow = 'autoplay; encrypted-media';
+                    playerFrame.referrerPolicy = 'origin';
+                    const embed = new URL('https://www.youtube.com/embed/' + videoId);
+                    embed.search = new URLSearchParams({enablejsapi:'1', origin:location.origin,
+                        autoplay:'0', controls:'0', start:String(startTime), playsinline:'1'});
+                    playerFrame.src = embed.href;
+                    isAudioLoaded = false;
+                    target.append(playerFrame);
+                    ytPlayer = new YT.Player(playerFrame, {
                         events: {
-                            'onReady': (e) => { isAudioLoaded = true; ytPlayer.setVolume(100); }, 
+                            'onError': (event) => window.__giftAudioError?.(event.data),
+                            'onAutoplayBlocked': () => window.__giftAudioBlocked ? window.__giftAudioBlocked() : window.__giftAudioRetry?.(() => ytPlayer?.playVideo()),
+                            'onReady': (e) => { isAudioLoaded = true; e.target.setVolume(100); window.__giftLegacyPlayerReady?.(); },
                             'onStateChange': (e) => {
                                 if (e.data === YT.PlayerState.PLAYING) { if(playPauseBtn) playPauseBtn.innerText = '⏸'; startProgressTracker(); }
-                                else if (e.data === YT.PlayerState.ENDED) { ytPlayer.seekTo(startTime); ytPlayer.playVideo(); }
+                                else if (e.data === YT.PlayerState.ENDED) { ytPlayer.seekTo(startTime); (window.__giftCanPlay() && ytPlayer.playVideo()); }
                                 else { if(playPauseBtn) playPauseBtn.innerText = '▶'; }
                             }
                         }
@@ -262,13 +273,13 @@
 
         function forcePlayMedia() {
             bgVideo.play().catch(e=>{});
-            rainAudio.volume = 0.8; rainAudio.play().catch(e=>{});
-            if (hasAudio) {
+            if (window.oomniahStartAudio) window.oomniahStartAudio();
+            else if (hasAudio) {
                 if (isMp3File && localAudio && localAudio.paused) {
                     localAudio.currentTime = startTime; localAudio.play().catch(e=>{});
                     if(playPauseBtn) playPauseBtn.innerText = '⏸';
                 } else if (!isMp3File && ytPlayer && typeof ytPlayer.playVideo === 'function') {
-                    try { ytPlayer.unMute(); ytPlayer.playVideo(); if(playPauseBtn) playPauseBtn.innerText = '⏸'; } catch(e){}
+                    try { ytPlayer.unMute(); (window.__giftCanPlay() && ytPlayer.playVideo()); if(playPauseBtn) playPauseBtn.innerText = '⏸'; } catch(e){}
                 }
             }
         }
@@ -462,7 +473,7 @@
             } else if (!isMp3File && ytPlayer) {
                 const state = ytPlayer.getPlayerState();
                 if (state === YT.PlayerState.PLAYING) { ytPlayer.pauseVideo(); if(playPauseBtn) playPauseBtn.innerText = '▶'; }
-                else { ytPlayer.playVideo(); if(playPauseBtn) playPauseBtn.innerText = '⏸'; }
+                else { (window.__giftCanPlay() && ytPlayer.playVideo()); if(playPauseBtn) playPauseBtn.innerText = '⏸'; }
             }
         }
         if(playPauseBtn) playPauseBtn.addEventListener('click', toggleAudio);
@@ -516,7 +527,7 @@
             const newTime = startTime + ((percent / 100) * (actualDuration - startTime));
 
             if (isMp3File && localAudio) { localAudio.currentTime = newTime; if(localAudio.paused) localAudio.play(); } 
-            else if (!isMp3File && ytPlayer && typeof ytPlayer.seekTo === 'function') { ytPlayer.seekTo(newTime, true); ytPlayer.playVideo(); }
+            else if (!isMp3File && ytPlayer && typeof ytPlayer.seekTo === 'function') { ytPlayer.seekTo(newTime, true); (window.__giftCanPlay() && ytPlayer.playVideo()); }
             if(playPauseBtn) playPauseBtn.innerText = '⏸';
         }
 
@@ -536,5 +547,8 @@
             });
         }
     </script>
+
+<script type="application/x-oomniah-scene">window.oomniahLegacyAudio = () => ({ localAudio, ytPlayer, isAudioLoaded, stopProgress:()=>clearInterval(progressInterval), hasAudio: !!rawAudioUrl.trim() });</script>
+<script type="module" src="/theme-runtime/legacy-bridge.js" onerror="parent.postMessage({protocol:'oomniah-theme-v1',channel:(window.__giftParams || new URLSearchParams(location.search)).get('gift_channel'),type:'error'},location.origin)"></script>
 </body>
 </html>

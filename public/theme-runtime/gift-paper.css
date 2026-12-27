@@ -1,0 +1,8 @@
+.gift-paper{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.22}
+.gift-paper img{position:absolute;aspect-ratio:1;object-fit:contain;filter:saturate(.6)}
+#gift>.gift-paper,#birthday-gift>.gift-paper{z-index:-1}
+#gift:not(:has(.play:not([hidden])))>.gift-paper,
+#birthday-gift:not([data-phase="party"])>.gift-paper,
+#kuromi-gift:not([data-scene="intro"],[data-scene="meter"]) .gift-paper,
+#arrow-gift:not([data-scene="aim"],[data-scene="hit"],[data-scene="sender"]) .gift-paper{display:none}
+#arrow-gift .gift-paper{opacity:.42;image-rendering:pixelated}

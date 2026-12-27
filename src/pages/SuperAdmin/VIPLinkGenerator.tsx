@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabase';
-import logoImg from '../../assets/oomniah-logo.png';
+const logoImg='/brand/v1/wordmark-red.svg';
 
 export default function VIPLinkGenerator() {
   const [loading, setLoading] = useState(false);
@@ -78,7 +78,7 @@ export default function VIPLinkGenerator() {
     setGeneratedLink('');
 
     try {
-      const randomString = Math.random().toString(36).substring(2, 12);
+      const randomString = crypto.randomUUID().replaceAll('-','');
       const accessToken = `VIP_${randomString}`;
       const linkPrice = isFree ? 0 : 25000;
 

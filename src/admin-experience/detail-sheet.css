@@ -1,0 +1,138 @@
+.admin-premium.adm-dialog.om-detail-sheet {
+  --detail-bg: #f4f5f7;
+  --detail-card: #fff;
+  --detail-line: #dfe1e6;
+  --detail-ink: #171717;
+  --detail-muted: #616575;
+  --detail-tab: #eef0f3;
+  --detail-good: #087457;
+  --detail-good-bg: #e4f4ed;
+  --detail-accent: #d71932;
+  direction: rtl;
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(100%, clamp(32rem, 47.25vw, 64rem));
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--detail-ink);
+  background: var(--detail-bg);
+}
+.admin-premium.om-detail-sheet:is([data-theme="dark"], html[data-theme="dark"] *) {
+  --detail-bg: #19191d;
+  --detail-card: #232329;
+  --detail-line: #41414a;
+  --detail-ink: #f8f6f7;
+  --detail-muted: #b7b6c1;
+  --detail-tab: #292931;
+  --detail-good: #88dec0;
+  --detail-good-bg: #163e34;
+  --detail-accent: #ff8296;
+}
+.admin-premium.adm-dialog.om-detail-sheet[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  animation: om-detail-in 220ms ease-out both;
+}
+.admin-premium.adm-dialog.om-detail-sheet[data-closing="true"] {animation: om-detail-out 185ms ease-in both}
+.admin-premium.adm-dialog.om-detail-sheet::backdrop {background: rgb(18 24 40 / 38%); backdrop-filter: none}
+.om-detail-sheet.adm-dialog > header,
+.om-detail-sheet.adm-dialog > .ap-dialog-footer {
+  background: var(--detail-card);
+  border-color: var(--detail-line);
+  padding-inline: clamp(14px, 1.5vw, 32px);
+}
+.om-detail-sheet.adm-dialog > header {padding-block: 13px}
+.om-detail-sheet.adm-dialog > header h2 {font-size: clamp(1.3rem, 1.65vw, 2.15rem); margin: 0; color: var(--detail-ink)}
+.admin-premium.adm-dialog.om-detail-sheet > header .ap-icon {border: 1px solid var(--detail-line); background: var(--detail-card); color: var(--detail-ink); flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px}
+.om-detail-sheet.adm-dialog > .ap-dialog-body {
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(14px, 1.5vw, 32px);
+}
+.om-detail-sheet.adm-dialog > .ap-dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 12px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--detail-line);
+}
+.om-detail-skeleton {display: grid; gap: 12px}
+.om-detail-skeleton > div {display: grid; gap: 12px; padding: 20px; border: 1px solid var(--detail-line); background: var(--detail-card); border-radius: 14px}
+.om-detail-skeleton span {width: 75%; height: 14px; background: var(--detail-tab); border-radius: 7px; animation: om-detail-pulse 1.3s ease-in-out infinite alternate}
+.om-detail-skeleton span:first-child {width: 32%; height: 21px}
+.om-detail-skeleton span:last-child {width: 51%}
+@keyframes om-detail-in {from {transform: translateX(-100%)} to {transform: translateX(0)}}
+@keyframes om-detail-out {to {transform: translateX(-100%)}}
+@keyframes om-detail-pulse {to {opacity: .45}}
+@media (max-width: 640px) {
+  .admin-premium.adm-dialog.om-detail-sheet {width: 100%}
+  .om-detail-sheet.adm-dialog > header {padding-top: max(14px, env(safe-area-inset-top))}
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-premium.adm-dialog.om-detail-sheet[open], .om-detail-skeleton span {animation: none}
+}
+.om-gift-record {display: grid; gap: 12px}
+.om-record-card {min-width: 0; padding: 14px; background: var(--detail-card); border: 1px solid var(--detail-line); border-radius: 14px}
+.om-record-card h3 {display: flex; align-items: center; gap: 8px; margin: 0; color: var(--detail-ink); font-size: 1.05rem}
+.om-record-card h3 svg {color: var(--detail-accent); flex-shrink: 0}
+.om-gift-summary {display: grid; align-items: center; grid-template-columns: minmax(74px, 21%) minmax(0, 1fr) max-content; gap: 12px}
+.om-detail-sheet .om-gift-summary img, .om-gift-cover {display: block; width: 100%; height: auto; min-height: 48px; aspect-ratio: 1.57; object-fit: cover; border-radius: 10px}
+.om-gift-cover {display: grid; place-items: center; color: var(--detail-accent); background: var(--detail-tab)}
+.om-gift-identity, .om-gift-price {display: grid; justify-items: start; gap: 6px}
+.om-gift-price {justify-items: end}
+.om-gift-summary h3, .om-gift-price strong {font-size: clamp(1.13rem, 1.45vw, 1.7rem)}
+.om-gift-identity small, .om-record-fields dt, .om-record-latest span, .om-record-events time {color: var(--detail-muted)}
+.om-record-state {display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 2px 10px; font-size: .82rem; font-weight: 600; background: var(--detail-tab); color: var(--detail-muted)}
+.om-record-state[data-good="true"] {background: var(--detail-good-bg); color: var(--detail-good)}
+.om-record-state::before {content: ""; width: .44rem; height: .44rem; border-radius: 100%; background: currentColor}
+.om-record-tabs {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 4px; background: var(--detail-tab); border-radius: 12px}
+.om-record-tabs button {min-width: 0; min-height: 40px; padding: 4px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--detail-muted); font: inherit; cursor: pointer}
+.om-record-tabs button[aria-current="page"] {background: var(--detail-card); border-color: var(--detail-line); color: var(--detail-accent); font-weight: 700}
+.om-record-fields {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); margin: 12px 0 0}
+.om-record-fields > div {min-width: 0; padding: 9px 0; border-top: 1px solid var(--detail-line)}
+.om-record-fields > div:nth-child(even) {padding-inline-start: 10px}
+.om-record-fields dt {font-size: .79rem}
+.om-record-fields dd {font-size: 1rem; font-weight: 600; margin: 5px 0 0; overflow-wrap: anywhere}
+.om-record-fields a {color: var(--detail-accent)}
+.om-record-link, .om-record-latest {display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap}
+.om-record-link h3 {color: var(--detail-muted); font-size: .85rem}
+.om-record-link span {display: block; margin-top: 4px; overflow-wrap: anywhere}
+.om-record-link > div:first-child {min-width: 0}
+.om-record-link > div:first-child {flex: 1 1 210px}
+.om-record-actions {display: flex; gap: 6px; flex-wrap: wrap}
+.om-record-latest > div {display: flex; gap: 8px; align-items: center}
+.om-record-latest span {display: grid}
+.om-record-latest strong {color: var(--detail-ink)}
+.om-detail-sheet .om-record-card .ap-quiet, .om-detail-sheet .ap-dialog-footer .ap-quiet {border-color: var(--detail-line); background: var(--detail-card); color: var(--detail-ink)}
+.om-detail-sheet .om-record-card .ap-button, .om-detail-sheet .ap-dialog-footer .ap-button {box-sizing: border-box; text-decoration: none; min-height: 42px; white-space: normal}
+.om-detail-sheet .ap-dialog-footer .ap-danger {background: var(--detail-card); border-color: var(--detail-accent); color: var(--detail-accent)}
+.om-record-more {position: relative; margin-inline-start: auto}
+.om-record-more-menu {position: absolute; inset: auto auto calc(100% + 10px) 0; width: max-content; max-width: 40vw; display: grid; padding: 5px; background: var(--detail-card); border: 1px solid var(--detail-line); border-radius: 12px; box-shadow: 0 8px 28px #0002}
+.om-record-message {white-space: pre-wrap; overflow-wrap: anywhere}
+.om-record-events {list-style: none; padding: 0; margin: 12px 0}
+.om-record-events li {display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--detail-line)}
+.om-record-media {display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(min(100%,7rem),1fr))}
+.om-record-media img, .om-record-card audio {max-width: 100%}
+@media (max-width: 640px) {
+  .om-gift-summary {grid-template-columns: minmax(74px, 28%) minmax(0, 1fr)}
+  .om-gift-identity {display: contents}
+  .om-gift-identity h3 {grid-column: 2; grid-row: 1; align-self: start}
+  .om-gift-identity .om-record-state {grid-column: 2; grid-row: 1; align-self: end; justify-self: start}
+  .om-gift-identity small {grid-row: 2; grid-column: 1; z-index: 1; padding-inline-start: 4px}
+  .om-gift-price {grid-column: 1 / -1; grid-row: 2; display: flex; flex-direction: row-reverse; gap: 12px; align-items: center; align-self: stretch; border-top: 1px solid var(--detail-line); padding-top: 8px}
+  .om-gift-identity small {align-self: center; margin-top: 8px}
+  .om-record-link {align-items: stretch; flex-direction: column}
+  .om-record-link > div:first-child {flex: auto}
+  .om-record-link .om-record-actions > * {flex: 1 1 100px}
+  .om-detail-sheet .om-record-link .ap-button {padding-block: 6px; min-height: 36px}
+  .om-detail-sheet .ap-dialog-footer > .ap-button {flex: 1 1 90px}
+  .om-record-more > button span {display: none}
+}

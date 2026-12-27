@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabase';
+import { ownedUploadPath } from '../../security/client';
 import Swal from 'sweetalert2';
 import { 
   FaPalette, FaImage, FaPlus, FaSpinner, 
@@ -101,7 +102,7 @@ export default function ThemesControl() {
     try {
       const fileExt = imageFile.name.split('.').pop();
       const fileName = `theme_${Date.now()}.${fileExt}`;
-      const filePath = `themes/${fileName}`;
+      const filePath = await ownedUploadPath(`themes/${fileName}`);
       const { error: uploadError } = await supabase.storage.from('oomniah_media').upload(filePath, imageFile);
       if (uploadError) throw uploadError;
 
@@ -166,7 +167,7 @@ export default function ThemesControl() {
       if (editImageFile) {
         const fileExt = editImageFile.name.split('.').pop();
         const fileName = `theme_${Date.now()}_edit.${fileExt}`;
-        const filePath = `themes/${fileName}`;
+        const filePath = await ownedUploadPath(`themes/${fileName}`);
         const { error: uploadError } = await supabase.storage.from('oomniah_media').upload(filePath, editImageFile);
         if (uploadError) throw uploadError;
 

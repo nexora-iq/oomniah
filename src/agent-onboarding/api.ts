@@ -1,0 +1,67 @@
+import {invalidIraqiPhone,duplicateIraqiPhone} from '../shared/contactValidation';
+import { supabase } from '../supabase';
+export interface AgentApi { call<T=any>(path:string,data?:unknown,options?:{body?:Blob;kind?:string;capability?:string;mime?:string}):Promise<T> }
+export const onboardingEnabled=import.meta.env.VITE_AGENT_ONBOARDING_ENABLED==='true';
+export class AgentApiError extends Error {code:string;constructor(message:string,code='REQUEST_FAILED'){super(message);this.code=code;}}
+const messages:Record<string,string>={INVALID_IRAQI_PHONE:invalidIraqiPhone,DUPLICATE_IRAQI_PHONE:duplicateIraqiPhone,AUTH_PASSWORD_INVALID:'اختر كلمة مرور بين 12 و72 بايت وأعد تأكيدها.',
+ ISSUING_CONTEXT_REVIEW_REQUIRED:'تعذر تحديد جهة الإصدار المعتمدة. يلزم مراجعة إعدادات الحساب قبل المتابعة.',
+ RECOVERY_ISSUE_IN_PROGRESS:'يجري إصدار الرابط أو استخدامه الآن. أعد المحاولة بعد قليل.',
+ RECOVERY_VERIFICATION_REQUIRED:'تعذرت مطابقة الحساب المسجل أو لا تتوفر الصلاحية لإصدار الرابط.',
+ RECOVERY_UNAVAILABLE:'هذا الطلب غير متاح أو استُخدم. افتح إجراء استعادة جديداً من ملف الوكيل.',
+ AUTHORITY_V2_NOT_CONNECTED:'ربط صلاحيات authority v2 غير مكتمل. العمليات الإدارية مقفلة بأمان.',
+ AUTHORITY_DENIED:'لا تملك الصلاحية الحالية لهذه العملية.',
+ REVIEW_REVISION_CONFLICT:'تغير الطلب أثناء المراجعة. حدّث التفاصيل قبل اتخاذ قرار جديد.',
+ DOCUMENT_VERSION_CONFLICT:'استُبدل المستمسك. افتح النسخة الحالية وأعد مراجعتها.',
+ DOCUMENT_REPLACEMENT_REQUIRED:'هذه النسخة مطلوب استبدالها. لا يمكن اعتمادها؛ انتظر رفع نسخة جديدة.',
+ DOCUMENTS_INCOMPLETE:'يلزم قبول جميع نسخ المستمسكات الحالية قبل إكمال مراجعة الهوية.',
+ REJECTION_REASON_REQUIRED:'اكتب سبباً واضحاً للرفض أو طلب إعادة الرفع.',
+ BRANCH_NOT_ALLOWED:'اختر فرعاً نشطاً ضمن صلاحياتك ونطاق الطلب.',
+ SELF_REVIEW_FORBIDDEN:'لا يمكنك اعتماد طلبك أو مراجعة مستمسكاتك بنفسك.',
+ MINOR_INDEPENDENT_CONSENT_REQUIRED:'يلزم إجراء قانوني معتمد وإثبات مستقل لموافقة ولي الأمر.',
+ ONBOARDING_NOT_CONFIGURED:'خدمة الانضمام غير مفعّلة بعد. يلزم إعداد بيئة الاختبار المعتمدة.',
+ WEBSITE_AGENT_LEGAL_UNAVAILABLE:'النسخ المعتمدة لهذه الدعوة غير متاحة حالياً. تواصل مع إدارة أمنية قبل إكمال التسجيل.',
+ INVITE_UNAVAILABLE:'الدعوة غير صالحة أو منتهية أو استُخدمت أو أُلغيت. اطلب دعوة جديدة من الإدارة.',
+ INVITE_RESERVED:'هذه الدعوة قيد التسجيل. أعد المحاولة من الصفحة نفسها أو تواصل مع الإدارة.',
+ INVITE_ACCOUNT_ALREADY_EXISTS:'هذا البريد مرتبط بحساب موجود. استخدم إدارة الحساب أو الاسترجاع بدلاً من دعوة جديدة.',
+ INVALID_INVITE:'أدخل بريداً صحيحاً ونسبة لكل نظام بين 0 و100.',
+ INVITE_APPLICATION_IN_PROGRESS:'يوجد طلب انضمام لهذا البريد. افتحه من طلبات الانضمام لمتابعته.',
+ INVITE_ALREADY_PENDING:'لهذا البريد دعوة فعّالة. شارك الرابط السابق إذا كان لديك.',
+ INVITE_REQUEST_CONFLICT:'المحاولة السابقة تخص بيانات مختلفة. ابدأ دعوة جديدة.',
+ INVITE_SCOPE_CONFLICT:'توجد دعوة لهذا البريد في نطاق آخر. راجع الطلب قبل إرسال دعوة جديدة.',
+ GUARDIAN_DETAILS_REQUIRED:'يلزم الاسم الثلاثي لولي الأمر ورقمه وصلته وإقرار الموافقة. يبقى التحقق المستقل مطلوباً.',
+ ADMIN_MFA_REQUIRED:'يلزم حساب إدارة موثوق مع تحقق ثنائي لمراجعة المستمسكات والاسترجاع.',
+ ACTIVATION_REQUIREMENTS_NOT_MET:'لا يمكن التفعيل: البريد والمستمسكات والتحقق الموثوق والاتفاقية ومتطلبات القاصر شروط إلزامية.',
+ RATE_LIMITED:'طلبات كثيرة خلال فترة قصيرة. حاول لاحقاً.',CHALLENGE_REQUIRED:'أكمل فحص مكافحة الإساءة ثم أعد المحاولة.',
+ CONFIRMED_EMAIL_REQUIRED:'أكّد بريدك وسجّل الدخول قبل رفع المستمسكات.',LOGIN_REQUIRED:'سجّل الدخول بحسابك أولاً.',
+ INVALID_DOCUMENT:'الملف غير صالح. اختر صورة واضحة، بحجم أقصى 5 MiB.',
+ UNSUPPORTED_DOCUMENT_IMAGE:'الصورة غير مدعومة أو كبيرة الأبعاد. اختر صورة أصغر وواضحة.',
+ RECOVERY_LINK_UNAVAILABLE:'رابط الاسترجاع منتهٍ أو استُخدم. اطلب رابطاً جديداً من الدعم.',
+ REGISTRATION_REQUIRES_SUPPORT:'تعذر تأكيد إنشاء الحساب. لا تكرر التسجيل ببريد آخر؛ تواصل مع الإدارة.',
+};
+export const agentApi:AgentApi={async call(path,data,options){
+ if(!onboardingEnabled)throw new AgentApiError(messages.ONBOARDING_NOT_CONFIGURED);
+ const endpoint=new URL(import.meta.env.VITE_AGENT_ONBOARDING_API_URL||'/functions/v1/agent-onboarding',location.origin);
+ if(endpoint.username||endpoint.password||endpoint.search||endpoint.hash||endpoint.pathname!=='/functions/v1/agent-onboarding'||
+  (endpoint.origin!==location.origin&&(endpoint.protocol!=='https:'||!/^([a-z]{20})\.supabase\.co$/.test(endpoint.hostname)||endpoint.hostname==='oqrjziudqmjkvgxydwwc.supabase.co')))
+  throw new AgentApiError(messages.ONBOARDING_NOT_CONFIGURED);
+ const {data:{session}}=await supabase.auth.getSession();
+ const headers:Record<string,string>={};if(session)headers.Authorization='Bearer '+session.access_token;
+ if(options?.body){headers['Content-Type']=options.mime||'image/png';headers['x-document-kind']=options.kind||'';if(options.capability)headers['x-application-token']=options.capability;}else headers['Content-Type']='application/json';
+ const response=await fetch(endpoint.href+path,{method:data!==undefined||options?.body?'POST':'GET',headers,
+  body:options?.body||(data!==undefined?JSON.stringify(data):undefined),cache:'no-store',referrerPolicy:'no-referrer'});
+ const result=await response.json().catch(()=>({error:'ONBOARDING_NOT_CONFIGURED'}));
+ if(!response.ok)throw new AgentApiError(messages[result.error]||'تعذر إكمال الطلب بأمان. تحقق من البيانات والصلاحية ثم حاول مجدداً.',result.error);return result;
+}};
+export const documentLabels:Record<string,string>={agent_identity_front:'هوية الوكيل — الوجه الأمامي',agent_identity_back:'هوية الوكيل — الوجه الخلفي',agent_additional_proof:'مستمسك إضافي للنظام A',guardian_identity_front:'هوية ولي الأمر — الوجه الأمامي',guardian_identity_back:'هوية ولي الأمر — الوجه الخلفي',guardian_consent_video:'فيديو موافقة ولي الأمر'};
+/** Normalize camera JPEG/PNG to a bounded PNG. Nothing persists on the device.
+ * The backend independently validates the PNG; this is not a security boundary. */
+export async function prepareDocument(file:File):Promise<Blob>{
+ if(!['image/jpeg','image/png'].includes(file.type)||file.size>5*1024*1024)throw new Error('اختر JPEG أو PNG بحجم لا يتجاوز 5 MiB.');
+ const bitmap=await createImageBitmap(file);try{
+  const ratio=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
+  const context=canvas.getContext('2d');if(!context)throw new Error('تعذر تجهيز الصورة.');context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  const result=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('تعذر تجهيز الصورة.')),'image/png'));
+  if(result.size>5*1024*1024)throw new Error('الصورة بعد التجهيز أكبر من 5 MiB. التقط صورة أوضح وأصغر.');return result;
+ }finally{bitmap.close();}
+}

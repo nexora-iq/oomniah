@@ -1,0 +1,8 @@
+import{estimate,type Catalog,type Plan}from'../../pricing/catalog';
+export const iqd=(value:number|string)=>BigInt(value).toLocaleString('ar-IQ-u-nu-latn')+' د.ع';
+export function packageText(p:Plan){return p.unlimited?'دائم':p.months?p.months+' شهر':p.days+' يوم';}
+export function priceMessage(c:Catalog,codes:string[],themeId?:string){const theme=themeId?c.themes.find(t=>t.id===themeId):undefined;if(themeId&&!theme?.configured)return'';const fee=theme?.fee_mode==='paid'?theme.fee_iqd:0;const rows=c.plans.filter(p=>!p.capture&&codes.includes(p.code));return['أسعار هدايا أمنية'+(theme?' — '+theme.name:''),...rows.map(p=>'• '+p.label+': '+iqd(estimate(p.amount_iqd,fee,0,0,0))),...(theme?[fee>0?'تشمل الأسعار رسم التصميم المسجل: '+iqd(fee):'لا رسوم تصميم لهذا الثيم.']:[]),'الصور والباركود المميز يُضافان حسب الاختيار.'].join('\n');}
+export function addonMessage(c:Catalog){return['إضافات هدايا أمنية','الصورة: '+(c.addons.photo_iqd===null?'غير متاحة':iqd(c.addons.photo_iqd))+' — حتى '+c.addons.photo_limit+' صورة','الباركود المميز: '+(c.addons.qr_iqd===null?'غير متاح':iqd(c.addons.qr_iqd)),'تعديل الرابط الدائم: '+iqd(c.addons.permanent_edit_iqd)+' للعملية المجمعة','الأغنية من مكتبة أمنية دون رسم مستقل.'].join('\n');}
+export function baghdadInput(value?:string){if(!value)return'';return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value)).replace(' ','T');}
+export function serverDate(value:FormDataEntryValue|null){return value?new Date(String(value)+'+03:00').toISOString():null;}
+export const couponStates:Record<string,string>={active:'فعّال',expired:'منتهي',stopped:'موقوف',scheduled:'مجدول',exhausted:'مستنفد'};

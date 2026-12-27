@@ -1,16 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react';
+import {giftReplayLabel} from '../../theme-runtime/replayLabel';
 import { supabase } from '../../supabase';
+import ThemePhotoGallery from '../../theme-runtime/media/ThemePhotoGallery';
+import TypedMessage from '../../theme-runtime/TypedMessage';
+import type {RecipientEntry} from '../../theme-runtime/recipientHost';
+import { loadPublicModule } from '../../theme-runtime/publicModules';
+import type { GiftAudioController, GiftImage } from '../../theme-runtime/media/types';
 import {
   FaHeart,
   FaGift,
-  FaPlay,
-  FaPause,
   FaMicrophone,
   FaInfinity,
 } from 'react-icons/fa';
 
 interface ThemeVoiceGiftProps {
+  active?: boolean;
+  reception?: React.RefObject<RecipientEntry|undefined>;
+  songStart?:number;
+  images?: readonly GiftImage[];
+  onReady?: () => void;
+  onResourceError?: () => void;
+  onRestart?: () => void;
   roomId?: string;
+  localPreview?: boolean;
   orderData?: {
     sender_name: string;
     receiver_name: string;
@@ -21,14 +33,19 @@ interface ThemeVoiceGiftProps {
 
 type Screen = 'waiting' | 'interaction' | 'reveal' | 'play_audio';
 
-export default function ThemeVoiceGift({ roomId: propRoomId, orderData: propOrderData }: ThemeVoiceGiftProps) {
+export default function ThemeVoiceGift({ roomId: propRoomId, localPreview=false, orderData: propOrderData, active = true, reception, songStart=0, images, onReady, onResourceError, onRestart }: ThemeVoiceGiftProps) {
   const [screen, setScreen] = useState<Screen>('waiting');
   const [sliderValue, setSliderValue] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [messageComplete,setMessageComplete]=useState(false);
 
   const channelRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const youtube = useRef<(GiftAudioController&{prime():void;confirm():void;cancel():void}) | null>(null);
+  const readyCallback = useRef(onReady); readyCallback.current = onReady;
+  const resourceError = useRef(onResourceError); resourceError.current=onResourceError;
+  const [, setAudioRetry] = useState(false);
 
   const roomId = propRoomId || new URLSearchParams(window.location.search).get('room');
 
@@ -38,13 +55,65 @@ export default function ThemeVoiceGift({ roomId: propRoomId, orderData: propOrde
     message: 'من بين كل الناس، اختاريتج إنتِ.. أحبج اليوم وباجر وللأبد.',
     audio_url: '',
   };
+  const isYouTube = /^https:\/\/(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\//i.test(data.audio_url);
+  useEffect(() => {
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const bounded = (promise: Promise<unknown>) => Promise.race([promise, new Promise(resolve => { timer = setTimeout(resolve, 5000); })]).finally(() => clearTimeout(timer));
+    async function prepare() {
+      if (isYouTube) {
+        const runtime = await loadPublicModule('/theme-runtime/runtime.js');
+        if (cancelled) return;
+        youtube.current = runtime.createAudioController(data.audio_url, songStart, (state: string) => {
+          setIsPlaying(state === 'playing'); setAudioRetry(['blocked', 'unavailable'].includes(state));
+          if (youtube.current) { const duration = youtube.current.duration(); setProgress(duration ? youtube.current.current() / duration * 100 : 0); }
+        });
+        await youtube.current!.prepare();
+      } else if (data.audio_url && audioRef.current && audioRef.current.readyState < 1) {
+        await bounded(new Promise(resolve => {
+          audioRef.current?.addEventListener('loadedmetadata', resolve, { once: true });
+          audioRef.current?.addEventListener('error', resolve, { once: true });
+        }));
+      }
+      await bounded(document.fonts?.ready ?? Promise.resolve());
+    }
+    const resourceTimer=setTimeout(()=>{if(!cancelled){if(reception)reception.current?.fail('assets');else resourceError.current?.();}},8000);
+    void loadPublicModule('/theme-runtime/message-runtime.js').then(async module=>{
+      await module.prepareMessageStyle(document);
+      clearTimeout(resourceTimer);
+      if(cancelled)return;
+      await prepare();
+      if(cancelled)return;
+      const gate=reception?.current,native=audioRef.current;
+      if(gate){
+        if(youtube.current)gate.attachAudio(youtube.current);
+        else if(data.audio_url&&native){
+          if(native.error||native.readyState<1){gate.fail('audio');return;}
+          let primed=false;
+          const seek=()=>{native.currentTime=Math.max(0,Math.min(songStart,native.duration-.1));};
+          gate.attachAudio({
+            state:'ready',prepare:async()=>{},
+            prime:()=>{seek();primed=true;native.muted=true;void native.play().then(()=>{if(primed){native.pause();seek();}},()=>{});},
+            confirm:()=>{primed=false;seek();native.muted=false;void native.play().catch(()=>setAudioRetry(true));},
+            cancel:()=>{primed=false;native.pause();native.muted=false;},
+          });
+        }
+        gate.ready();
+      }else readyCallback.current?.();
+    }).catch(()=>{clearTimeout(resourceTimer);if(!cancelled){
+      if(reception)reception.current?.fail('assets');else{setAudioRetry(true);resourceError.current?.();}
+    }});
+    const nativeAudio=audioRef.current;
+    return () => { cancelled = true; clearTimeout(resourceTimer);clearTimeout(timer); nativeAudio?.pause(); youtube.current?.dispose(); youtube.current = null; };
+  }, [data.audio_url, isYouTube,reception,songStart]);
 
   useEffect(() => {
+    if (!active) return;
     let mounted = true;
     let room: any = null;
     let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
-    if (!roomId) {
+    if (localPreview || !roomId) {
       fallbackTimer = setTimeout(() => {
         if (mounted) {
           setScreen('interaction');
@@ -89,7 +158,7 @@ export default function ThemeVoiceGift({ roomId: propRoomId, orderData: propOrde
     });
 
     room.subscribe(async (status: string) => {
-      if (status !== 'SUBSCRIBED') return;
+      if (!mounted || status !== 'SUBSCRIBED') return;
       try {
         await room.track({ online_at: new Date().toISOString() });
       } catch (error) {
@@ -101,15 +170,15 @@ export default function ThemeVoiceGift({ roomId: propRoomId, orderData: propOrde
       mounted = false;
       try {
         if (room) {
-          room.untrack();
-          room.unsubscribe();
+          void room.untrack().catch(()=>{});
+          void supabase.removeChannel(room).catch(()=>{});
         }
       } catch (error) {
         console.error('Room cleanup error:', error);
       }
       channelRef.current = null;
     };
-  }, [roomId]);
+  }, [roomId, active, localPreview]);
 
   const handleSliderChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = Number(event.target.value);
@@ -139,32 +208,17 @@ export default function ThemeVoiceGift({ roomId: propRoomId, orderData: propOrde
 
   const openAudio = () => {
     setScreen('play_audio');
-    window.setTimeout(() => {
+    if (isYouTube) { youtube.current?.play(); return; }
       const audio = audioRef.current;
       if (!audio || !data.audio_url) return;
 
       audio.play().then(() => {
         setIsPlaying(true);
       }).catch((error: unknown) => {
+        setIsPlaying(false);
+        setAudioRetry(true);
         console.warn('Audio autoplay was blocked:', error);
       });
-    }, 250);
-  };
-
-  const toggleAudio = () => {
-    const audio = audioRef.current;
-    if (!audio || !data.audio_url) return;
-
-    if (audio.paused) {
-      audio.play().then(() => {
-        setIsPlaying(true);
-      }).catch((error: unknown) => {
-        console.error('Audio play error:', error);
-      });
-    } else {
-      audio.pause();
-      setIsPlaying(false);
-    }
   };
 
   const handleAudioTimeUpdate = () => {
@@ -182,9 +236,20 @@ export default function ThemeVoiceGift({ roomId: propRoomId, orderData: propOrde
     setProgress(0);
   };
 
+  useEffect(() => {
+    if (!isYouTube || !isPlaying) return;
+    const timer = setInterval(() => {
+      const controller = youtube.current; const duration = controller?.duration() ?? 0;
+      setProgress(duration > 0 ? (controller!.current() / duration) * 100 : 0);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [isYouTube, isPlaying]);
+
   return (
-    <div className="love-v2">
+    <div className="love-v2" data-voice-preparing={!active} onPointerUp={()=>{if(screen==="play_audio"&&isYouTube&&["blocked","ready"].includes(youtube.current?.state??""))youtube.current?.play();}}>
+      <link rel="stylesheet" href="/theme-runtime/message-ux.css" data-message-style="true" onError={event=>{event.currentTarget.dataset.failed='1';}} />
       <style>{`
+        [data-voice-preparing="true"] *, [data-voice-preparing="true"] *::before, [data-voice-preparing="true"] *::after { animation-play-state:paused!important; }
         @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800;900&display=swap');
 
         .love-v2, .love-v2 * { box-sizing: border-box; }
@@ -226,6 +291,8 @@ export default function ThemeVoiceGift({ roomId: propRoomId, orderData: propOrde
 
         .love-v2-card { position: relative; z-index: 5; width: min(100%, 470px); min-height: 450px; display: flex; align-items: center; justify-content: center; padding: 42px 30px 32px; background: rgba(255, 255, 255, 0.96); border: 1px solid rgba(225, 29, 72, 0.09); border-radius: 34px; box-shadow: 0 30px 80px rgba(190, 18, 60, 0.10), 0 8px 25px rgba(0, 0, 0, 0.035); overflow: hidden; }
         .love-v2-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, transparent, var(--love-red), #fb7185, var(--love-red), transparent); }
+        .love-v2-card.has-youtube-song { flex-direction:column;max-height:88dvh;overflow-y:auto; }
+        .love-v2-card.has-youtube-song > * { flex-shrink:0; }
         .love-v2-content { width: 100%; text-align: center; animation: loveContentIn 0.55s ease both; }
 
         @keyframes loveContentIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
@@ -323,7 +390,7 @@ export default function ThemeVoiceGift({ roomId: propRoomId, orderData: propOrde
         لحظتنا
       </div>
 
-      <main className="love-v2-card">
+      <main className={`love-v2-card${screen === 'reveal' ? ' ux-voice-reveal' : ''}${screen === 'play_audio' && images?.length ? ' has-photo-gallery' : ''}${screen === 'play_audio' && isYouTube ? ' has-youtube-song' : ''}`}>
         {screen === 'waiting' && (
           <div className="love-v2-content" key="waiting">
             <div className="love-v2-couple">
@@ -360,33 +427,34 @@ export default function ThemeVoiceGift({ roomId: propRoomId, orderData: propOrde
         {screen === 'reveal' && (
           <div className="love-v2-content" key="reveal">
             <div className="love-v2-gift"><FaGift /></div>
-            <div className="love-v2-from-to">من <strong>{data.sender_name}</strong>  ♡  إلى <strong>{data.receiver_name}</strong></div>
-            <div className="love-v2-message">"{data.message}"</div>
-            <button type="button" className="love-v2-button" onClick={openAudio}><FaGift size={15} /> افتح الهدية</button>
+            <div className="love-v2-from-to">إلى <bdi>{data.receiver_name}</bdi> ♡</div>
+            <TypedMessage className="love-v2-message" text={data.message} onStateChange={setMessageComplete} />
+            <div className="ux-sender" style={{visibility: messageComplete ? undefined : 'hidden'}}>من <bdi>{data.sender_name}</bdi></div>
+            <button type="button" className="love-v2-button" style={{visibility: messageComplete ? undefined : 'hidden'}} disabled={!messageComplete} onClick={openAudio}><FaGift size={15} /> افتح الهدية</button>
             <div className="love-v2-footer"><FaHeart size={9} /><span>شيء صغير من قلب إلى قلب</span><FaHeart size={9} /></div>
           </div>
         )}
 
         {screen === 'play_audio' && (
           <div className="love-v2-content" key="play_audio">
+            <ThemePhotoGallery images={images} theme="voice-gift1" />
             <div className="love-v2-mic"><FaMicrophone /></div>
             <h2 className="love-v2-audio-title">رسالة صوتية لك</h2>
             <p className="love-v2-audio-subtitle">من {data.sender_name}  ♡  إلى {data.receiver_name}</p>
             <div className="love-v2-player">
-              <button type="button" className="love-v2-play" onClick={toggleAudio}>
-                {isPlaying ? <FaPause size={15} /> : <FaPlay size={15} />}
-              </button>
               <div className="love-v2-audio-info">
                 <div className="love-v2-audio-name">الهدية الصوتية 🎵</div>
                 <div className="love-v2-audio-track"><div className="love-v2-audio-fill" style={{ width: `${progress}%` }} /></div>
               </div>
             </div>
+            <button type="button" className="love-v2-button theme-restart" onClick={()=>{audioRef.current?.pause();youtube.current?.dispose();onRestart?.();}}>{giftReplayLabel}</button>
             <div className="love-v2-footer"><FaInfinity size={10} /><span>للحظات التي تستحق أن تبقى</span><FaInfinity size={10} /></div>
           </div>
         )}
+        {isYouTube && <div id="youtube-container" style={screen === 'play_audio' ? {width:200,maxWidth:'100%',margin:'16px auto 0'} : {position:'absolute',top:-10000,width:200,height:200}} />}
       </main>
 
-      <audio ref={audioRef} src={data.audio_url || undefined} preload="metadata" onTimeUpdate={handleAudioTimeUpdate} onEnded={handleAudioEnded} onPause={() => setIsPlaying(false)} onPlay={() => setIsPlaying(true)} />
+      {!isYouTube && <audio ref={audioRef} src={data.audio_url || undefined} preload="metadata" onTimeUpdate={handleAudioTimeUpdate} onEnded={handleAudioEnded} onError={()=>{setIsPlaying(false);setAudioRetry(true);}} onPause={() => setIsPlaying(false)} onPlaying={() => { setIsPlaying(true); setAudioRetry(false); }} />}
     </div>
   );
 }

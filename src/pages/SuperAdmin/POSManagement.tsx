@@ -1,3 +1,4 @@
+import AdminSelect from '../../admin-experience/AdminSelect';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabase';
 import Swal from 'sweetalert2';
@@ -126,10 +127,10 @@ export default function BranchesManager() {
         </div>
         <div>
           <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569', display: 'block', marginBottom: '5px' }}>نوع التعاقد</label>
-          <select value={type} onChange={e => { setType(e.target.value); setOwnerPercentage(e.target.value === 'owned' ? '100' : '50'); }} className="input-style">
+          <AdminSelect value={type} onChange={e => { setType(e.target.value); setOwnerPercentage(e.target.value === 'owned' ? '100' : '50'); }} className="input-style">
             <option value="owned">مملوك لأمنية (100%)</option>
             <option value="contract">متعاقد (نسبة مئوية)</option>
-          </select>
+          </AdminSelect>
         </div>
         <div>
           <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569', display: 'block', marginBottom: '5px' }}>حصة المنصة (%)</label>

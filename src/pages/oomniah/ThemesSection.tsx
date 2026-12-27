@@ -2,7 +2,12 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FaGift, FaEye, FaShoppingBag, FaCrown, FaFire, FaChevronRight, FaChevronLeft } from 'react-icons/fa';
 
-export default function ThemesSection({ themes, isLoading }: { themes: any[], isLoading: boolean }) {
+import { dynamicPricingEnabled } from '../../pricing/feature';
+import {themeCoverUrl} from '../../theme-management/assets';
+import type { CatalogTheme } from '../../pricing/catalog';
+
+import {useSiteSection} from '../../website-cms/publicSite';
+export default function ThemesSection({ themes, isLoading, error }: { themes: CatalogTheme[]; isLoading: boolean; error: boolean }) {
   const [activeFilter, setActiveFilter] = useState('all');
   const sliderRef = useRef<HTMLDivElement>(null);
   
@@ -20,6 +25,10 @@ export default function ThemesSection({ themes, isLoading }: { themes: any[], is
     { id: 'صور', label: '📸 ألبومات' },
     { id: 'أنمي', label: 'أنمي🔥' }
   ];
+
+  for(const id of new Set(themes.flatMap(theme=>theme.categories??[]))){
+    if(!filters.some(filter=>filter.id===id))filters.push({id,label:id});
+  }
 
   const filteredThemes = themes.filter(theme => {
     if (activeFilter === 'all') return true;
@@ -76,11 +85,12 @@ export default function ThemesSection({ themes, isLoading }: { themes: any[], is
     return () => clearInterval(scrollInterval);
   }, [filteredThemes.length, isSliderPaused]);
 
+  const title=useSiteSection('themes-section')?.title;
   return (
     <section id="themes-section" style={{ padding: '60px 0', background: '#ffffff', overflow: 'hidden' }}>
       <div style={{ padding: '0 5%' }}>
         <h2 style={{ textAlign: 'center', fontSize: '32px', color: '#1e293b', fontWeight: '900', marginBottom: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
-          اكتشف الثيمات <FaGift style={{ color: '#dc2626' }} />
+          {title??'اكتشف الثيمات'} <FaGift style={{ color: '#dc2626' }} />
         </h2>
         <p style={{ textAlign: 'center', color: '#64748b', fontSize: '16px', marginBottom: '25px' }}>اختر التصميم الذي يعبر عن مشاعرك.</p>
         
@@ -131,6 +141,8 @@ export default function ThemesSection({ themes, isLoading }: { themes: any[], is
       >
         {isLoading ? (
           <div style={{ width: '100%', textAlign: 'center', padding: '50px 0', color: '#94a3b8', fontSize: '18px', fontWeight: 'bold' }}>جاري تحميل الثيمات...</div>
+        ) : error ? (
+          <p role="status">تعذّر تحميل الثيمات. أعد تحميل الكتالوج من قسم الأسعار.</p>
         ) : filteredThemes.length === 0 ? (
           <div style={{ width: '100%', textAlign: 'center', padding: '50px 0', color: '#94a3b8', fontSize: '18px' }}>لا توجد ثيمات متوفرة في هذا القسم حالياً.</div>
         ) : (
@@ -161,8 +173,8 @@ export default function ThemesSection({ themes, isLoading }: { themes: any[], is
               </div>
 
               <div style={{ height: '200px', width: '100%', background: '#f8fafc', position: 'relative' }}>
-                {theme.img_url ? (
-                  <img src={theme.img_url} alt={theme.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable="false" />
+                {themeCoverUrl(theme) ? (
+                  <img src={themeCoverUrl(theme)} alt={theme.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} draggable="false" />
                 ) : (
                   <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#cbd5e1' }}>بدون صورة</div>
                 )}
@@ -186,15 +198,15 @@ export default function ThemesSection({ themes, isLoading }: { themes: any[], is
                 <h3 style={{ margin: '0 0 5px 0', fontSize: '20px', color: '#1e293b', fontWeight: '900' }}>{theme.name}</h3>
                 
                 <div style={{ marginBottom: '15px', display: 'inline-block' }}>
-                  {theme.is_vip && theme.extra_price > 0 ? (
+                  {dynamicPricingEnabled && (theme.fee_mode === 'paid' ? (
                     <span style={{ color: '#d97706', fontSize: '14px', fontWeight: 'bold', background: '#fef3c7', padding: '4px 10px', borderRadius: '8px' }}>
-                      + {theme.extra_price.toLocaleString()} د.ع إضافية 
+                      + {theme.fee_iqd.toLocaleString('ar-IQ')} د.ع إضافية
                     </span>
                   ) : (
                     <span style={{ color: '#10b981', fontSize: '14px', fontWeight: 'bold', background: '#dcfce7', padding: '4px 10px', borderRadius: '8px' }}>
                       مجاني (تدفع فقط سعر الباقة)
                     </span>
-                  )}
+                  ))}
                 </div>
 
                 <p style={{ margin: '0 0 20px 0', fontSize: '14px', color: '#64748b', lineHeight: '1.6', flexGrow: 1 }}>{theme.description}</p>

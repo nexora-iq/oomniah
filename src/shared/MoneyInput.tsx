@@ -1,0 +1,11 @@
+import {useId,useLayoutEffect,useRef,useState,type InputHTMLAttributes} from 'react';
+import {englishDigits,moneyDigits,formatMoneyInput,moneyCaret} from './money';
+import './inputs.css';
+type Props=Omit<InputHTMLAttributes<HTMLInputElement>,'value'|'onChange'|'type'|'min'|'max'> & {value:string;onValueChange:(value:string)=>void;min?:string|number;max?:string|number;currency?:boolean};
+/** Canonical integer strings throughout; no float conversion and no PII normalization. */
+export default function MoneyInput({value,onValueChange,min,max,currency=true,name,id,...rest}:Props){
+ const generated=useId(),ref=useRef<HTMLInputElement>(null),caret=useRef<number|null>(null),[tick,setTick]=useState(0),display=formatMoneyInput(value);
+ const emit=(raw:string,before:number)=>{const normalized=moneyDigits(raw);if(normalized===null)return;const leading=englishDigits(raw).replace(/[^0-9]/g,'').length-normalized.length;caret.current=Math.max(0,before-leading);onValueChange(normalized);setTick(n=>n+1);};
+ useLayoutEffect(()=>{const input=ref.current;if(!input)return;const invalid=value!==''&&((min!==undefined&&BigInt(value)<BigInt(min))||(max!==undefined&&BigInt(value)>BigInt(max)));input.setCustomValidity(invalid?'أدخل مبلغاً ضمن الحدود المسموحة.':'');if(caret.current!==null&&document.activeElement===input){const at=moneyCaret(display,caret.current);input.setSelectionRange(at,at);caret.current=null;}},[display,value,min,max,tick]);
+ return <span className="om-money"><input {...rest} id={id??generated} ref={ref} lang="en" dir="ltr" type="text" inputMode="numeric" autoComplete="off" value={display} onChange={e=>{const raw=e.target.value,before=englishDigits(raw.slice(0,e.target.selectionStart??0)).replace(/\D/g,'').length;emit(raw,before);}} onKeyDown={e=>{rest.onKeyDown?.(e);if(e.defaultPrevented||!['Backspace','Delete'].includes(e.key))return;const input=e.currentTarget,start=input.selectionStart??0,end=input.selectionEnd??start;let a=display.slice(0,start).replace(/\D/g,'').length,b=display.slice(0,end).replace(/\D/g,'').length;if(a===b){if(e.key==='Backspace')a=Math.max(0,a-1);else b=Math.min(value.length,b+1);}e.preventDefault();emit(value.slice(0,a)+value.slice(b),a);}}/>{currency&&<span aria-hidden="true">د.ع</span>}{name&&<input type="hidden" name={name} value={value}/>}</span>;
+}

@@ -1,0 +1,40 @@
+<main id="star-gift" dir="rtl" data-scene="start">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <section id="start" class="scene start">
+    <button type="button" id="open" class="action star-open"><span aria-hidden="true">✦</span>افتح الهدية</button>
+  </section>
+  <section id="search" class="scene search" hidden>
+    <header><h1 id="intro"></h1><p id="hint"></p></header>
+    <div id="search-field"><button type="button" id="target" aria-label="النجمة الأكثر لمعاناً"><span aria-hidden="true"></span></button></div>
+  </section>
+  <section id="form" class="scene name-scene" hidden>
+    <div id="name-region"><h1 id="recipient" class="sr-only"></h1></div>
+    <button type="button" id="reveal" class="action" hidden></button>
+  </section>
+  <section id="sender" class="scene sender" hidden>
+    <div><h1 id="sender-name" class="fittable" dir="auto"></h1><p id="sender-line"></p></div>
+    <button type="button" id="open-letter" class="action"><span aria-hidden="true">✦</span><span id="open-letter-label"></span></button>
+  </section>
+  <section id="reading" class="scene reading" hidden>
+    <article class="letter">
+      <h2 id="letter-name" class="fittable" dir="auto"></h2>
+      <div class="letter-body"><div id="message" dir="auto"></div></div>
+      <bdi id="signature" class="fittable"></bdi>
+    </article>
+    <button type="button" id="after-reading" class="action" disabled></button>
+  </section>
+  <section id="album" class="scene album" hidden>
+    <h2>ذكريات تحت النجوم</h2>
+    <img id="photo" alt="" referrerpolicy="no-referrer">
+    <div id="photo-failure" role="status" hidden>تعذّر تحميل الصورة. <button id="retry-photo" type="button" class="plain">جرّب من جديد</button></div>
+    <div class="actions"><button id="previous-photo" type="button" class="plain">السابقة</button><span id="photo-count" dir="ltr"></span><button id="next-photo" type="button" class="action"></button></div>
+  </section>
+  <section id="ending" class="scene ending" hidden>
+    <header><p id="brand-phrase"></p></header>
+    <div class="memory"><img id="memory-image" alt="معاينة ذكرى نجمتك"><p id="memory-status" role="status"></p></div>
+    <div class="ending-actions"><button id="save" type="button" class="action" disabled></button>
+      <div class="actions"><button id="replay" type="button" class="plain">نعيد الرحلة؟</button><button id="share" type="button" class="plain" hidden>مشاركة الرابط</button></div></div>
+  </section>
+  <p id="status" class="toast" role="status" hidden></p>
+  <div id="song" aria-hidden="true"></div>
+</main>

@@ -1,0 +1,57 @@
+import {useRef,useState,type FormEvent} from 'react';
+import {Copy,Mail,UserPlus} from 'lucide-react';
+import {useAuthoritySession} from '../../authority/client';
+import {agentApi,AgentApiError} from '../../agent-onboarding/api';
+import {intentStore} from '../../issuance/intentStore';
+import {Button,Card,Modal,Status} from '../ui';
+import {baghdadTime} from '../model';
+
+export default function AgentInvitations({autoOpen=false,onClose}:{autoOpen?:boolean;onClose?:()=>void}){
+ const owner=useAuthoritySession()!;
+ const [open,setOpen]=useState(autoOpen),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [result,setResult]=useState<{link:string;expires_at?:string}>();
+ const running=useRef(false);
+ function close(){if(!running.current){setOpen(false);onClose?.();}}
+ async function create(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  if(running.current)return;
+  running.current=true;setBusy(true);setError('');setNotice('');
+  const form=new FormData(event.currentTarget);
+  const input={email:String(form.get('email')??'').trim().toLowerCase(),percent_a:form.get('percent_a'),percent_b:form.get('percent_b')};
+  let store:ReturnType<typeof intentStore>|undefined;
+  try{
+   // An unresolved request must not lock invitations for unrelated applicants.
+   const emailDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input.email))),byte=>byte.toString(16).padStart(2,'0')).join('');
+   store=intentStore(sessionStorage,'oomniah:agent-invite:'+owner.user_id+':'+emailDigest);
+   const request_id=await store.save(crypto.randomUUID(),input).catch(error=>{
+    if(store?.read())throw Error('توجد محاولة لهذا البريد لم تُحسم. أعد إرسال الحصص نفسها للتحقق من نتيجتها.');
+    throw error;
+   });
+   const value=await agentApi.call<{link:string;expires_at?:string}>('/admin/invites',{...input,request_id});
+   const link=new URL(value.link,location.origin);
+   if(link.origin!==location.origin||link.pathname!=='/agent/join'||!/^#invite=[a-f0-9]{64}$/.test(link.hash))throw Error('تعذّر استلام رابط الدعوة.');
+   store.clear();setResult({...value,link:link.href});
+  }catch(reason){
+   if(reason instanceof AgentApiError&&['INVALID_INVITE','INVITE_ACCOUNT_ALREADY_EXISTS','INVITE_ALREADY_PENDING','INVITE_APPLICATION_IN_PROGRESS','INVITE_REQUEST_CONFLICT','INVITE_SCOPE_CONFLICT','INVITE_UNAVAILABLE'].includes(reason.code))store?.clear();
+   setError((reason as Error).message);
+  }finally{running.current=false;setBusy(false);}
+ }
+ return <><Card className="adm-agent-invite-entry">
+  <div className="ap-section-heading"><div><h2>دعوات الوكلاء</h2><p className="ap-muted">أنشئ رابط انضمام مستقل لكل متقدم. يراجع المؤسس الطلب والمستمسكات قبل إعداد الحساب.</p></div>
+  <Button onClick={()=>{setResult(undefined);setError('');setNotice('');setOpen(true);}}><UserPlus size={18}/> إضافة وكيل</Button></div>
+ </Card>{open&&<Modal title="إضافة وكيل" center className="adm-agent-invite-dialog" closeDisabled={busy} onClose={close}
+  footer={dismiss=><div className="ap-actions"><Button kind="quiet" disabled={busy} onClick={dismiss}>{result?'إغلاق':'إلغاء'}</Button>
+   {!result&&<button className="ap-button ap-primary" form="agent-invite-form" type="submit" disabled={busy} aria-busy={busy}>{busy?'جارٍ إنشاء الدعوة…':'إنشاء دعوة التسجيل'}</button>}</div>}>
+  {result?<Card className="adm-invite-success"><Status tone="green">الدعوة جاهزة</Status><h3>رابط تسجيل المتقدم</h3>
+   {result.expires_at&&<p>تنتهي الدعوة {baghdadTime(result.expires_at)}.</p>}
+   <label>رابط الدعوة<input dir="ltr" readOnly value={result.link}/></label>
+   <Button kind="quiet" onClick={()=>void navigator.clipboard.writeText(result.link).then(()=>setNotice('تم نسخ الرابط.')).catch(()=>setNotice('تعذر النسخ. يمكنك تحديد الرابط ونسخه.'))}><Copy size={16}/> نسخ الدعوة</Button>
+   {notice&&<p role="status">{notice}</p>}</Card>:<form id="agent-invite-form" className="ap-form" onSubmit={create}>
+   <p className="ap-muted">تحدد الدعوة الحصص المتفق عليها وتفتح طلب الانضمام لصاحب البريد.</p>
+   <label><span><Mail size={15}/> البريد الإلكتروني للمتقدم</span><input name="email" type="email" dir="ltr" maxLength={254} required disabled={busy}/></label>
+   <div className="ap-fields"><label>حصة الوكيل عندما يستلم الأموال %<input type="number" name="percent_a" min="0" max="100" step="0.01" required disabled={busy}/></label>
+   <label>حصة الوكيل عندما تستلم أمنية الأموال %<input type="number" name="percent_b" min="0" max="100" step="0.01" required disabled={busy}/></label></div>
+   {error&&<p className="ap-error" role="alert">{error}</p>}
+  </form>}
+ </Modal>}</>;
+}

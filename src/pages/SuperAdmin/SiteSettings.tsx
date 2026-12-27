@@ -1,5 +1,7 @@
+import AdminSelect from '../../admin-experience/AdminSelect';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabase';
+import { ownedUploadPath } from '../../security/client';
 import { Toast } from '../../toast';
 import Swal from 'sweetalert2'; // أضفنا Swal لرسائل التأكيد الأنيقة
 import { 
@@ -96,7 +98,7 @@ export default function SiteSettings() {
     try {
       const fileExt = storyFile.name.split('.').pop();
       const fileName = `story_${Date.now()}.${fileExt}`;
-      const filePath = `stories/${fileName}`;
+      const filePath = await ownedUploadPath(`stories/${fileName}`);
       
       const fileType = storyFile.type.startsWith('video/') ? 'video' : 'image';
 
@@ -350,9 +352,9 @@ export default function SiteSettings() {
             </label>
             {platformsList.map((item, index) => (
               <div key={index} style={{ display: 'flex', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
-                <select value={item.platform} onChange={(e) => handlePlatformChange(index, 'platform', e.target.value)} className="input-style" style={{ flex: '1 1 120px' }}>
+                <AdminSelect value={item.platform} onChange={(e) => handlePlatformChange(index, 'platform', e.target.value)} className="input-style" style={{ flex: '1 1 120px' }}>
                   {availablePlatforms.map(p => <option key={p} value={p}>{p}</option>)}
-                </select>
+                </AdminSelect>
                 <input type="url" placeholder="الرابط المباشر (https://...)" value={item.link} onChange={(e) => handlePlatformChange(index, 'link', e.target.value)} className="input-style" style={{ flex: '3 1 200px', direction: 'ltr' }} />
                 {platformsList.length > 1 && (
                   <button type="button" onClick={() => removePlatformRow(index)} style={{ flex: '0 0 50px', background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

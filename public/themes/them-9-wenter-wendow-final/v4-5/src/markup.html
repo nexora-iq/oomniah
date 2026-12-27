@@ -1,0 +1,28 @@
+<main id="stage" aria-label="تجربة تحت المطر">
+<video id="rain" autoplay muted playsinline loop preload="auto" poster="../assets/rain-poster.webp"><source src="../assets/rain-loop.mp4" type="video/mp4"></video><div id="music-player" class="gift-audio-frame" inert aria-hidden="true"></div><canvas id="glass" aria-hidden="true"></canvas>
+<div id="ui" class="ui">
+<header class="top"><span class="brand" dir="ltr">OOMNIA</span></header>
+<div class="center" id="center">
+<section class="intro" id="intro" hidden><h1 id="intro-name"></h1><p>خلي نسمع المطر سوه.</p><span id="intro-sender" class="intro-sender"></span><button id="start" class="start" aria-label="ابدأ التجربة"><span class="start-circle"><span class="heart-shape" aria-hidden="true"></span></span><span id="start-label" class="start-label"></span></button></section>
+<section id="message" class="message" aria-label="رسالة المهدي" hidden><h1 id="recipient"></h1><div id="message-page" class="message-page"><div id="message-copy" class="message-copy"><span id="typed"></span><span id="cursor" class="cursor" aria-hidden="true"></span></div><div id="message-measure" class="message-copy measure" aria-hidden="true"></div></div><div id="signature" class="signature" aria-hidden="true"></div></section>
+<section id="album" class="album" aria-label="ألبوم الذكريات" hidden><h1>ذكرياتنا</h1><div class="photo-stack"><button id="photo-button" class="photo-frame" aria-label="كبّر الصورة"><img id="photo" alt="صورة من ذكريات الهدية"></button></div><div class="photo-nav"><button id="photo-prev" class="photo-arrow" aria-label="الصورة السابقة">‹</button><span id="photo-count" class="photo-count"></span><button id="photo-next" class="photo-arrow" aria-label="الصورة التالية">›</button></div></section>
+
+</div>
+<footer class="footer" id="footer"><div class="copy" id="copy"><h2 id="line"></h2><p id="hint"></p></div><div class="actions" id="actions"><button id="primary" class="primary" hidden></button><div id="message-nav" class="message-nav" hidden><button id="message-prev" class="quiet" aria-label="الصفحة السابقة">اللي قبلها</button><span id="message-count" class="page-count" dir="ltr"></span><span class="message-nav-space" aria-hidden="true"></span></div></div></footer>
+</div>
+<section id="end" class="end-screen" aria-label="نهاية الهدية" hidden>
+ <header class="end-brand"><span class="brand" dir="ltr">OOMNIA</span></header>
+ <div id="end-memory" class="end-memory">
+  <img id="souvenir-preview" alt="ذكرى تحت المطر بالاسمين والقلب المرسوم والصور">
+  <p id="end-status" class="end-status" role="status" hidden></p>
+ </div>
+ <footer class="end-controls" aria-label="إجراءات الذكرى">
+  <h2 id="end-line"></h2><p class="memory-credit">من أمنية، بكل حب</p>
+  <button id="end-save" class="primary">احفظي الذكرى</button>
+  <div class="end-secondary"><button id="replay" class="quiet">نعيدها سوه؟</button><button id="share" class="quiet" hidden>مشاركة الرابط</button></div>
+  <p id="end-hint" class="end-hint" role="status" hidden></p>
+ </footer>
+</section>
+<div id="photo-modal" class="photo-modal" hidden role="dialog" aria-modal="true" aria-label="عرض الصورة"><button id="close-photo" aria-label="إغلاق الصورة">×</button><img id="zoomed-photo" alt="صورة من الهدية"></div>
+<div id="load" class="loading">لحظة...</div><span class="sr-only" id="status" role="status" aria-live="polite"></span>
+</main>

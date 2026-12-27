@@ -1,0 +1,58 @@
+import {brandShare} from '../brand/assets.ts';
+import {LAUNCH_THEMES, launchTheme} from './displayNames.ts';
+
+const descriptions:Record<keyof typeof LAUNCH_THEMES,string>={
+ 'them-1-hello-kitty':'تستقبلك كيتي بالورود، وترافقك حتى تفتح رسالة الهدية وتستعيد الذكريات.',
+ 'them-2-kitty-box':'فك شريط صندوق كيتي واكتشف الرسالة والمفاجآت التي تنتظرك داخله.',
+ 'them-9-wenter-wendow-final':'ارسم قلباً على نافذة يبلّلها المطر، واتبع أثره حتى تصل إلى الرسالة.',
+ 'them-3-mekasa':'اتبع السكارف الأحمر عبر مشاهد الغروب، حتى يقودك إلى رسالة الهدية.',
+ 'them-8-love-me1':'دبّان وحوار عراقي مرح يقودانك إلى مفاجأة ورسالة خاصة.',
+ 'them-6-happy-birthday':'شغّل الضوء، تمنَّ أمنية وأطفئ الشموع قبل فتح رسالة عيد الميلاد.',
+ 'them-5-stars':'في سماء ليلية هادئة، اختر نجمة تقودك نحو رسالة بين النجوم.',
+ 'them-4-kromi':'جرّب جهاز قياس الحب مع كورومي وماي ميلودي قبل كشف الرسالة.',
+ 'them-10-arrow-letter':'وجّه سهم القلب نحو الظرف، واكتشف رسالة وذكرى ترافقهما قطة بكسلية.',
+};
+
+const approvedCovers:Partial<Record<keyof typeof LAUNCH_THEMES,string>>={
+ 'them-9-wenter-wendow-final':'rain',
+ 'them-3-mekasa':'red-scarf',
+ 'them-5-stars':'stars',
+ 'them-10-arrow-letter':'arrow-letter',
+ 'them-6-happy-birthday':'birthday',
+};
+const finalArtwork='/official/final-02';
+
+export function approvedCover(slug?:string|null){
+ const filename=approvedCovers[slug as keyof typeof LAUNCH_THEMES];
+ return filename?finalArtwork+'/catalog/'+filename+'.png':undefined;
+}
+
+export const approvedCatalogCovers=Object.keys(approvedCovers).map(slug=>approvedCover(slug)!);
+
+function finalSocialImage(path:string,origin:string,alt:string){
+ return {image:new URL(finalArtwork+path,origin).href,imageType:'image/png',imageWidth:1734,imageHeight:907,imageAlt:alt};
+}
+
+export function previewShareArtwork(slug:string,origin:string){
+ const filename=approvedCovers[slug as keyof typeof LAUNCH_THEMES],theme=launchTheme(slug);
+ if(!filename||!theme)return;
+ return {title:theme.name+' | أمنية',description:descriptions[slug as keyof typeof LAUNCH_THEMES]+' جرّب الهدية مجاناً.',
+  ...finalSocialImage('/preview-social/'+filename+'.png',origin,theme.name+' | أمنية')};
+}
+
+export function launchArtwork(slug?:string|null){
+ const theme=launchTheme(slug);
+ if(!theme||!slug)return;
+ const directory=`/official/launch-artwork/v1/${slug}/${theme.release}`;
+ return {cover:approvedCover(slug)??directory+'/catalog.webp',share:directory+'/share.jpg',name:theme.name,
+  description:descriptions[slug as keyof typeof LAUNCH_THEMES]};
+}
+
+export const giftShareTitle='هدية من القلب | أمنية';
+export const giftShareDescription='هدية من أمنية تخبّي لحظة حلوة. اكتشفها من رابطك الخاص.';
+export const giftShareArtwork=(origin:string)=>finalSocialImage('/gift-social/gift-from-the-heart.png',origin,'هدية من القلب | أمنية');
+export function themeShareImage(slug:string|undefined,origin:string){
+ const art=launchArtwork(slug);
+ return {image:new URL(art?.share??brandShare.path,origin).href,imageType:art?'image/jpeg':brandShare.type,
+  imageWidth:brandShare.width,imageHeight:brandShare.height,imageAlt:art?art.name+' | أمنية':brandShare.alt};
+}

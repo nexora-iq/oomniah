@@ -1,6 +1,9 @@
+import DateField from '../../admin-experience/DateField';
+import AdminSelect from '../../admin-experience/AdminSelect';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabase';
 import Swal from 'sweetalert2';
+import { appendOperationalEvent } from '../../security/client';
 import { 
   FaLink, FaChartBar, FaPrint, FaSearch, FaGift, 
   FaPalette, FaBuilding, FaUserTie, FaClock, 
@@ -147,10 +150,10 @@ export default function LinksMaster() {
         Swal.fire('خطأ!', error.message, 'error');
         fetchLinks(); 
       } else {
-        await supabase.from('system_logs').insert([{
+        await appendOperationalEvent({
           admin_name: 'المدير العام', pos_name: link.page_name, action_type: 'تمديد رابط',
-          details: `تم تمديد الرابط (${link.short_id}) لمدة (${durationLabel}) ${addedPrice > 0 ? `بمبلغ إضافي ${addedPrice} د.ع` : 'مجاناً'}`
-        }]);
+          details: `تم تمديد رابط الهدية لمدة (${durationLabel}) ${addedPrice > 0 ? `بمبلغ إضافي ${addedPrice} د.ع` : 'مجاناً'}`
+        });
         Swal.fire('تم بنجاح!', 'تم تمديد صلاحية الرابط وتوزيع أرباح التمديد.', 'success');
       }
     }
@@ -273,19 +276,19 @@ export default function LinksMaster() {
           />
         </div>
         
-        <select className="filter-select" value={durationFilter} onChange={e => setDurationFilter(e.target.value)}>
+        <AdminSelect className="filter-select" value={durationFilter} onChange={e => setDurationFilter(e.target.value)}>
           <option value="all">كل الباقات (المدة)</option>
           <option value="daily">باقات يومية (24 ساعة)</option>
           <option value="weekly">باقات أسبوعية</option>
           <option value="monthly">باقات شهرية</option>
           <option value="permanent">باقات دائمية</option>
-        </select>
+        </AdminSelect>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold' }}>من:</span>
-          <input type="date" className="date-filter" value={startDate} onChange={e => setStartDate(e.target.value)} />
+          <DateField type="date" className="date-filter" value={startDate} onChange={e => setStartDate(e.target.value)} />
           <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 'bold' }}>إلى:</span>
-          <input type="date" className="date-filter" value={endDate} onChange={e => setEndDate(e.target.value)} />
+          <DateField type="date" className="date-filter" value={endDate} onChange={e => setEndDate(e.target.value)} />
         </div>
       </div>
 
@@ -376,14 +379,14 @@ export default function LinksMaster() {
                             {link.status === 'active' ? <><FaBan /> إيقاف</> : <><FaCheck /> تفعيل</>}
                           </button>
                           <div style={{ display: 'flex', gap: '4px', alignItems: 'center', background: '#f8fafc', padding: '4px', borderRadius: '10px' }}>
-                            <select value={extensions[link.id] || 'daily'} onChange={(e) => setExtensions({...extensions, [link.id]: e.target.value})} style={{ padding: '6px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '11px', backgroundColor: '#fff' }}>
+                            <AdminSelect value={extensions[link.id] || 'daily'} onChange={(e) => setExtensions({...extensions, [link.id]: e.target.value})} style={{ padding: '6px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '11px', backgroundColor: '#fff' }}>
                               <option value="hour">ساعة (مجاناً)</option>
                               <option value="daily">يومي (+5,000)</option>
                               <option value="weekly">أسبوعي (+10,000)</option>
                               <option value="monthly">شهري (+15,000)</option>
                               <option value="two_months">شهرين (+19,000)</option>
                               <option value="permanent">دائمي (+50,000)</option>
-                            </select>
+                            </AdminSelect>
                             <button onClick={() => extendLink(link)} className="control-btn extend">
                               <FaSyncAlt /> تمديد
                             </button>
@@ -468,14 +471,14 @@ export default function LinksMaster() {
                     </div>
                     
                     <div style={{ display: 'flex', gap: '10px', alignItems: 'center', background: '#f8fafc', padding: '8px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                      <select value={extensions[link.id] || 'daily'} onChange={(e) => setExtensions({...extensions, [link.id]: e.target.value})} style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '12px', backgroundColor: '#fff' }}>
+                      <AdminSelect value={extensions[link.id] || 'daily'} onChange={(e) => setExtensions({...extensions, [link.id]: e.target.value})} style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '12px', backgroundColor: '#fff' }}>
                         <option value="hour">ساعة (مجاناً)</option>
                         <option value="daily">يومي (+5k)</option>
                         <option value="weekly">أسبوعي (+10k)</option>
                         <option value="monthly">شهري (+15k)</option>
                         <option value="two_months">شهرين (+19k)</option>
                         <option value="permanent">دائمي (+50k)</option>
-                      </select>
+                      </AdminSelect>
                       <button onClick={() => extendLink(link)} className="control-btn extend" style={{ flex: 1 }}>
                         <FaSyncAlt /> تمديد
                       </button>

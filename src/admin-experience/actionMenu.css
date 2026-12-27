@@ -1,0 +1,12 @@
+.adm-action-panel {
+ position:fixed; inset:auto; margin:0; width:max-content; min-width:min(185px,calc(100vw - 16px)); max-width:calc(100vw - 16px);
+ padding:6px; border:1px solid var(--ap-line); border-radius:14px; background:var(--ap-surface); color:var(--ap-ink);
+ box-shadow:0 12px 32px #161c3833; overflow:auto;
+}
+.adm-action-panel:popover-open { display:grid; gap:3px; }
+.adm-action-panel > :is(a,button) {
+ text-align:start; justify-content:start; white-space:normal; overflow-wrap:anywhere; width:100%;
+ padding:9px 11px; color:inherit; border-radius:9px;
+}
+.adm-action-panel > :is(a,button):hover { background:var(--ap-red-soft); }
+.adm-action-panel > .ap-danger { color:var(--ap-red); }

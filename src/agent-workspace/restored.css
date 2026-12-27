@@ -1,0 +1,164 @@
+.aw-agent-restored .aw-home-card,
+.aw-agent-restored .aw-business-card,
+.aw-agent-restored .aw-method-card {
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+@media (hover: hover) {
+  .aw-agent-restored :is(.aw-home-card, .aw-business-card, .aw-method-card):hover:not(:disabled) {
+    transform: translateY(-3px);
+  }
+}
+.aw-agent-restored :is(.aw-home-card, .aw-business-card, .aw-method-card):active:not(:disabled) {
+  transform: scale(.985);
+}
+.aw-agent-restored .aw-business-card > span {
+  color: #bb1232;
+  background: #fcecf0;
+}
+.aw-agent-restored .record-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+.aw-agent-restored .record-tabs a[aria-current="page"] {
+  color: #b51432;
+  background: #fcecf0;
+  border-color: #ecb8c4;
+  font-weight: 700;
+}
+.aw-agent-restored .record-filters > *,
+.aw-agent-restored .record-list > * {
+  min-inline-size: 0;
+}
+.aw-agent-restored .aw-stat strong {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 460px) {
+  .aw-agent-restored .aw-business-card,
+  .aw-agent-restored .aw-home-card {
+    gap: 12px;
+  }
+  .aw-agent-restored .record-tabs a {
+    min-block-size: 44px;
+    display: flex;
+    align-items: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-agent-restored :is(.aw-home-card, .aw-business-card, .aw-method-card) {
+    transition: none;
+    transform: none !important;
+  }
+}
+
+/* Surface accents follow the existing workspace sections. */
+.aw-agent-restored {
+  background: radial-gradient(ellipse at 92% 0%, #fceaf0 0, transparent 29rem), #f8f9fc;
+  -webkit-tap-highlight-color: transparent;
+}
+.aw-agent-restored .aw-header { border-block-end: 1px solid #ece7ef; }
+.aw-agent-restored .aw-main { min-width: 0; }
+.aw-agent-restored .aw-home-cards { align-items: stretch; }
+.aw-agent-restored .aw-home-cards > .aw-home-card { --tile: #202044; --tile-end: #40467d; }
+.aw-agent-restored .aw-home-cards > .aw-create-card { --tile: #a50c3a; --tile-end: #bc2e58; }
+.aw-agent-restored .aw-home-card {
+  background: linear-gradient(120deg, var(--tile), var(--tile-end));
+  color: #fff;
+  border: 1px solid transparent;
+  box-shadow: 0 12px 25px #25254419;
+  min-block-size: 124px;
+}
+.aw-agent-restored .aw-home-card :is(h2,p) { color: #fff; }
+.aw-agent-restored .aw-home-card .aw-big-icon { color: #fff; background: #ffffff23; }
+.aw-agent-restored .aw-home-card:disabled { opacity: .66; }
+.aw-agent-restored .aw-home-card:nth-child(2) { animation-delay: 45ms; }
+
+.aw-agent-restored [data-accent=rose] { --accent: #a01d47; --accent-bg: #fbeaf0; }
+.aw-agent-restored [data-accent=teal] { --accent: #126756; --accent-bg: #e5f5ee; }
+.aw-agent-restored [data-accent=blue] { --accent: #2158a2; --accent-bg: #e8f1fc; }
+.aw-agent-restored [data-accent=violet] { --accent: #6538a7; --accent-bg: #f1eafb; }
+.aw-agent-restored [data-accent=amber] { --accent: #86520e; --accent-bg: #fff2dd; }
+.aw-agent-restored [data-accent=indigo] { --accent: #3a429a; --accent-bg: #ebedfb; }
+.aw-agent-restored .aw-business-grid { grid-auto-rows: 1fr; }
+.aw-agent-restored .aw-business-card {
+  align-items: center;
+  border: 1px solid #e8e5ef;
+  background: linear-gradient(110deg, #fff 55%, var(--accent-bg, #fcecf0));
+  box-shadow: 0 7px 20px #2624440a;
+  min-inline-size: 0;
+}
+.aw-agent-restored .aw-business-card > span { color: var(--accent); background: var(--accent-bg); }
+.aw-agent-restored .aw-business-card > svg:last-child { color: var(--accent); }
+.aw-agent-restored .aw-business-card > div { min-inline-size: 0; }
+.aw-agent-restored .aw-method-card:first-child > span { color: #a01d47; background: #fbeaf0; }
+.aw-agent-restored .aw-method-card:nth-child(2) > span { color: #2158a2; background: #e8f1fc; }
+
+.aw-agent-restored :is(.aw-home-card,.aw-business-card,.aw-method-card,.aw-theme-card) { animation: aw-agent-tile .24s ease-out both; }
+.aw-agent-restored .aw-theme-card:nth-child(2n) { animation-delay: 28ms; }
+.aw-agent-restored .aw-theme-card[data-selected=true] { border-color: #b62651; box-shadow: 0 0 0 2px #b6265126; }
+.aw-agent-restored .aw-theme-card :is(img,video) { aspect-ratio: 16 / 10; object-fit: cover; }
+.aw-agent-restored .aw-fill-workspace > :is(.aw-fill-order,.aw-fill-review,.aw-fill-result) { animation: aw-agent-tile .22s ease-out both; }
+.aw-agent-restored .aw-chosen .aw-art { overflow: hidden; }
+.aw-agent-restored .aw-plan.is-selected { box-shadow: inset 0 0 0 1px #b62651; }
+.aw-agent-restored .aw-stepper .is-current > span { color: #fff; background: #a82751; }
+.aw-agent-restored .aw-bill-total { border-radius: 14px; background: #f9ebf1; padding-inline: 14px; }
+.aw-agent-restored .aw-success[data-payment=pending] .aw-success-icon { color: #87510a; background: #fff2df; }
+.aw-agent-restored .aw-success-icon { animation: aw-agent-check .34s cubic-bezier(.22,.8,.3,1.24) both; }
+.aw-agent-restored .aw-success-actions > :is(a,button) { min-block-size: 50px; }
+.aw-agent-restored .aw-record-entry { align-content: start; }
+.aw-agent-restored .aw-record-entry > .aw-status { width: fit-content; }
+.aw-agent-restored .aw-record-entry > .aw-button { justify-self: start; }
+.aw-agent-restored .aw-stat-grid[aria-busy=true] .aw-stat strong { color: #6c6173; }
+.aw-agent-restored .aw-stat strong { color: var(--tone, #202044); }
+.aw-agent-restored .aw-account-actions { row-gap: 12px; }
+.aw-agent-restored .aw-app-actions > details {
+  margin-block: 16px;
+  border: 1px solid #e9e3ed;
+  border-radius: 14px;
+  background: #fff;
+  padding: 12px 16px;
+}
+.aw-agent-restored .aw-app-actions summary { cursor: pointer; font-weight: 700; }
+.aw-agent-restored .aw-app-actions :is(button,a) {
+  display: inline-flex;
+  margin: 8px 0 0 8px;
+  min-block-size: 44px;
+  align-items: center;
+  color: #a01d47;
+}
+.aw-session-recheck { padding: 12px 16px; background: #fff3dc; color: #673c0b; }
+.aw-session-recheck button { margin-inline-start: 12px; text-decoration: underline; }
+.aw-agent-restored :is(button,a,input,textarea):focus-visible,
+.aw-agent-modal :is(button,a,input,textarea):focus-visible { outline: 2px solid #a82751; outline-offset: 3px; }
+.aw-agent-restored .adm-select .adm-select-field,
+.aw-agent-modal .adm-select .adm-select-field {
+  min-block-size: 0;
+  inline-size: 1px;
+  padding: 0;
+}
+.aw-agent-restored .adm-select-button,
+.aw-agent-modal .adm-select-button { min-block-size: 48px; }
+.aw-agent-modal :is(.record-profile,.record-profile section) { min-inline-size: 0; }
+.aw-agent-modal .record-profile .pw-card { border: 1px solid #eee6ef; border-radius: 14px; padding: 14px; }
+.aw-agent-modal .record-profile .record-actions button { min-block-size: 42px; padding: 8px; color: #a01d47; }
+.aw-agent-modal .record-profile table { display: block; overflow-x: auto; }
+.aw-agent-modal .record-profile .aw-qr img { max-inline-size: 100%; }
+.aw-agent-modal .aw-modal[open] { animation: aw-agent-dialog-in .2s cubic-bezier(.17,.7,.32,1) both; }
+.aw-agent-modal .aw-modal[open].is-closing { animation: aw-agent-dialog-out .18s ease-in both; pointer-events: none; }
+.aw-agent-modal .aw-modal[open]::backdrop { animation: aw-agent-fade .2s ease-out both; }
+@keyframes aw-agent-tile { from { opacity: .7; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes aw-agent-check { from { opacity: .55; scale: .84; } to { opacity: 1; scale: 1; } }
+@keyframes aw-agent-dialog-in { from { opacity: .55; scale: .97; translate: 0 10px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+@keyframes aw-agent-dialog-out { from { opacity: 1; } to { opacity: 0; translate: 0 6px; } }
+@keyframes aw-agent-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 520px) {
+  .aw-agent-restored .aw-home-card { min-block-size: 108px; }
+  .aw-agent-restored .aw-business-card > span { flex: none; }
+  .aw-agent-restored .aw-success-actions > :is(a,button) { min-inline-size: min(100%, 160px); }
+  .aw-agent-restored .record-filters { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aw-agent-restored :is(.aw-home-card,.aw-business-card,.aw-method-card,.aw-theme-card,.aw-success-icon,.aw-fill-order,.aw-fill-review,.aw-fill-result),
+  .aw-agent-modal .aw-modal[open] { animation: none !important; }
+}
+
+.aw-agent-restored .aw-period-shortcuts { display:flex; flex-wrap:wrap; gap:8px; margin-block:8px 14px; }
+.aw-agent-restored .aw-period-shortcuts [aria-pressed=true] { background:#fceaf0; border-color:#cc7794; color:#8d163f; }

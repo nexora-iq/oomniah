@@ -1,0 +1,31 @@
+.gift-opening { position: fixed; inset: 0; z-index: 1000000; box-sizing: border-box; min-height: 100vh; min-height: 100dvh; padding: 24px; display: grid; place-items: center; overflow-y: auto; background: #fff; color: #192333; direction: rtl; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.gift-opening__card { width: 100%; max-width: 390px; text-align: center; }
+.gift-opening__logo { display: block; width: 88px; height: 88px; object-fit: contain; margin: 0 auto 28px; }
+.gift-opening h1 { font-size: clamp(24px, 6vw, 30px); line-height: 1.5; margin: 20px 0 10px; }
+.gift-opening p { color: #667085; font-size: 15px; line-height: 1.9; margin: 10px 0 24px; }
+.gift-opening__activity { width: 28px; height: 28px; margin: 0 auto; border: 3px solid #fee2e2; border-top-color: #dc2626; border-radius: 50%; animation: gift-opening-spin 1s linear infinite; }
+.gift-opening__ready { color: #dc2626; font-size: 32px; }
+.gift-opening button, .gift-audio-retry button { font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 14px; padding: 15px 24px; background: #dc2626; color: #fff; }
+.gift-opening button { width: 100%; min-height: 52px; }
+.gift-opening button:disabled { cursor: wait; opacity: .55; }
+.gift-opening button:focus-visible, .gift-audio-retry button:focus-visible { outline: 3px solid #192333; outline-offset: 4px; }
+.gift-opening__note { font-size: 13px !important; }
+.gift-runtime-frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #ffeef2; opacity: 0; pointer-events: none; }
+.gift-runtime-frame[data-open="true"] { opacity: 1; pointer-events: auto; animation: gift-opening-enter .35s ease-out; }
+.gift-audio-retry { position: fixed; z-index: 1000001; bottom: max(16px, env(safe-area-inset-bottom)); right: 12px; left: 12px; width: fit-content; max-width: calc(100% - 24px); margin: auto; padding: 10px 14px; border: 1px solid #fecaca; border-radius: 16px; background: #fff; box-shadow: 0 4px 24px #0001; color: #475569; font: 13px/1.6 system-ui, sans-serif; direction: rtl; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.gift-audio-retry button { padding: 9px 14px; }
+.gift-preview-back { position: fixed; z-index: 1000002; top: 12px; left: 12px; padding: 10px 14px; border: 1px solid #fecaca; border-radius: 12px; background: #fff; color: #b91c1c; font: 13px system-ui, sans-serif; cursor: pointer; }
+@keyframes gift-opening-spin { to { transform: rotate(360deg); } }
+@keyframes gift-opening-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gift-opening__activity, .gift-runtime-frame[data-open="true"] { animation: none; } }
+
+/* Task 13: preserve Kitty's identity and keep its primary actions inside safe areas. */
+.gift-opening { min-height:0;height:100vh;height:100dvh;overflow:hidden;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left)); }
+.gift-opening__card { max-height:100%; }
+@media(max-height:600px) { .gift-opening__logo { width:64px;height:64px;margin-bottom:14px; }.gift-opening h1 { font-size:24px;margin:12px 0 8px; }.gift-opening p { font-size:14px;line-height:1.6;margin:8px 0 16px; } }
+@media(max-height:430px) { .gift-opening__card { max-width:700px;display:grid;grid-template-columns:80px minmax(0,1fr);gap:10px 18px;align-items:center; }.gift-opening__logo { grid-column:1;grid-row:1/4;margin:0;width:72px;height:72px; }.gift-opening__activity,.gift-opening__ready { display:none; }.gift-opening__card>[role] { grid-column:2; }.gift-opening button,.gift-opening__note { grid-column:2;margin:0; }.gift-opening h1 { margin-top:0;font-size:22px; } }
+
+.om-site-shell{width:min(900px,calc(100% - 32px));margin:0 auto;padding-block-start:clamp(54px,19vh,180px);min-height:100dvh;box-sizing:border-box;color:#271c20;font:500 1rem/1.8 'IBM Plex Sans Arabic',system-ui,sans-serif}
+.om-site-shell h1{font-family:Cairo,system-ui,sans-serif}
+.om-site-shell nav{display:flex;flex-wrap:wrap;gap:.45rem 1rem}
+.om-site-shell a{color:#aa142e}

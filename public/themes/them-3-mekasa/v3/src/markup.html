@@ -1,0 +1,47 @@
+<main id="scarf-story" dir="rtl" data-scene="waiting">
+ <div id="grove" aria-hidden="true"><img id="landscape" alt=""><div class="sunlight"></div></div>
+ <div id="hanging" hidden><canvas id="cloth" aria-hidden="true"></canvas><button id="grip" type="button" class="grip" hidden><span aria-hidden="true"></span></button></div>
+ <div id="table" hidden>
+  <img id="bench" class="bench" alt=""><img id="folded" class="folded" alt="">
+  <canvas id="embroidery" class="embroidery" role="img"></canvas>
+  <div id="envelope" class="envelope" hidden data-step="closed">
+   <img id="packet-back" class="packet-back" alt=""><img id="packet-flap" class="packet-flap" alt="">
+   <img id="lifting-letter" class="lifting-letter" alt=""><img id="packet-front" class="packet-front" alt="">
+   <img id="packet-closed" class="packet-closed" alt="">
+   <button id="seal" class="seal" type="button"><img id="wax" alt=""><img class="seal-mark" src="/brand/v1/mark-white.svg" alt=""></button>
+  </div>
+  <div id="tag" class="tag" hidden><img id="tag-art" alt=""><canvas id="tag-text" role="img"></canvas></div>
+ </div>
+ <section id="intro" class="scene" hidden><div class="copy"><h1>مرات أبسط الأشياء...</h1><p>تحمل أكبر المشاعر.</p><button id="approach" class="gold arrow" type="button"></button></div></section>
+ <section id="pull" class="scene" hidden><div class="copy"><h1 id="pull-title"></h1><p id="pull-line"></p></div></section>
+ <section id="recipient" class="scene" hidden><div class="copy"><p id="recipient-copy"></p><button id="reveal-sender" class="gold arrow" type="button" disabled></button></div></section>
+ <section id="sender" class="scene" hidden><div class="copy"><h1>يمكن المسافات تبعدنا...</h1><p>بس المشاعر ما تعرف مسافات.</p><button id="reveal-envelope" class="gold arrow" type="button"></button></div></section>
+ <section id="envelope-scene" class="scene" hidden><div class="copy"><h1>هالهدية إلها معنى أكبر من شكلها...</h1><p id="envelope-line"></p></div><p id="seal-hint" class="seal-hint"></p></section>
+ <section id="reading" class="scene" hidden>
+  <article class="letter"><header><bdi id="to"></bdi></header><div id="message" dir="auto"></div><div id="pages"></div><footer><bdi id="signature"></bdi></footer></article>
+  <button id="finish-letter" class="gold arrow bottom" type="button" disabled>خلّيها ذكرى</button>
+ </section>
+ <section id="album" class="scene" hidden>
+  <div class="copy"><h1>أكو لحظات، مهما مرّ عليها وقت...</h1><p>تبقى عايشة بذاكرتنا.</p></div>
+  <div id="gallery" class="gallery" aria-label="صور الذكرى" tabindex="0" dir="ltr"><div id="photos"></div>
+   <button id="prev" class="gallery-arrow previous" type="button" aria-label="الصورة السابقة">‹</button>
+   <button id="next" class="gallery-arrow next" type="button" aria-label="الصورة التالية">›</button>
+  </div>
+  <div id="dots" class="dots" aria-label="ترتيب الصور" dir="ltr"></div>
+  <button id="finish-album" class="gold arrow bottom" type="button">خلّيها ذكرى</button>
+ </section>
+ <section id="ending" class="scene" hidden>
+  <div class="copy"><h1>بعض الهدايا تنتهي...</h1><p>بس أثرها ما ينتهي.</p>
+   <div class="ending-actions"><button id="save" class="gold save" type="button"></button><button id="replay" class="gold replay" type="button"></button></div>
+  </div><canvas id="memory" class="memory" role="img" aria-label="من أمنية إلى ذكرى"></canvas>
+ </section>
+ <dialog id="save-dialog" class="save-dialog" aria-label="حفظ الذكرى">
+  <button id="close-save" class="close-save" type="button" aria-label="إغلاق">×</button>
+  <img id="save-preview" alt="معاينة الذكرى">
+  <label id="personal-label"><input id="personal" type="checkbox"> إظهار الأسماء</label>
+  <div class="save-actions"><button id="download" class="gold" type="button">حفظ الصورة</button><button id="share" class="gold" type="button">مشاركة</button></div>
+  <p id="save-status" role="status" hidden></p>
+ </dialog>
+ <div id="retry" class="retry" hidden><p>تعذّر تجهيز الهدية.</p><button id="retry-assets" class="gold" type="button">إعادة المحاولة</button></div>
+ <div id="song" class="song" aria-hidden="true"></div>
+</main>

@@ -1,0 +1,126 @@
+@import url('/theme-runtime/gift-paper.css');
+@import url('/theme-runtime/message-pages.css');
+@import url('/theme-runtime/touch-hearts.css');
+
+:host{position:fixed;inset:0;z-index:32;display:block;overflow:hidden;font:700 16px Birthday Arabic,system-ui,sans-serif;color:#3f272d}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+button{font:inherit;cursor:pointer;touch-action:manipulation;min-height:44px;min-width:44px;color:inherit}
+button:focus-visible{outline:3px solid #893554;outline-offset:4px}
+button:disabled{cursor:default}
+#birthday-gift{
+ --ink:#333;--pink:#ff7882;--paper:#fff8e4;
+ position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;overflow:hidden;
+ padding:max(12px,env(safe-area-inset-top)) max(13px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left));
+ background:
+  radial-gradient(ellipse at 50% 43%,#fff9f3 0%,#fff0ee8f 43%,transparent 76%),
+  radial-gradient(ellipse at 8% 93%,#ffaac17d,transparent 35%),
+  radial-gradient(ellipse at 92% 12%,#f6a5bf77,transparent 33%),
+  repeating-linear-gradient(0deg,transparent 0 78px,#fff7 78px 80px),
+  repeating-linear-gradient(90deg,transparent 0 78px,#fff7 78px 80px),
+  linear-gradient(144deg,#feecea,#ffdae4);
+}
+#birthday-gift::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse,#fffad5 0 15%,transparent 59%) 5% 50%/8px 8px no-repeat,radial-gradient(ellipse,#f789a5 0 20%,transparent 65%) 93% 65%/10px 10px no-repeat,radial-gradient(ellipse,#e987ac 0 12%,transparent 65%) 10% 76%/13px 13px no-repeat,radial-gradient(ellipse,#f6bb63 0 15%,transparent 65%) 88% 34%/8px 8px no-repeat}
+.scene{width:min(100%,540px);height:100%;margin-inline:auto;min-height:0}
+.party{display:grid;place-items:center}
+.flags{position:absolute;display:flex;justify-content:space-between;inset:-8px 0 auto;pointer-events:none;direction:ltr}
+.flags img{width:clamp(115px,39vw,335px);height:auto;object-fit:contain;align-self:flex-start;transform-origin:top left;transform:rotate(-8deg);filter:drop-shadow(0 4px 3px #bc78973c)}
+.flags img+img{transform-origin:top right;transform:rotate(8deg) scaleX(-1)}
+.party-layout{position:relative;z-index:4;display:flex;width:100%;flex-direction:column;align-items:center;gap:clamp(6px,2.5dvh,20px);pointer-events:none}
+.portrait,.greeting{display:grid;justify-items:center;min-width:0;width:100%}
+.image-box{width:clamp(106px,27dvh,208px);aspect-ratio:1;border-radius:50%;border:4px solid #4c303d;background:radial-gradient(ellipse at 45% 35%,#fff,#fff4f7);box-shadow:0 0 0 7px #f4a9bd55,0 12px 22px #9b50643d;display:grid;place-items:center}
+.image-box img{width:80%;height:80%;object-fit:contain}
+.name-badge{margin-top:-12px;max-width:min(88%,410px);z-index:1;display:flex;gap:9px;align-items:center;padding:4px 14px;background:var(--pink);color:#3f212a;border:3px solid var(--ink);border-radius:24px;box-shadow:0 4px 8px #33232a26;font-size:clamp(16px,4vw,21px)}
+.fit-name{min-width:0;overflow-wrap:anywhere;line-height:1.28;white-space:pre-wrap;text-align:center}
+.party-title{position:relative;display:grid;gap:3px;font:clamp(35px,11.7vw,72px)/1.08 Titan One,system-ui,sans-serif;letter-spacing:.005em;text-align:center;color:#fff8f1;text-shadow:3px 4px 0 #4c303d,-2px 2px 0 #4c303d,2px -2px 0 #4c303d,-2px -2px 0 #4c303d,0 8px 17px #d76b8b66}
+.party-title>span{display:flex;justify-content:center}
+.party-title b{display:block;font-weight:400}
+.birthday{color:var(--pink)}
+.hat{position:absolute;width:.92em;inset:37% -.34em auto auto;transform:rotate(16deg);z-index:-1}
+.party-actions{display:grid;place-items:center;margin-top:clamp(12px,3dvh,25px);min-height:52px}
+.cta,.plain{pointer-events:auto;border:2px solid var(--ink);border-radius:999px;padding:5px 15px;background:var(--pink);color:#392028;font-weight:700;line-height:1.2;white-space:normal}
+.cta{box-shadow:0 4px 0 var(--ink)}
+.cta:not(:disabled):active,.plain:not(:disabled):active{translate:0 2px}
+.cta:disabled,.plain:disabled{opacity:.57}
+.plain{background:#fff7f4}
+#start,#surprise{grid-area:1/1}
+#balloons,#particles{position:absolute;inset:0;pointer-events:none}
+#balloons{direction:ltr;z-index:1}
+.balloon-slot{position:absolute;inset:33% auto auto max(4px,calc(50% - 270px));display:block}
+.balloon-slot+span{inset:45% max(5px,calc(50% - 270px)) auto auto}
+.balloon{pointer-events:none;display:block;width:clamp(50px,17vw,100px);padding:0;border:0;background:none;transform-origin:50% 80%}
+#birthday-gift[data-phase="start"] .balloon{visibility:hidden}
+.balloon[data-state="live"]{pointer-events:auto}
+.balloon img{width:100%;height:auto;display:block;pointer-events:none;filter:drop-shadow(3px 9px 7px #b5668260) saturate(1.1)}
+#particles{z-index:3}
+.particle{position:absolute;width:var(--piece-size);height:calc(var(--piece-size)*.55);border-radius:2px;background:var(--piece-color);pointer-events:none}
+.particle[data-shape="heart"]{width:var(--piece-size);height:var(--piece-size);background:none;color:var(--piece-color);font-size:var(--piece-size);line-height:1}
+.wishes{position:absolute;inset:0;pointer-events:none;z-index:3;direction:ltr}
+.wishes span{position:absolute;inset:25% auto auto max(5px,calc(50% - 267px));width:max-content;max-width:min(24vw,142px);color:#5d2637;background:#fff8f5;border:1px solid #d795a6;border-radius:15px;padding:4px 7px;line-height:1.2;text-align:center;font-size:clamp(12px,3.3vw,17px);direction:rtl;opacity:0}
+.wishes span+span{inset:42% max(5px,calc(50% - 267px)) auto auto}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#birthday-gift[data-phase="party"] .flags img{animation:sway 4s ease-in-out infinite alternate}
+#birthday-gift[data-phase="party"] .flags img+img{animation:sway-right 4.6s ease-in-out infinite alternate}
+#birthday-gift[data-phase="party"] .portrait{animation:settle 680ms cubic-bezier(.2,.7,.25,1.22) both}
+#birthday-gift[data-phase="party"] .party-title b{animation:letter-in 430ms var(--letter-delay) cubic-bezier(.2,.7,.25,1.22) both}
+#birthday-gift[data-phase="party"] .hat{animation:settle 550ms 1040ms both}
+#birthday-gift[data-phase="party"] #surprise{animation:settle 300ms both}
+#birthday-gift[data-suspended="true"] .party *{animation-play-state:paused!important}
+@keyframes sway{to{transform:rotate(-3deg)}}
+@keyframes sway-right{to{transform:rotate(3deg) scaleX(-1)}}
+@keyframes settle{from{opacity:0;transform:translateY(14px) scale(.85)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes letter-in{from{opacity:0;transform:translateY(22px) scale(.6)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+.envelope-scene{display:grid;align-content:center;justify-items:center;gap:clamp(10px,3dvh,24px)}
+.envelope-scene h2{width:min(100%,415px);font-size:clamp(20px,5.6vw,29px)}
+.envelope{position:relative;isolation:isolate;display:grid;place-items:end center;width:min(90%,350px);min-height:120px;height:min(35dvh,198px);padding:0;border:2px solid #ad5670;border-radius:16px;background:#ffb1b5;box-shadow:0 8px 0 #bd687d;perspective:550px}
+.envelope-flap,.envelope-front,.envelope-paper{position:absolute;pointer-events:none}
+.envelope-flap{z-index:2;inset:0 0 37%;background:#ffd7d5;clip-path:polygon(0 0,100% 0,50% 90%);transform-origin:50% 0;transition:transform 330ms ease}
+.envelope-paper{inset:12% 12% 8%;background:#fff9ec;border-radius:8px;transition:transform 350ms 150ms ease}
+.envelope-front{z-index:1;inset:36% 0 0;border-radius:0 0 14px 14px;background:linear-gradient(156deg,#f4a1a9,#ffc4c6 55%,#ef99a7);display:grid;align-content:end;justify-items:center;padding:6px 10px}
+.envelope[data-opening] .envelope-flap{transform:rotateX(170deg);z-index:0}
+.envelope[data-opening] .envelope-paper{transform:translateY(-42%)}
+.envelope strong{font-size:15px;color:#522633}
+.envelope bdi{max-width:100%;font-size:clamp(15px,4.8vw,22px)}
+.reading,.album,.ending{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.reading,.envelope-scene,.album,.ending{animation:settle 240ms ease-out both}
+.letter{flex:1;display:flex;flex-direction:column;min-height:0;padding:clamp(9px,2.5vw,21px);border:2px solid #d4a5a0;border-radius:20px;background:var(--paper);box-shadow:0 5px 0 #e7bbc1}
+.letter h2{font-size:clamp(17px,4.7vw,25px);color:#69344a}
+.letter-body{flex:1;display:flex;flex-direction:column;min-height:0;margin-block:7px}
+#message{flex:1 1 0;min-height:0;font:400 clamp(20px,4.9vw,26px)/1.58 Birthday Naskh,serif;color:#422830}
+#signature{display:block;font-size:18px;color:#69344a}
+.actions{display:flex;flex:none;align-items:center;justify-content:center;gap:8px}
+#after-reading{width:min(100%,290px)}
+.album h2,.ending header{text-align:center}
+#photo,.memory{flex:1 1 0;min-height:0;min-width:0;width:100%;object-fit:contain}
+#photo-error{text-align:center}
+.ending{max-width:680px}
+.ending header{display:grid;gap:4px;justify-items:center}
+#farewell{width:100%;font-size:clamp(18px,5.1vw,26px)}
+#brand-phrase{font-size:clamp(13px,3.7vw,18px);color:#713549}
+.memory{position:relative;display:grid;place-items:center}
+#memory-image:not([src]){display:none}
+#memory-image{display:block;width:100%;height:100%;min-height:0;object-fit:contain;position:absolute;inset:0}
+#memory-status{z-index:1;text-align:center}
+.ending-actions{display:grid;justify-items:center;gap:6px}
+.ending-actions>.cta{width:min(100%,300px)}
+.toast{position:absolute;z-index:5;inset:auto 12px max(10px,env(safe-area-inset-bottom));margin-inline:auto;width:max-content;max-width:calc(100% - 24px);background:#442632;color:white;border-radius:12px;padding:7px 12px}
+#birthday-song{position:absolute;left:-10000px;width:200px;height:200px;pointer-events:none}
+.gift-touch-hearts{z-index:35}
+@media(max-height:620px){.letter h2,#signature{font-size:16px}.party-layout{gap:6px}.party-title{font-size:clamp(30px,9.8vw,45px)}}
+@media(orientation:landscape) and (max-height:500px){
+ .party-layout{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:20px}
+ .party-title{font-size:clamp(31px,7dvh,48px)}
+ .image-box{width:clamp(95px,36dvh,160px)}
+ .balloon{width:clamp(44px,12dvh,79px)}
+ .balloon-slot{inset-inline-start:max(3px,calc(50% - 302px))}
+ .balloon-slot+span{inset-inline-start:auto;inset-inline-end:max(3px,calc(50% - 302px))}
+ .wishes span{inset-block-start:9%;max-width:100px}
+ .wishes span+span{inset-block-start:auto;inset-block-end:4%}
+ .ending{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;gap:8px 16px}
+ .ending .memory{grid-row:1/3;grid-column:2;height:100%}
+ .ending-actions{grid-column:1}
+}
+@media(max-width:350px){.gift-message-nav button{padding-inline:4px;line-height:1.15}}
+@media(prefers-reduced-motion:reduce){*:not(.gift-touch-hearts>span),*::before,*::after{animation:none!important;transition:none!important}}

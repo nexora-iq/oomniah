@@ -1,29 +1,25 @@
+import AdminSelect from '../../admin-experience/AdminSelect';
 // src/pos/POSDashboard.tsx
 import React, { useState, useEffect } from 'react';
-import { POSStorage, type MessageTemplate, type SongTemplate, type Draft } from './posStorage';
-import { FaCopy, FaCheck, FaTrash, FaPlus, FaYoutube, FaPen, FaFolderOpen, FaLink } from 'react-icons/fa';
+import { POSStorage, type MessageTemplate, type Draft } from './posStorage';
+import { FaCopy, FaCheck, FaTrash, FaPlus, FaPen, FaFolderOpen, FaLink } from 'react-icons/fa';
 import { Toast } from '../../toast';
 
-type Tab = 'drafts' | 'messages' | 'songs' | 'today';
+type Tab = 'drafts' | 'messages' | 'today';
 
 export default function POSDashboard({ onClose, onSelectData, todayLinks }: any) {
   const [activeTab, setActiveTab] = useState<Tab>('messages');
   const [messages, setMessages] = useState<MessageTemplate[]>([]);
-  const [songs, setSongs] = useState<SongTemplate[]>([]);
   const [drafts, setDrafts] = useState<Draft[]>([]);
 
   // حالات الإضافة الجديدة
   const [newMsg, setNewMsg] = useState('');
   const [msgCategory, setMsgCategory] = useState('عام');
-  const [newSongTitle, setNewSongTitle] = useState('');
-  const [newSongUrl, setNewSongUrl] = useState('');
-  const [newSongStart, setNewSongStart] = useState<number>(0);
 
   const [activeFilter, setActiveFilter] = useState('الكل');
 
   useEffect(() => {
     setMessages(POSStorage.getMessages());
-    setSongs(POSStorage.getSongs());
     setDrafts(POSStorage.getDrafts());
   }, []);
 
@@ -32,14 +28,6 @@ export default function POSDashboard({ onClose, onSelectData, todayLinks }: any)
     POSStorage.saveMessage({ text: newMsg, category: msgCategory });
     setMessages(POSStorage.getMessages());
     setNewMsg(''); Toast.fire({ icon: 'success', title: 'تم حفظ الرسالة' });
-  };
-
-  const handleAddSong = () => {
-    if (!newSongTitle || !newSongUrl) return;
-    POSStorage.saveSong({ title: newSongTitle, url: newSongUrl, start: newSongStart });
-    setSongs(POSStorage.getSongs());
-    setNewSongTitle(''); setNewSongUrl(''); setNewSongStart(0);
-    Toast.fire({ icon: 'success', title: 'تم حفظ الأغنية' });
   };
 
   return (
@@ -55,7 +43,6 @@ export default function POSDashboard({ onClose, onSelectData, todayLinks }: any)
           <div style={{ display: 'flex', gap: '5px', overflowX: 'auto', paddingBottom: '10px', scrollbarWidth: 'none' }}>
             {[
               { id: 'messages', label: 'الرسائل الجاهزة' },
-              { id: 'songs', label: 'الأغاني المحفوظة' },
               { id: 'drafts', label: 'مسوداتي' },
               { id: 'today', label: 'روابط اليوم' }
             ].map(tab => (
@@ -75,9 +62,9 @@ export default function POSDashboard({ onClose, onSelectData, todayLinks }: any)
               <div style={{ background: '#fff', border: '1px solid #e2e8f0', padding: '15px', borderRadius: '16px' }}>
                 <textarea placeholder="اكتب رسالة جديدة لحفظها..." value={newMsg} onChange={e=>setNewMsg(e.target.value)} style={{ width: '100%', boxSizing: 'border-box', height: '80px', padding: '10px', borderRadius: '10px', border: '1px solid #cbd5e1', marginBottom: '10px', resize: 'none', fontFamily: 'Tajawal' }} />
                 <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                  <select value={msgCategory} onChange={e=>setMsgCategory(e.target.value)} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', flex: 1, fontFamily: 'Tajawal' }}>
+                  <AdminSelect value={msgCategory} onChange={e=>setMsgCategory(e.target.value)} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', flex: 1, fontFamily: 'Tajawal' }}>
                     <option>عام</option><option>أنثى</option><option>ذكر</option><option>حب</option><option>اعتذار</option><option>عيد ميلاد</option>
-                  </select>
+                  </AdminSelect>
                   <button onClick={handleAddMessage} style={{ background: '#10b981', color: '#fff', border: 'none', padding: '8px 20px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}><FaPlus/> حفظ</button>
                 </div>
               </div>
@@ -102,33 +89,6 @@ export default function POSDashboard({ onClose, onSelectData, todayLinks }: any)
           )}
 
           {/* تبويب الأغاني */}
-          {activeTab === 'songs' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-              <div style={{ background: '#fff', border: '1px solid #e2e8f0', padding: '15px', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                <input type="text" placeholder="اسم الأغنية (مثال: شيرين - كدابين)" value={newSongTitle} onChange={e=>setNewSongTitle(e.target.value)} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', width: '100%', boxSizing: 'border-box', fontFamily: 'Tajawal' }} />
-                <div style={{ display: 'flex', gap: '10px' }}>
-                  <input type="text" placeholder="رابط يوتيوب" value={newSongUrl} onChange={e=>setNewSongUrl(e.target.value)} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', flex: 1, fontFamily: 'Tajawal' }} />
-                  <input type="number" placeholder="ثواني" value={newSongStart} onChange={e=>setNewSongStart(Number(e.target.value))} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1', width: '70px', fontFamily: 'Tajawal' }} />
-                </div>
-                <button onClick={handleAddSong} style={{ background: '#10b981', color: '#fff', border: 'none', padding: '10px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}><FaPlus/> حفظ الرابط</button>
-              </div>
-
-              {songs.map(s => (
-                <div key={s.id} style={{ background: '#fff', border: '1px solid #e2e8f0', padding: '12px', borderRadius: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ overflow: 'hidden' }}>
-                    <h4 style={{ margin: '0 0 5px 0', fontSize: '14px', color: '#1e293b' }}><FaYoutube style={{ color: '#dc2626' }}/> {s.title}</h4>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>يبدأ من: {s.start}s</div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button onClick={() => { onSelectData({ song_url: s.url, song_start_seconds: s.start }); Toast.fire({icon:'success', title:'تم إدراج الأغنية'}); onClose(); }} style={{ padding: '8px 15px', background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer' }}>إدراج</button>
-                    <button onClick={() => { POSStorage.deleteSong(s.id); setSongs(POSStorage.getSongs()); }} style={{ background: '#fef2f2', color: '#dc2626', border: 'none', padding: '8px', borderRadius: '8px', cursor: 'pointer' }}><FaTrash/></button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* تبويب المسودات */}
           {activeTab === 'drafts' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {drafts.length === 0 ? <div style={{ textAlign: 'center', color: '#94a3b8', padding: '20px' }}>لا توجد مسودات محفوظة</div> : null}
@@ -157,7 +117,7 @@ export default function POSDashboard({ onClose, onSelectData, todayLinks }: any)
                       <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#1e293b' }}>الزبون: {link.sender_name || 'غير معروف'}</div>
                       <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>السعر: {link.price.toLocaleString()} د.ع</div>
                     </div>
-                    <button onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/${link.themes?.slug || 'gift'}/${link.short_id}`); Toast.fire({icon:'success', title:'تم نسخ الرابط'}); }} style={{ background: '#fef2f2', color: '#dc2626', border: 'none', padding: '8px 12px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <button disabled={!link.themes?.slug} title={!link.themes?.slug ? 'تعذر تحديد مسار الثيم؛ راجع الإدارة دون تغيير الرابط القديم.' : 'نسخ الرابط'} onClick={() => { if (!link.themes?.slug) return; navigator.clipboard.writeText(`${window.location.origin}/${link.themes.slug}/${link.short_id}`); Toast.fire({icon:'success', title:'تم نسخ الرابط'}); }} style={{ background: '#fef2f2', color: '#dc2626', border: 'none', padding: '8px 12px', borderRadius: '8px', fontWeight: 'bold', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
                       <FaCopy/> نسخ
                     </button>
                  </div>

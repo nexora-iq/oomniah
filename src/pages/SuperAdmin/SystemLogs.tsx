@@ -1,3 +1,4 @@
+import AdminSelect from '../../admin-experience/AdminSelect';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '../../supabase';
 import { 
@@ -128,7 +129,7 @@ export default function SystemLogs() {
             className="search-input"
           />
         </div>
-        <select 
+        <AdminSelect
           value={filterType} 
           onChange={(e) => setFilterType(e.target.value)} 
           className="filter-select"
@@ -141,7 +142,7 @@ export default function SystemLogs() {
           <option value="توليد">توليد الروابط</option>
           <option value="تصفية">تصفية مالية</option>
           <option value="إضافة">إضافة بيانات</option>
-        </select>
+        </AdminSelect>
         <button 
           onClick={fetchLogs} 
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', background: '#1e293b', border: 'none', padding: '0 25px', minHeight: '50px', borderRadius: '12px', cursor: 'pointer', fontWeight: 'bold', color: '#fff', transition: '0.2s' }}

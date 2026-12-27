@@ -1,0 +1,309 @@
+.ap-account-reports {
+ display:grid;
+ gap:14px;
+ min-width:0;
+}
+.ap-account-reports .ap-reports-heading {
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px 16px;
+ flex-wrap:wrap;
+ margin:0;
+}
+.ap-reports-heading p {margin:4px 0 0;color:var(--ap-muted)}
+.ap-report-toolbar,.ap-report-badges,.ap-report-filter-actions,.ap-report-link-actions {
+ display:flex;
+ align-items:center;
+ gap:7px;
+ flex-wrap:wrap;
+}
+.ap-account-reports .ap-report-badges .ap-status,
+.ap-account-report-dialog .ap-report-badges .ap-status {margin:0}
+.ap-account-reports .ap-status,.ap-account-report-dialog .ap-status {
+ min-height:25px;
+ padding:2px 8px;
+ border-radius:999px;
+ font-size:.75rem;
+ white-space:nowrap;
+}
+.ap-account-reports .ap-status.blue,.ap-account-report-dialog .ap-status.blue {
+ color:var(--adm-blue,#315fdd);
+ background:color-mix(in srgb,var(--adm-blue,#315fdd) 12%,var(--ap-surface));
+}
+.ap-account-reports .ap-status.green,.ap-account-report-dialog .ap-status.green {
+ color:var(--adm-green,#087853);
+ background:color-mix(in srgb,var(--adm-green,#087853) 12%,var(--ap-surface));
+}
+.ap-account-reports .ap-status.amber,.ap-account-report-dialog .ap-status.amber {
+ color:var(--adm-amber,#9b5200);
+ background:color-mix(in srgb,var(--adm-amber,#9b5200) 12%,var(--ap-surface));
+}
+.ap-report-status-dot {width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.ap-account-reports .ap-report-filters {
+ padding:13px;
+}
+.ap-report-filters form {
+ display:grid;
+ grid-template-columns:minmax(0,1.5fr) minmax(155px,.75fr) auto;
+ align-items:end;
+ gap:10px;
+}
+.ap-report-filters label,.ap-report-review label {
+ display:grid;
+ gap:5px;
+ min-width:0;
+ color:var(--ap-ink);
+ font-weight:650;
+ font-size:.83rem;
+}
+.ap-report-search {position:relative;display:block;min-width:0}
+.ap-report-search svg {
+ position:absolute;
+ inset-inline-start:11px;
+ inset-block-start:50%;
+ translate:0 -50%;
+ color:var(--ap-muted);
+ pointer-events:none;
+}
+.ap-report-filters .ap-report-search input {
+ width:100%;
+ padding-inline-start:37px;
+}
+.ap-report-filters .ap-report-search input[dir=auto] {text-align:right;padding-left:10px;padding-right:37px}
+.ap-report-filters :is(input,.adm-select-button),.ap-report-review :is(input,.adm-select-button) {min-height:44px}
+.ap-report-list {display:grid;gap:8px;min-width:0}
+.ap-account-reports .ap-report-row {
+ display:grid;
+ grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;
+ align-items:center;
+ gap:10px 14px;
+ padding:12px 14px;
+}
+.ap-report-identity {
+ display:flex;
+ align-items:center;
+ gap:11px;
+ min-width:0;
+}
+.ap-report-identity>div,.ap-report-evidence>div {min-width:0}
+.ap-report-identity :is(h2,h3),.ap-report-panel-title h3 {
+ margin:0;
+ font-size:1rem;
+ font-weight:760;
+}
+.ap-report-icon {
+ display:grid;
+ place-items:center;
+ inline-size:41px;
+ block-size:41px;
+ flex:none;
+ border-radius:12px;
+ background:var(--ap-red-soft,#d7193215);
+ color:var(--ap-red,#d71932);
+}
+.ap-report-icon svg {width:19px;height:19px}
+.ap-report-short-link {
+ display:block;
+ min-width:0;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ text-align:left;
+ color:var(--ap-muted);
+ font-size:.88rem;
+}
+.ap-report-meta {display:grid;gap:5px;min-width:0}
+.ap-account-reports time,.ap-account-report-dialog time {
+ display:flex;
+ align-items:center;
+ gap:5px;
+ color:var(--ap-muted);
+ font-size:.78rem;
+}
+.ap-account-reports time svg,.ap-account-report-dialog time svg {flex:none}
+.ap-account-reports .ap-report-empty {padding:16px;text-align:center}
+.ap-account-reports .ap-report-empty .ap-empty {padding:18px 10px 8px}
+.ap-report-empty .ap-empty p {display:grid;gap:3px;margin:0}
+.ap-report-empty .ap-empty strong {color:var(--ap-ink);font-size:1.04rem}
+.ap-account-reports .ap-report-empty>.ap-button {margin-block:4px 9px}
+.ap-account-reports .ap-report-loading {padding:14px 18px}
+.ap-account-report-dialog[data-theme=light] {
+ --ap-surface:#fff;
+ --ap-ink:#151d35;
+ --ap-muted:#4b5770;
+ --ap-line:#dfe4ef;
+ --ap-field:#f3f5fa;
+ --ap-red:#d71932;
+ --ap-red-soft:#fff0f1;
+}
+.ap-account-report-dialog[data-theme=dark] {
+ --adm-blue:#9dbaff;
+ --adm-green:#7ae0bb;
+ --adm-amber:#ffc67a;
+ --ap-red:#ff8293;
+}
+.ap-account-report-dialog.adm-dialog-centered.adm-dialog-wide {
+ display:none;
+ inline-size:min(870px,calc(100vw - 28px));
+ block-size:auto;
+ max-block-size:calc(100dvh - 26px);
+ overflow:hidden;
+}
+.ap-account-report-dialog.adm-dialog-centered[open] {
+ display:flex;
+ flex-direction:column;
+}
+.ap-account-report-dialog>header {flex:none}
+.ap-account-report-dialog .ap-dialog-body {
+ flex:1 1 auto;
+ min-height:0;
+ min-width:0;
+ overflow:auto;
+ overscroll-behavior:contain;
+ padding:10px 12px;
+ background:var(--ap-field);
+}
+.ap-report-detail {
+ display:grid;
+ gap:10px;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ align-items:start;
+}
+.ap-account-report-dialog :is(.ap-report-account,.ap-report-panel) {
+ display:grid;
+ gap:8px;
+ padding:10px;
+ background:var(--ap-surface);
+ color:var(--ap-ink);
+ border:1px solid var(--ap-line);
+ border-radius:14px;
+ box-shadow:none;
+ animation:none;
+}
+.ap-report-account {
+ grid-column:1/-1;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;
+}
+.ap-report-account .ap-report-identity div>span {color:var(--ap-muted);font-size:.82rem}
+.ap-report-account>.ap-report-badges {justify-content:flex-end}
+.ap-report-account-link {
+ grid-column:1/-1;
+ display:flex;
+ align-items:center;
+ gap:6px 12px;
+ flex-wrap:wrap;
+ padding:7px 8px;
+ border-radius:10px;
+ background:var(--ap-field);
+}
+.ap-report-account-link>.ap-report-short-link {flex:1 1 200px}
+.ap-report-account>time {grid-column:1/-1}
+.ap-report-panel:nth-child(2) {grid-column:1/-1}
+.ap-report-panel-title {
+ display:flex;
+ align-items:center;
+ gap:8px;
+}
+.ap-report-panel-title .ap-report-icon {inline-size:31px;block-size:31px;border-radius:9px}
+.ap-report-panel-title .ap-report-icon svg {width:16px;height:16px}
+.ap-report-narrative {
+ margin:0;
+ padding:0 2px;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+ line-height:1.68;
+}
+.ap-report-evidence {
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ flex-wrap:wrap;
+ min-width:0;
+ padding:8px 9px;
+ border:1px solid var(--ap-line);
+ border-radius:11px;
+}
+.ap-report-evidence>div:first-child,.ap-report-reward>div {display:grid;gap:3px;min-width:0}
+.ap-report-evidence :is(bdi,span),.ap-report-reward :is(bdi,span),.ap-report-review small {
+ color:var(--ap-muted);
+ overflow-wrap:anywhere;
+ font-size:.82rem;
+ font-weight:500;
+}
+.ap-report-copy {display:flex;align-items:center;gap:5px;min-width:0}
+.ap-report-copy-result:empty {display:none}
+.ap-report-copy-result:not(:empty) {font-size:.73rem;color:var(--ap-muted)}
+.ap-account-report-dialog .ap-report-review input {
+ width:100%;
+ padding:9px 11px;
+ border:1px solid var(--ap-line);
+ border-radius:10px;
+ background:var(--ap-field);
+ color:var(--ap-ink);
+ font:inherit;
+}
+.ap-report-reward {
+ display:grid;
+ grid-template-columns:auto minmax(0,1fr);
+ gap:5px 8px;
+ padding:9px;
+ border:1px solid var(--ap-line);
+ border-radius:10px;
+}
+.ap-report-reward>svg {color:var(--adm-green,#087853)}
+.ap-report-reward>div:last-child {
+ grid-column:2;
+ padding-block-start:5px;
+ border-block-start:1px solid var(--ap-line);
+}
+.ap-account-report-dialog .ap-dialog-footer {
+ flex:none;
+ min-width:0;
+ border-block-start:1px solid var(--ap-line);
+ padding:8px 14px max(8px,env(safe-area-inset-bottom));
+ background:var(--ap-surface);
+}
+.ap-account-report-dialog .ap-dialog-footer>form {display:grid;gap:6px}
+.ap-account-report-dialog .ap-dialog-footer .ap-toast {display:flex;align-items:center;gap:7px;margin:0}
+.ap-report-footer-actions {display:flex;justify-content:flex-end;gap:7px}
+.ap-report-confirm {
+ display:grid;
+ gap:2px;
+ padding:6px 9px;
+ background:var(--ap-field);
+ border:1px solid var(--ap-line);
+ border-inline-start:3px solid var(--ap-red);
+ border-radius:9px;
+ overflow-wrap:anywhere;
+}
+.ap-report-confirm strong:focus {outline:none}
+.ap-report-confirm p {margin:0;color:var(--ap-muted);font-size:.86rem}
+@media (max-width:760px) {
+ .ap-report-filters form {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ap-report-filter-actions {grid-column:1/-1}
+ .ap-account-reports .ap-report-row {grid-template-columns:minmax(0,1fr) auto}
+ .ap-report-meta {grid-row:2;grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ .ap-report-row-action {grid-column:2;grid-row:1}
+}
+@media (max-width:550px) {
+ .ap-account-report-dialog.adm-dialog-centered.adm-dialog-wide {inline-size:calc(100vw - 12px);max-block-size:calc(100dvh - 15px);border-radius:16px}
+ .ap-account-report-dialog>header {padding:7px 10px}
+ .ap-account-report-dialog .ap-dialog-body {padding:8px}
+ .ap-account-report-dialog .ap-dialog-footer {padding-inline:8px}
+ .ap-report-detail,.ap-report-account {grid-template-columns:minmax(0,1fr)}
+ .ap-report-account>.ap-report-badges {justify-content:start}
+ .ap-report-account-link>.ap-report-short-link {flex-basis:100%}
+ .ap-account-reports .ap-report-row {padding:10px;gap:8px}
+ .ap-report-row>.ap-report-identity {grid-column:1/-1}
+ .ap-report-row>.ap-report-meta {grid-row:2;grid-column:1;display:grid;justify-content:initial}
+ .ap-report-row>.ap-report-row-action {grid-row:2;align-self:end}
+ .ap-report-row>.ap-report-row-action .ap-button {padding-inline:9px}
+}
+@media (max-width:375px) {
+ .ap-account-reports .ap-report-row {grid-template-columns:minmax(0,1fr)}
+ .ap-report-row>.ap-report-row-action {grid-row:auto;grid-column:1;justify-self:stretch}
+ .ap-report-row>.ap-report-row-action .ap-button {width:100%}
+}

@@ -24,3 +24,12 @@ dist-ssr
 *.sw?
 .env
 .env.production
+.local-snapshots/
+.env.*
+!.env.example
+.local-development/
+.wrangler/
+supabase/.temp/
+
+# Local Netlify folder
+.netlify

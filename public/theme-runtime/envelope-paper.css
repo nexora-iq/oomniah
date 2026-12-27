@@ -1,0 +1,10 @@
+.folded-paper{transform:translateY(calc(-1 * var(--paper-rise,0px)));touch-action:none;cursor:grab}
+.folded-paper img{clip-path:inset(0 0 calc(100% - var(--paper-reveal,24%)));filter:drop-shadow(0 2px 3px #4c24066e)}
+.folded-paper::before{content:"";position:absolute;inset:23% 0 auto;height:3px;z-index:1;pointer-events:none;background:linear-gradient(#602c1028,#fff4d541)}
+.folded-paper:active{cursor:grabbing}
+.unfolded-paper{animation:oomnia-paper-unfold .64s cubic-bezier(.22,1,.36,1) both;transform-origin:50% 95%}
+@keyframes oomnia-paper-unfold{
+ from{opacity:.42;transform:perspective(850px) rotateX(-32deg) scaleY(.79);clip-path:inset(0 0 32%)}
+ to{opacity:1;transform:none;clip-path:inset(0)}
+}
+@media(prefers-reduced-motion:reduce){.unfolded-paper{animation:none}}

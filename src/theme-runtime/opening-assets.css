@@ -1,0 +1,6 @@
+.theme-slot-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35;pointer-events:none}
+.theme-slot-decoration,.theme-slot-preview{display:block;position:relative;max-width:min(220px,65vw);width:auto;max-height:90px;object-fit:contain;margin:0 auto .6rem;pointer-events:none}
+.theme-slot-warning{position:relative;display:block;margin:.5rem auto;text-align:center;font-size:.85rem;color:inherit}
+.gift-opening__card,.welcome-content{position:relative}
+.theme-welcome.theme-welcome-with-art{overflow-y:auto}
+.theme-welcome.theme-welcome-with-art .welcome-content{max-height:none}

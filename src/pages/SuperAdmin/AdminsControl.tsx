@@ -1,6 +1,8 @@
+import AdminSelect from '../../admin-experience/AdminSelect';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../supabase';
 import Swal from 'sweetalert2';
+import { SECURITY_RPC_V1 } from '../../security/client';
 import { 
   FaUsers, FaUserPlus, FaBuilding, FaUserShield, 
   FaBan, FaCheckCircle, FaInfoCircle, FaSpinner, 
@@ -62,7 +64,7 @@ export default function StaffManager() {
     setLoading(true);
     
     // استخدام الدالة الذكية اللي زرعناها بالـ SQL للبحث عن الإيميل والربط
-    const { error: rpcError } = await supabase.rpc('link_staff_profile', {
+    const { error: rpcError } = await supabase.rpc(SECURITY_RPC_V1 ? 'oomniah_link_staff_v1' : 'link_staff_profile', {
       p_email: email,
       p_fullname: fullname,
       p_page_id: selectedPageId
@@ -80,7 +82,9 @@ export default function StaffManager() {
   };
 
   const toggleBlock = async (id: string, isBlocked: boolean) => {
-    const { error } = await supabase.from('profiles').update({ is_blocked: !isBlocked }).eq('id', id);
+    const { error } = SECURITY_RPC_V1
+      ? await supabase.rpc('oomniah_admin_profile_v1', { p_id: id, p_patch: { is_blocked: !isBlocked } })
+      : await supabase.from('profiles').update({ is_blocked: !isBlocked }).eq('id', id);
     if (error) {
       Toast.fire({ icon: 'error', title: 'حدث خطأ أثناء تغيير حالة الموظف.' });
     } else {
@@ -144,9 +148,9 @@ export default function StaffManager() {
         </div>
         <div>
           <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569', display: 'block', marginBottom: '5px' }}>تخصيص لفرع</label>
-          <select required value={selectedPageId} onChange={e => setSelectedPageId(e.target.value)} className="input-style">
+          <AdminSelect required value={selectedPageId} onChange={e => setSelectedPageId(e.target.value)} className="input-style">
             {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
+          </AdminSelect>
         </div>
         <button type="submit" disabled={loading || branches.length === 0} className="btn-submit">
           {loading ? <FaSpinner className="spin" style={{ fontSize: '18px' }} /> : <><FaUserPlus /> ربط الموظف</>}

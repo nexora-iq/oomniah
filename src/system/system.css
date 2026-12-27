@@ -1,0 +1,17 @@
+.system-workspace{min-width:0}.system-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1rem}.system-details dt{font-weight:700}.system-details dd{margin:.4rem 0;overflow-wrap:anywhere}.system-workspace .sa-surface{margin-block:1rem}.system-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem}.system-checks article{padding:1rem}.system-workspace nav{display:flex;flex-wrap:wrap;gap:.6rem}.system-workspace button,.system-workspace a.sa-button{margin:.2rem}.system-workspace h2{font-size:1.15rem}.system-checks [data-state=problem],.system-checks [data-state=unavailable]{color:#b91c1c}.system-checks [data-state=ok]{color:#0f766e}
+
+.admin-premium .system-workspace .adm-system-panel h2,.admin-premium .om-scheduler-note h2{display:flex;align-items:center;gap:8px}
+.admin-premium .system-checks .ap-section-heading{gap:8px;align-items:start}
+.admin-premium .system-checks .ap-section-heading h2{margin:0}
+.admin-premium .om-scheduler-note{display:grid;gap:8px;justify-items:start}
+
+.admin-premium .om-settings-account,.admin-premium .om-settings-shortcuts{display:grid;align-content:start;gap:14px;padding:18px}
+.om-settings-account h2,.om-settings-shortcuts h2{display:flex;align-items:center;gap:8px;margin:0;color:var(--ap-ink)}
+.om-settings-account .ap-button{justify-self:start}
+.om-settings-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.admin-premium .om-setting-link{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:16px;text-decoration:none;color:var(--ap-ink)}
+.om-setting-link:hover{border-color:var(--ap-red)}
+.om-setting-link span{display:grid;gap:4px}.om-setting-link small{color:var(--ap-muted)}
+.om-build-info summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:700}
+.om-build-info summary::after{content:'+';margin-inline-start:auto}.om-build-info[open] summary::after{content:'−'}
+.om-build-info .system-details{margin-block:12px 0}

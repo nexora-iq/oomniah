@@ -1,0 +1,4 @@
+// Only explicit transactional rejections clear a saved intent. A network error,
+// lost reply or idempotency conflict must retain the original operation key.
+const rolledBack=new Set(['STAFF_INPUT_INVALID','STAFF_ROLE_PERMISSIONS_INVALID','STAFF_VERSION_CHANGED','AUTHORITY_REVISION_STALE','STAFF_ROLE_EXPIRING_GRANT_CONFLICT','STAFF_SALARY_FUTURE_CHANGE_REQUIRED','STAFF_SALARY_HISTORY_PROTECTED','STAFF_SALARY_MONTH_INVALID','STAFF_SALARY_FORBIDDEN','STAFF_FORBIDDEN','STAFF_OWNER_ONLY','STAFF_TARGET_INVALID','STAFF_EMAIL_UNAVAILABLE','STAFF_INVITE_ROLE_CHANGED','STAFF_INVITE_STATE','INVITE_UNAVAILABLE','FINANCE_AMOUNT','FINANCE_OVERPAY','TREASURY_INSUFFICIENT','WALLET_NOT_READY','FINANCE_PERIOD_CLOSED','STAFF_MONTHLY_CONTRACT_REQUIRED','RATE_LIMITED']);
+export function definitiveCommandRejection(error:unknown){const e=error as{code?:string;sqlstate?:string};return rolledBack.has(e?.code??'')||['23505','23514','22P02','22007','22008'].includes(e?.sqlstate??'');}

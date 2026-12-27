@@ -1,0 +1,18 @@
+.website-editor{color:var(--sa-text,inherit);max-width:100%;overflow-wrap:anywhere}
+.website-editor fieldset{padding:0;border:0;min-width:0;margin:1rem 0}
+.website-editor label{display:grid;gap:.3rem;margin:.5rem 0}
+.website-editor input:not([type=checkbox]),.website-editor select,.website-editor textarea{width:100%;max-width:100%;min-width:0;color:inherit;background:var(--sa-surface,#fff);border:1px solid var(--sa-line,#ccc);border-radius:8px;padding:.55rem;box-sizing:border-box}
+.website-editor textarea{min-height:5rem;resize:vertical}
+.website-editor button{border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;padding:.55rem .7rem;margin:.2rem;font:inherit;cursor:pointer}
+.website-editor button:disabled{opacity:.45;cursor:default}
+.website-editor button[aria-pressed=true]{background:#a41c22;color:white}
+.cms-row{border:1px solid var(--sa-line,#cbd5e1);border-radius:10px;padding:.75rem;margin:.5rem 0}
+.cms-row summary{font-weight:700;cursor:pointer}
+.cms-actions{margin-top:1rem;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.cms-preview-surface{border:1px solid currentColor;border-radius:12px;background:white;color:#172033;overflow:hidden}
+.cms-accounts{padding-inline-start:1rem}
+.cms-preview-scroll{overflow-x:auto}
+.cms-preview-surface{box-sizing:border-box}
+.cms-occasions ol{padding-inline-start:1.5rem}
+.cms-occasions li{margin-block:.4rem}
+.cms-occasions label{display:inline-flex;align-items:center;gap:.4rem;margin-inline-end:.5rem}
