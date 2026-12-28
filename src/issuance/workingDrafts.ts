@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {supabase} from '../supabase';
+import {supabase,supabaseRpcRequest} from '../supabase';
 import type {DirectPhoto} from '../operations/DirectPhotos';
 
 export type DraftRow={id:string;name:string;version:number;created_at:string;updated_at:string;theme_id?:string};
@@ -12,7 +12,27 @@ function draftJson(content:unknown,media:Media){
   return Object.fromEntries(Object.keys(fields).sort().map(key=>[key,fields[key]]));
  });
 }
-export type DraftAccess={revision:string;account?:string};
+export type DraftAccess={revision:string;account?:string;accessToken?:string};
+const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+
+// Only the opaque draft ID stays on the device. All content is protected by the draft RPC.
+export function recentWorkingDraft(scope:string){
+ try{
+  const key='oomniah:working-draft:'+scope;
+  const id=sessionStorage.getItem(key)??localStorage.getItem(key);
+  return id&&uuid.test(id)?id:undefined;
+ }catch{return undefined;}
+}
+
+function rememberDraft(scope:string,id:string){
+ const key='oomniah:working-draft:'+scope;
+ try{sessionStorage.setItem(key,id);localStorage.setItem(key,id);}catch{/* The draft still appears in the account's draft list. */}
+}
+
+export function forgetWorkingDraft(scope:string,id:string){
+ const key='oomniah:working-draft:'+scope;
+ try{for(const storage of [sessionStorage,localStorage])if(storage.getItem(key)===id)storage.removeItem(key);}catch{/* The next authorized lookup validates the ID. */}
+}
 const messages:Record<string,string>={
  DRAFT_CONFLICT:'تم تعديل المسودة من جلسة أخرى. افتحها من القائمة لتحميل التعديلات الأخيرة.',
  DRAFT_MEDIA_UNAVAILABLE:'بعض الصور لم تعد متاحة. راجع الصور ثم أعد الحفظ.',
@@ -21,10 +41,21 @@ const messages:Record<string,string>={
  DRAFT_NOT_FOUND:'هذه المسودة لم تعد متاحة لحسابك.',
 };
 
-export async function workingDraft<T>(access:DraftAccess,action:string,input:Record<string,unknown>={},signal?:AbortSignal):Promise<T>{
- const query=supabase.rpc('oomniah_gift_working_drafts_v1',{p_revision:access.revision,p_account:access.account??null,p_action:action,p_input:input});
- const {data,error}=await (signal?query.abortSignal(signal):query);
- if(error)throw Object.assign(Error(messages[error.message]??'تعذّر إكمال إجراء المسودة. تحقق من اتصالك وصلاحية الحساب.'),{code:error.message});
+function draftFailure(code:string,status?:number){
+ return Object.assign(Error(messages[code]??'تعذّر إكمال إجراء المسودة. تحقق من اتصالك وصلاحية الحساب.'),{code,status});
+}
+
+export async function workingDraft<T>(access:DraftAccess,action:string,input:Record<string,unknown>={},signal?:AbortSignal,keepalive=false):Promise<T>{
+ const args={p_revision:access.revision,p_account:access.account??null,p_action:action,p_input:input};
+ if(access.accessToken){
+  const response=await supabaseRpcRequest('oomniah_gift_working_drafts_v1',args,access.accessToken,{signal,keepalive});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok)throw draftFailure(data?.message??data?.code??'DRAFT_REQUEST_FAILED',response.status);
+  return data as T;
+ }
+ const query=supabase.rpc('oomniah_gift_working_drafts_v1',args);
+ const {data,error,status}=await (signal?query.abortSignal(signal):query);
+ if(error)throw draftFailure(error.message,status);
  return data as T;
 }
 
@@ -42,64 +73,110 @@ export async function loadDraftPhotos(access:DraftAccess,id:string,kind?:string)
  }catch(error){photos.forEach(photo=>URL.revokeObjectURL(photo.preview));throw error;}
 }
 
-export function useWorkingDraft<T>(access:DraftAccess,content:T,media:Media,paused=false){
- const [active,setActive]=useState<DraftRow>(),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const current=useRef<DraftRow|undefined>(undefined),last=useRef(''),inFlight=useRef<Promise<void>|null>(null),conflict=useRef(false);
- const createId=useRef('');
- const value=draftJson(content,media);
- const latest=useRef(value);latest.current=value;
- const allowed=useRef(!paused);allowed.current=!paused;
- const opened=useRef(0);
+const saveRetryDelays=[500,1400];
+const temporarySaveError=(failure:unknown)=>{
+ const {name,status,code}=failure as {name?:string;status?:number;code?:string};
+ return name==='TypeError'||name==='TimeoutError'||status===0||status===408||status===429||(status!==undefined&&status>=500)||
+  ['PGRST000','PGRST001','PGRST002','PGRST003'].includes(code??'');
+};
 
- useEffect(()=>()=>{opened.current++;},[]);
- async function save(name?:string){
+type Autosave={scope:string;edited:boolean;name:string};
+
+export function useWorkingDraft<T>(access:DraftAccess,content:T,media:Media,paused:boolean,autosave:Autosave){
+ const [active,setActive]=useState<DraftRow>(),[busy,setBusy]=useState(false),[error,setError]=useState(''),[completed,setCompleted]=useState(0);
+ const current=useRef<DraftRow|undefined>(undefined),last=useRef(''),inFlight=useRef<Promise<void>|null>(null),conflict=useRef(false);
+ const createId=useRef(''),generation=useRef(0),finalized=useRef(false);
+ const value=draftJson(content,media);
+ const latest=useRef({value,access,paused,autosave});latest.current={value,access,paused,autosave};
+
+ useEffect(()=>()=>{generation.current++;},[]);
+
+ async function save(name?:string,leaving=false){
+  const atStart=generation.current;
   const running=inFlight.current;
-  if(running){await running;if(inFlight.current&&inFlight.current!==running)return;}
-  if(inFlight.current===running)inFlight.current=null;
-  if(conflict.current||!allowed.current)return;
-  const previous=current.current;
-  if(!previous&&!name)return;
-  const snapshot=latest.current;
+  if(running){
+   if(leaving)return;
+   await running;
+   if(inFlight.current||atStart!==generation.current)return;
+  }
+  const {value:snapshot,access:authorized,paused:hold,autosave:mode}=latest.current;
+  if(conflict.current||hold||finalized.current||!authorized.accessToken||(!current.current&&!mode.edited&&!name))return;
   if(!name&&last.current===snapshot)return;
-  const generation=opened.current;
+  if(leaving&&new TextEncoder().encode(snapshot).length>60000)return;
+  const previous=current.current;
+  const id=previous?.id??(createId.current||=crypto.randomUUID());
+  const fields=JSON.parse(snapshot) as {content:T;batch?:string;photos:string[]};
+  const draftName=name??previous?.name??mode.name;
+  rememberDraft(mode.scope,id);
   const operation=(async()=>{
-   setBusy(true);setError('');
-   try{
-    const id=previous?.id??(createId.current||=crypto.randomUUID());
-    const row=await workingDraft<DraftRow>(access,'save',{...JSON.parse(snapshot),id,name:name??previous?.name,version:previous?.version});
-    if(generation!==opened.current)return;
-    last.current=snapshot;current.current=row;setActive(row);
-   }catch(failure){
-    if(generation!==opened.current)return;
-    conflict.current=(failure as {code?:string}).code==='DRAFT_CONFLICT';
-    setError((failure as Error).message);
-   }finally{if(generation===opened.current)setBusy(false);}
+   if(!leaving){setBusy(true);setError('');}
+   for(let attempt=0;;attempt++){
+    try{
+     let row:DraftRow;
+     try{
+      row=await workingDraft<DraftRow>(authorized,'save',{...fields,id,name:draftName,version:previous?.version},
+       leaving?undefined:AbortSignal.timeout(10000),leaving);
+     }catch(failure){
+      if((failure as {code?:string}).code!=='DRAFT_CONFLICT'||leaving)throw failure;
+      // A lost save response may have already committed the exact snapshot.
+      const saved=await workingDraft<Draft<T>>(authorized,'load',{id},AbortSignal.timeout(7000));
+      if(saved.name!==draftName||draftJson(saved.content,{photo_batch:fields.batch,photo_ids:saved.photo_ids})!==snapshot)throw failure;
+      row=saved;
+     }
+     if(atStart===generation.current){last.current=snapshot;current.current=row;setActive(row);setError('');}
+     break;
+    }catch(failure){
+     if(atStart!==generation.current||leaving)break;
+     if(!temporarySaveError(failure)||attempt>=saveRetryDelays.length){
+      conflict.current=(failure as {code?:string}).code==='DRAFT_CONFLICT';
+      setError((failure as Error).message);break;
+     }
+     await new Promise(resolve=>setTimeout(resolve,saveRetryDelays[attempt]));
+     if(atStart!==generation.current||finalized.current)break;
+    }
+   }
   })();
   inFlight.current=operation;
-  try{await operation;}finally{if(inFlight.current===operation)inFlight.current=null;}
+  try{await operation;}finally{
+   if(inFlight.current===operation)inFlight.current=null;
+   if(atStart===generation.current&&!leaving){setBusy(false);if(last.current===snapshot)setCompleted(n=>n+1);}
+  }
  }
+
  useEffect(()=>{
-  if(!active||paused||value===last.current||conflict.current)return;
-  const timer=setTimeout(()=>void save(),850);
+  if(paused||!access.accessToken||(!active&&!autosave.edited)||value===last.current||conflict.current)return;
+  const timer=setTimeout(()=>void save(),380);
   return()=>clearTimeout(timer);
-  // Save uses the latest snapshot and server version at the time it runs.
+ // The save callback reads the latest authorized snapshot and serialized server version.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[value,active?.version,paused,access.accessToken,autosave.edited,completed]);
+ useEffect(()=>{
+  const online=()=>void save();
+  const leaving=()=>{if(document.hidden)void save(undefined,true);};
+  window.addEventListener('online',online);window.addEventListener('pagehide',leaving);
+  document.addEventListener('visibilitychange',leaving);
+  return()=>{window.removeEventListener('online',online);window.removeEventListener('pagehide',leaving);document.removeEventListener('visibilitychange',leaving);};
+  // The event callbacks read the current authorized snapshot from the ref.
   // eslint-disable-next-line react-hooks/exhaustive-deps
- },[value,active?.version,paused]);
+ },[]);
+
  function bind(row:DraftRow,snapshot:T,initialMedia:Media){
-  opened.current++;conflict.current=false;createId.current='';current.current=row;
+  generation.current++;finalized.current=false;conflict.current=false;createId.current='';current.current=row;
   last.current=draftJson(snapshot,initialMedia);
-  setActive(row);setBusy(false);setError('');
+  rememberDraft(autosave.scope,row.id);setActive(row);setBusy(false);setError('');
  }
  function detach(){
-  opened.current++;conflict.current=false;createId.current='';current.current=undefined;last.current='';
+  const id=current.current?.id??createId.current;
+  if(id)forgetWorkingDraft(autosave.scope,id);
+  generation.current++;finalized.current=false;conflict.current=false;createId.current='';current.current=undefined;last.current='';
   setActive(undefined);setError('');setBusy(false);
  }
  async function finish(){
-  allowed.current=false;
+  finalized.current=true;
   await inFlight.current;
   const draft=current.current;
-  detach();
-  if(draft)await workingDraft(access,'delete',{id:draft.id,version:draft.version}).catch(()=>{});
+  detach();finalized.current=true;
+  if(draft)await workingDraft(latest.current.access,'delete',{id:draft.id,version:draft.version}).catch(()=>{});
  }
- return {active,busy,error,save,bind,detach,finish};
+ return {active,busy,error,dirty:!finalized.current&&(autosave.edited||!!active)&&value!==last.current,save,bind,detach,finish};
 }

@@ -6,6 +6,7 @@ import './polish10.css';
 import{useContext,useEffect,useId,useRef,useState,type ReactNode}from'react';import{X,LoaderCircle,ArrowUpLeft,Copy,MessageCircle,RefreshCw,Inbox}from'lucide-react';import{contactLinks}from'./model';
 import{CountUp}from'./CountUp';
 import{useReducedMotion}from'./motion';
+import {AgentSessionRecheckContext} from '../authority/client';
 export function Button({children,onClick,disabled=false,busy=false,kind='primary',type='button'}:{children:ReactNode;onClick?:()=>void;disabled?:boolean;busy?:boolean;kind?:'primary'|'quiet'|'danger'|'positive';type?:'button'|'submit'}){
   return <button type={type} className={'ap-button ap-'+kind} disabled={disabled||busy} aria-busy={busy||undefined} onClick={onClick}>{busy&&<LoaderCircle className="adm-spin" size={18}/>} {children}</button>;
 }
@@ -18,7 +19,7 @@ export function ErrorState({message,retry}:{message:string;retry:()=>void}){retu
 export function Modal({title,children,onClose,wide=false,closeDisabled=false,dismissOnBackdrop=false,fitContent=false,sheet=false,center=false,className='',footer}:{title:string;children:ReactNode;onClose:()=>void;wide?:boolean;closeDisabled?:boolean;dismissOnBackdrop?:boolean;fitContent?:boolean;sheet?:boolean;center?:boolean;className?:string;footer?:(close:()=>void)=>ReactNode}){
   const ref=useRef<HTMLDialogElement>(null),closing=useRef(false),backdrop=useRef(false);
   const timer=useRef<ReturnType<typeof setTimeout>>(undefined);
-  const id=useId(),reduced=useReducedMotion(),appearance=useContext(AdminAppearance);
+  const id=useId(),reduced=useReducedMotion(),appearance=useContext(AdminAppearance),verification=useContext(AgentSessionRecheckContext);
   useEffect(()=>{const dialog=ref.current,previous=document.activeElement;dialog?.showModal();return()=>{clearTimeout(timer.current);dialog?.close();if(previous instanceof HTMLElement&&previous.isConnected)previous.focus();};},[]);
   function close(){
     if(closing.current||closeDisabled)return;
@@ -35,8 +36,9 @@ export function Modal({title,children,onClose,wide=false,closeDisabled=false,dis
       }backdrop.current=false;}}
       onCancel={event=>{event.preventDefault();if(!event.currentTarget.querySelector('.adm-select [aria-expanded=true], .adm-date [aria-expanded=true]'))close();}}>
     <header><h2 id={id}>{title}</h2><button autoFocus type="button" className="ap-icon" disabled={closeDisabled} onClick={close} aria-label="إغلاق النافذة"><X size={22}/></button></header>
-    <div className="ap-dialog-body">{children}</div>
-    {footer&&<footer className="ap-dialog-footer">{footer(close)}</footer>}
+    {verification&&<p className="aw-session-recheck" role="status">{verification.error} <button type="button" onClick={verification.retry}>إعادة التحقق</button></p>}
+    <div className="ap-dialog-body" inert={!!verification}>{children}</div>
+    {footer&&<footer className="ap-dialog-footer" inert={!!verification}>{footer(close)}</footer>}
   </dialog>,document.body);
 }
 export function Contacts({phone,email,instagram,tiktok}:{phone?:string;email?:string;instagram?:string;tiktok?:string}){const[notice,setNotice]=useState('');const links=contactLinks({phone,email,instagram,tiktok});return <div className="ap-contacts">{links.map(l=><span key={l.label}><a className="ap-contact" href={l.href} target={l.href.startsWith('https:')?'_blank':undefined} rel="noopener noreferrer"><MessageCircle size={14}/>{l.label}</a><button className="ap-icon" aria-label={'نسخ '+l.label} onClick={()=>void navigator.clipboard.writeText(l.copy).then(()=>setNotice('تم النسخ')).catch(()=>setNotice('تعذر النسخ؛ استخدم وسيلة التواصل الظاهرة.'))}><Copy size={13}/></button></span>)}{!links.length&&phone&&<Button kind="quiet" onClick={()=>void navigator.clipboard.writeText(phone).then(()=>setNotice('تم نسخ المعرف')).catch(()=>setNotice('تعذر النسخ'))}>نسخ وسيلة التواصل</Button>}{notice&&<span role="status" className="ap-toast">{notice}</span>}</div>;}

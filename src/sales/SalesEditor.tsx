@@ -3,13 +3,13 @@ import {CheckCircle2,Eye,Gift,Image,Search,Wallet} from 'lucide-react';
 import {Button,ErrorState,Loading,Modal} from '../admin-experience/ui';
 import {ChoiceDialog,FloatingField,GenderChoice,GiftMessage,PackageChoice} from '../issuance/GiftFormControls';
 import {DraftButton} from '../issuance/DraftWorkspace';
-import {loadDraftPhotos,useWorkingDraft,workingDraft,type Draft} from '../issuance/workingDrafts';
+import {forgetWorkingDraft,loadDraftPhotos,recentWorkingDraft,useWorkingDraft,workingDraft,type Draft} from '../issuance/workingDrafts';
 import {Art,WorkspaceThemeCard} from '../agent-workspace/components';
 import MusicPicker from '../music/MusicPicker';
 import {giftMusicUrl,musicInput,previewMusic,type MusicSelection} from '../music/api';
 import {isCurrentGiftTheme,themeDisplayName} from '../theme-management/displayNames';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
-import {useAuthoritySession} from '../authority/client';
+import {useAuthorityCredential,useAuthoritySession} from '../authority/client';
 import {giftThemeCapabilities} from '../theme-management/definitions';
 import {EMPTY_FORM,formErrors,giftUrl,type GiftForm} from '../pages/pos/workspaceModel';
 import {Link} from 'react-router-dom';
@@ -29,12 +29,14 @@ import {useSalesMedia} from './useSalesMedia';
 import {salesContext,salesRpc,type SalesContext,type SalesKind,type SalesReceipt,type SalesRow} from './api';
 const kindName={paid:'هدية للبيع',free:'هدية مجانية',studio:'هدية للتصوير'};
 const issueChoices=Object.entries(kindName).map(([value,label])=>({value,label,detail:value==='studio'?'خمس دقائق من وقت الإنشاء':value==='free'?'دون تسجيل بيع':undefined}));
-type SalesDraft={kind:SalesKind;form:GiftForm;music?:MusicSelection;qr:boolean;qrDesign?:QrDesign;couponCode:string;customer?:{name:string;contact:string};channels:typeof defaultChannels;wallet:string;paidPlan:string};
+type SalesDraft={kind:SalesKind;form:GiftForm;music?:MusicSelection;qr:boolean;qrDesign?:QrDesign;couponCode:string;couponApplied?:boolean;customer?:{name:string;contact:string};channels:typeof defaultChannels;wallet:string;paidPlan:string};
 const salesMethods=['zaincash','mastercard','asia_balance','atheer_balance','cash'];
 export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,onClose}:{kind:SalesKind;editing?:SalesRow;draftId?:string;onChanged:()=>void;onClose?:()=>void}){
  const [kind,setKind]=useState(initialKind);
  const paidPlan=useRef('daily');
  const authority=useAuthoritySession()!,revision=authority.revision??'',user=authority.user_id;
+ const accessToken=useAuthorityCredential(),draftAccess={revision,accessToken},scope=user+':sales';
+ const [resumeId]=useState(()=>draftId??(!editing?recentWorkingDraft(scope):undefined));
  const [storedAudio,setStoredAudio]=useState<Blob>(),[music,setMusic]=useState<MusicSelection>(),[removeMusic,setRemoveMusic]=useState(false);
  const [themeSearch,setThemeSearch]=useState(''),[category,setCategory]=useState('الكل'),[photosOpen,setPhotosOpen]=useState(false);
  const currentLibrary=editing?.library_music??'';
@@ -46,7 +48,7 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
  const [qrSaved,setQrSaved]=useState(false);
  const [wallet,setWallet]=useState(''),[pending,setPending]=useState(false),[notice,setNotice]=useState(''),[definitiveFailure,setDefinitiveFailure]=useState(false);
  const media=useSalesMedia(user,revision,kind),lock=useRef(false);
- const [restoring,setRestoring]=useState(!!draftId),[restoreError,setRestoreError]=useState(''),[restoreRetry,setRestoreRetry]=useState(0);
+ const [restoring,setRestoring]=useState(!!resumeId),[restoreError,setRestoreError]=useState(''),[restoreRetry,setRestoreRetry]=useState(0);
  const content=(editing as SalesRow&{content?:{photo_ids?:string[];song_id?:string}}|undefined)?.content;
  const [oldPhotos,setOldPhotos]=useState<string[]>(content?.photo_ids??[]),[keepOldSong,setKeepOldSong]=useState(!!content?.song_id);
  const store=useCallback(()=>intentStore(sessionStorage,'oomniah:sales:'+user+':'+kind+(editing?':edit:'+editing.id:'')),[user,kind,editing]);
@@ -54,27 +56,37 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
  const appliedWallets=(context?.wallets??[]).filter(wallet=>salesMethods.includes(wallet.method)).toSorted((a,b)=>salesMethods.indexOf(a.method)-salesMethods.indexOf(b.method));
  const selectedWallet=appliedWallets.find(item=>item.id===wallet);
  const selected=context?.themes.find(x=>x.id===form.theme_id),cap=giftThemeCapabilities(selected?.slug??editing?.theme_slug);
- const snapshot:SalesDraft={kind,form,music,qr,qrDesign,couponCode,customer,channels,wallet,paidPlan:kind==='studio'?paidPlan.current:form.duration_type};
- const draft=useWorkingDraft({revision},snapshot,media.payload(),!authority.owner||restoring||!!editing||busy||media.busy||!!success||pending);
+ const snapshot:SalesDraft={kind,form,music,qr,qrDesign,couponCode,couponApplied:!!coupon,customer,channels,wallet,paidPlan:kind==='studio'?paidPlan.current:form.duration_type};
+ const edited=Boolean(form.theme_id||form.sender_name||form.recipient_name||form.message||form.song_url||music||qr||couponCode||customer.contact||channels.source||wallet||media.photos.length);
+ const draft=useWorkingDraft(draftAccess,snapshot,media.payload(),!authority.owner||restoring||!!restoreError||!!editing||busy||media.busy||!!success||pending,
+  {scope,edited,name:'مسودة بيع تلقائية'});
  useEffect(()=>{
-  if(!draftId)return;
+  if(!resumeId)return;
   let live=true;setRestoring(true);setRestoreError('');
-  void workingDraft<Draft<SalesDraft>>({revision},'load',{id:draftId}).then(async record=>{
+  void workingDraft<Draft<SalesDraft>>(draftAccess,'load',{id:resumeId}).then(async record=>{
    const value=record.content;
    if(!['paid','free','studio'].includes(value.kind))throw Error('تعذّر قراءة نوع المسودة.');
-   const restored=await loadDraftPhotos({revision},record.id,value.kind);
+   const restoredCoupon=value.couponCode&&value.couponApplied&&value.kind==='paid'?await salesContext(revision,value.kind).then(c=>
+    salesRpc<{discount_type:string;discount_value:number}>('oomniah_issuance_discount_v2',{p_account:c.accountId,p_revision:revision,p_code:value.couponCode,p_theme:value.form.theme_id}))
+    .catch(()=>null):null;
+   const restored=await loadDraftPhotos(draftAccess,record.id,value.kind);
    if(!live){restored.photos.forEach(photo=>URL.revokeObjectURL(photo.preview));return;}
    paidPlan.current=value.paidPlan??'daily';
    setKind(value.kind);setForm({...EMPTY_FORM,...value.form});setMusic(value.music);setRemoveMusic(false);
-   setQr(value.qr);setQrDesign(value.qrDesign??defaultQrDesign);setCouponCode(value.couponCode);setCoupon(null);
-   setCustomer(value.customer??{name:'',contact:''});setChannels(value.channels);setWallet(value.wallet);
+   setQr(value.qr);setQrDesign(value.qrDesign??defaultQrDesign);setCouponCode(value.couponCode??'');setCoupon(restoredCoupon);
+   if(value.couponApplied&&!restoredCoupon)setNotice('أُعيد كود الخصم المحفوظ. تحقق من صلاحيته قبل إصدار الهدية.');
+   setCustomer(value.customer??{name:'',contact:''});setChannels(value.channels??{...defaultChannels,source:''});setWallet(value.wallet??'');
    media.restore(restored.batch,restored.photos);
    draft.bind(record,value,{photo_batch:restored.batch,photo_ids:restored.photos.map(photo=>photo.id)});
-  }).catch((failure:Error)=>{if(live)setRestoreError(failure.message);}).finally(()=>{if(live)setRestoring(false);});
+  }).catch((failure:Error&{code?:string})=>{
+   if(!live)return;
+   if(!draftId&&failure.code==='DRAFT_NOT_FOUND'){forgetWorkingDraft(scope,resumeId);return;}
+   setRestoreError(failure.message);
+  }).finally(()=>{if(live)setRestoring(false);});
   return()=>{live=false;};
   // Draft selection uniquely identifies the initial restore.
   // eslint-disable-next-line react-hooks/exhaustive-deps
- },[draftId,revision,restoreRetry]);
+ },[resumeId,revision,restoreRetry]);
  const draftControl=authority.owner&&!editing?<DraftButton draft={draft} disabled={busy||media.busy||pending||restoring}/>:null;
  const plans=(context?.plans??[]).filter(p=>Boolean(p.capture)===(kind==='studio'));
  const plan=plans.find(p=>p.code===form.duration_type),photoUnit=Number(context?.addons?.photo_iqd??0),photoLimit=Math.max(0,Math.min(20,context?.addons?.photo_limit??20)-oldPhotos.length),photoCount=oldPhotos.length+media.photos.length;
@@ -114,7 +126,9 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
   if(paid&&(!context.can_receive||!selectedWallet||!channelsValid(payment)||quote.finalPrice<=0)){
    setError('اختر حساب الدفع الصحيح وراجع بيانات البيع. الهدية المجانية لها مسار مستقل.');return;
   }
-  lock.current=true;setBusy(true);setDefinitiveFailure(false);try{
+  lock.current=true;setDefinitiveFailure(false);try{
+   if(!editing&&!pending)await draft.save();
+   setBusy(true);
    if(!editing&&media.photos.length)await media.align();
    const songId=keepOldSong?content?.song_id:undefined;
    const input={...form,...media.payload(),photo_ids:[...oldPhotos,...media.photos.map(x=>x.id)],song_id:songId??null,song_url:keepOldSong||removeMusic?'':form.song_url,...(music||removeMusic||!editing?musicInput(music):{})};
@@ -128,7 +142,7 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
    const rpc=cloudflareOrigin(location.origin)?'oomniah_sales_issue_cloudflare_v1':'oomniah_sales_issue_v1';
    const r=await salesRpc<SalesReceipt>(rpc,{p_revision:revision,p_request:id,p_kind:kind,p_input:issue,p_receipt:receipt});
    if(r.outcome!=='issued'||(paid&&r.platform_receipt_confirmed!==true))throw Error('تعذّر تأكيد النتيجة. تحقّق من المحاولة قبل إنشاء هدية أخرى.');
-   setQrSaved(false);setSuccess({...r,with_barcode:paid&&qr});if(!paid||!qr||!isShortGiftToken(r.short_id)){store().markDelivered();setPending(false);}if(draft.active)void draft.finish();onChanged();
+   setQrSaved(false);setSuccess({...r,with_barcode:paid&&qr});if(!paid||!qr||!isShortGiftToken(r.short_id)){store().markDelivered();setPending(false);}void draft.finish();onChanged();
   }catch(e){
    setError((e as Error).message);
    const failure=e as {rollback?:boolean;code?:string};

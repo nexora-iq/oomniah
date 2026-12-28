@@ -5,6 +5,13 @@ const supabaseUrl = import.meta.env.MODE==='first-wish-review'?location.origin:i
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 if(import.meta.env.DEV)assertDevelopmentTarget(supabaseUrl,supabaseAnonKey);
 
+export function supabaseRpcRequest(name:string,args:Record<string,unknown>,accessToken:string,options:Pick<RequestInit,'signal'|'keepalive'>={}){
+ return fetch(new URL('/rest/v1/rpc/'+name,supabaseUrl),{
+  method:'POST',headers:{apikey:supabaseAnonKey,Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
+  body:JSON.stringify(args),cache:'no-store',referrerPolicy:'no-referrer',...options,
+ });
+}
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,

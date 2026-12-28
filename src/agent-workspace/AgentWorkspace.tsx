@@ -27,7 +27,7 @@ import MoneyInput from '../shared/MoneyInput';
 import FileUpload from '../shared/FileUpload';
 import {defaultQrDesign,type QrDesign} from '../qr/design';
 import {supabase} from '../supabase';
-import {AuthoritySessionContext} from '../authority/client';
+import {useAuthorityCredential,AuthoritySessionContext} from '../authority/client';
 import {AgentAccount} from '../agent-onboarding/AgentPages';
 import AdminMfa from '../agent-onboarding/AdminMfa';
 import {createIssuanceRepository} from '../pages/pos/issuanceRepository';
@@ -57,7 +57,7 @@ import PasswordChange from './PasswordChange';
 import {durationLabel} from './format';
 import {ChoiceDialog,FloatingField,GenderChoice,GiftMessage,PackageChoice} from '../issuance/GiftFormControls';
 import DraftWorkspace,{DraftButton} from '../issuance/DraftWorkspace';
-import {loadDraftPhotos,useWorkingDraft,workingDraft,type Draft} from '../issuance/workingDrafts';
+import {forgetWorkingDraft,loadDraftPhotos,recentWorkingDraft,useWorkingDraft,workingDraft,type Draft} from '../issuance/workingDrafts';
 import type {OperationTarget} from './OperationDetails';
 import {agentGiftQuery} from './giftSearch';
 import type {Experience} from './Performance';
@@ -149,13 +149,20 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
  const financialAttempt=useFinancialAttempt(data?authority.user_id+':accounting:'+data.account_id:undefined);
  const direct=useDirectPhotos(context);
  const [photosDialog,setPhotosDialog]=useState(false);
- const draftAccess={revision:authority.revision??'',account:accountId};
- const draftState={form,qr,qrDesign,music,musicAwaiting,photosEnabled,contact,channels,couponCode};
+ const accessToken=useAuthorityCredential();
+ const draftAccess={revision:authority.revision??'',account:accountId,accessToken};
+ const draftScope=authority.user_id+':agent:'+accountId;
+ const draftState={form,qr,qrDesign,music,musicAwaiting,photosEnabled,contact,channels,couponCode,couponApplied:!!coupon};
  const [draftLoading,setDraftLoading]=useState(false);
  const draftLoad=useRef(false);
- const draft=useWorkingDraft(draftAccess,draftState,direct.payload(),!accountId||!context||busy||draftLoading||direct.busy||!!issued||!!lastPayload.current);
+ const edited=Boolean(form.theme_id||form.sender_name||form.recipient_name||form.message||music||qr||contact||channels.source||couponCode||direct.photos.length);
+ const draft=useWorkingDraft(draftAccess,draftState,direct.payload(),!accountId||!context||busy||draftLoading||direct.busy||!!issued||!!lastPayload.current,
+  {scope:draftScope,edited,name:'مسودة وكيل تلقائية'});
+ const [resumeRequested,setResumeRequested]=useState(false);
+ const resumeAttempt=useRef<string|undefined>(undefined);
+ const resumeId=accountId?recentWorkingDraft(draftScope):undefined;
  const draftButton=<DraftButton draft={draft} disabled={!context||draftLoading||busy||direct.busy||!!lastPayload.current}/>;
- async function openDraft(id:string){
+ async function openDraft(id:string,automatic=false){
   if(!accountId||!context||draftLoad.current)return;
   draftLoad.current=true;setDraftLoading(true);setError('');
   try{
@@ -163,17 +170,21 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
    const record=await workingDraft<Draft<typeof draftState>>(draftAccess,'load',{id});
    const saved=record.content;
    const available=context.themes.find(t=>t.id===saved.form.theme_id&&!t.agent_blocked)??null;
+   const restoredCoupon=saved.couponCode&&saved.couponApplied&&available?await repo.coupon(saved.couponCode,saved.form.theme_id).catch(()=>null):null;
    const loaded=await loadDraftPhotos(draftAccess,id);
    setIssued(null);request.current='';lastPayload.current=null;
    setForm(saved.form);setTheme(available);setQr(saved.qr);setQrDesign(saved.qrDesign);setMusic(saved.music);setMusicAwaiting(saved.musicAwaiting);
    setPhotosEnabled(saved.photosEnabled);setContact(saved.contact);
-   setChannels(saved.channels);setCouponCode(saved.couponCode);setCoupon(null);
+   setChannels(saved.channels??{...defaultChannels,source:''});setCouponCode(saved.couponCode??'');setCoupon(restoredCoupon);
+   if(saved.couponApplied&&!restoredCoupon)setToast('أُعيد كود الخصم المحفوظ. تحقق من صلاحيته قبل إصدار الهدية.');
    direct.restore(loaded.batch,loaded.photos);
    draft.bind(record,saved,{photo_batch:loaded.batch,photo_ids:loaded.photos.map(photo=>photo.id)});
    nav(available?'details':'themes');
    if(!available&&saved.form.theme_id)setToast('الثيم المحفوظ لم يعد متاحاً. اختر ثيماً آخر لاستكمال المسودة.');
-  }catch(failure){setError((failure as Error).message);}
-  finally{draftLoad.current=false;setDraftLoading(false);}
+  }catch(failure){
+   if(automatic&&(failure as {code?:string}).code==='DRAFT_NOT_FOUND')forgetWorkingDraft(draftScope,id);
+   else setError((failure as Error).message);
+  }finally{draftLoad.current=false;setDraftLoading(false);setResumeRequested(false);}
  }
  const refresh=useCallback(async(account?:string,filters?:{page?:number;search?:string;state?:string;from?:string;to?:string})=>{
   const id=account??data?.account_id;if(!id)return;
@@ -218,7 +229,15 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
  const issueIntent=intentKey?intentStore(sessionStorage,intentKey).read():null;
  const [failedIntent,setFailedIntent]=useState<string>();
  const hasIssueIntent=!!issueIntent&&!issueIntent.delivered&&issueIntent.id!==failedIntent;
- const needsCatalog=['drafts','method','themes','details','fill'].includes(page)||hasIssueIntent;
+ const needsCatalog=['drafts','method','themes','details','fill'].includes(page)||hasIssueIntent||resumeRequested;
+ useEffect(()=>{
+  if(!resumeId||!context||!accountId||!canIssue||hasIssueIntent||draft.active||(!resumeRequested&&page!=='method'&&page!=='themes'))return;
+  if(!resumeRequested&&resumeAttempt.current===resumeId)return;
+  resumeAttempt.current=resumeId;
+  void openDraft(resumeId,true);
+  // Reopen only when the current account and its catalog have been verified.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[context,accountId,canIssue,hasIssueIntent,resumeId,resumeRequested,page,draft.active]);
  const [keepFill,setKeepFill]=useState(page==='fill');
  const onOrderPage=['method','themes','details','fill'].includes(page);
  useEffect(()=>{if(page==='fill')setKeepFill(true);else if(!onOrderPage)setKeepFill(false);},[page,onOrderPage]);
@@ -311,21 +330,21 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
  async function copy(value:string){try{await navigator.clipboard.writeText(value);setToast('تم النسخ.');}catch{setError('تعذر النسخ. حدد النص وانسخه يدوياً.');}}
  function open(kind:Dialog,gift?:GiftRecord){if(kind==='gift'&&gift){navigate(recordPath('agent','gift',gift.id));return;}setError('');if(gift)setSelected(gift);if(kind==='qr')setQrGift((gift??selected)?.id);setDialog(kind);}
  const close=()=>{if(!lock.current&&!busy){setDialog(null);setError('');}};
- async function begin(){if(context)await repo.beginNew(context);else if(hasIssueIntent)throw Error('تحقق من نتيجة الطلب السابق قبل البدء.');draft.detach();request.current='';lastPayload.current=null;setIssued(null);setForm({...EMPTY_FORM,duration_type:plans[0]?.code??''});setQr(false);setQrDesign({...defaultQrDesign});setIssueFollowup(false);setTheme(null);setMusic(undefined);setMusicAwaiting(false);setPreviewAudio(undefined);setCoupon(null);setCouponCode('');setContact('');setChannels({...defaultChannels,source:''});setPhotosEnabled(false);direct.clear();nav('method');}
+ async function begin(){if(context)await repo.beginNew(context);else if(hasIssueIntent)throw Error('تحقق من نتيجة الطلب السابق قبل البدء.');if(resumeId)forgetWorkingDraft(draftScope,resumeId);draft.detach();request.current='';lastPayload.current=null;setIssued(null);setForm({...EMPTY_FORM,duration_type:plans[0]?.code??''});setQr(false);setQrDesign({...defaultQrDesign});setIssueFollowup(false);setTheme(null);setMusic(undefined);setMusicAwaiting(false);setPreviewAudio(undefined);setCoupon(null);setCouponCode('');setContact('');setChannels({...defaultChannels,source:''});setPhotosEnabled(false);direct.clear();nav('method');}
  function choose(t:Theme){if(t.agent_blocked)return;if(t.id!==theme?.id){setCoupon(null);setCouponCode('');}setTheme(t);setForm(f=>({...f,theme_id:t.id,duration_type:plans.some(p=>p.code===f.duration_type)?f.duration_type:plans[0]?.code??''}));}
  async function recover(){if(!context)return;const r=await repo.recover(context);if(r.outcome==='issued'&&r.result){setIssued(r.result);setQr(r.barcode);setIssueFollowup(false);nav('success');}else if(r.outcome==='failed'){setIssueFollowup(false);setToast('لم يكتمل الطلب السابق. يمكنك بدء طلب جديد.');}else setIssueFollowup(r.outcome!=='none');}
  async function confirm(){
   if(musicAwaiting||!context)return;
   // Keep the same immutable payload/key until the server resolves the attempt.
   if(!lastPayload.current){
-
+   await draft.save();
    const username=normalizeCustomerHandle(contact,channels.source);
    const orderChannels={...channels,source_other:channels.source==='other'?username:''};
    lastPayload.current={request_id:request.current||=crypto.randomUUID(),quote_revision:context.quoteRevision,theme_id:form.theme_id,duration_type:form.duration_type,
     sender_name:form.sender_name.trim(),recipient_name:form.recipient_name.trim(),recipient_gender:form.recipient_gender,message:form.message,song_url:'',...musicInput(music),
     with_barcode:qr,...(qr?{qr_design:qrDesign}:{}),discount_code:coupon?.code??null,...channelsPayload(orderChannels),acknowledged:true,...(direct.photos.length?direct.payload():{}),customer_name:username,customer_contact:username};
   }
-  try{const receipt=await repo.create(context,lastPayload.current);setIssued(receipt);setIssueFollowup(false);setDialog(null);if(draft.active)void draft.finish();nav('success');await refresh().catch(()=>setToast('هديتك جاهزة. تعذر تحديث القائمة الآن؛ يمكنك تحديثها لاحقاً.'));}catch(e){if((e as {needsFollowup?:boolean}).needsFollowup){setIssueFollowup(true);setDialog(null);}const code=(e as{code?:string}).code;if(code==='ORDER_SOURCE_AND_HANDLE_REQUIRED'){lastPayload.current=null;request.current='';setDialog(null);}if(code==='ISSUANCE_QUOTE_CHANGED'){lastPayload.current=null;request.current='';setDialog(null);const fresh=await repo.context(context.branchSlug??data!.branch_slug);setContext(fresh);setCoupon(null);const nextTheme=fresh.themes.find(item=>item.id===theme?.id&&!item.agent_blocked);if(nextTheme)setTheme(nextTheme);else nav('themes');}throw e;}
+  try{const receipt=await repo.create(context,lastPayload.current);setIssued(receipt);setIssueFollowup(false);setDialog(null);void draft.finish();nav('success');await refresh().catch(()=>setToast('هديتك جاهزة. تعذر تحديث القائمة الآن؛ يمكنك تحديثها لاحقاً.'));}catch(e){if((e as {needsFollowup?:boolean}).needsFollowup){setIssueFollowup(true);setDialog(null);}const code=(e as{code?:string}).code;if(code==='ORDER_SOURCE_AND_HANDLE_REQUIRED'){lastPayload.current=null;request.current='';setDialog(null);}if(code==='ISSUANCE_QUOTE_CHANGED'){lastPayload.current=null;request.current='';setDialog(null);const fresh=await repo.context(context.branchSlug??data!.branch_slug);setContext(fresh);setCoupon(null);const nextTheme=fresh.themes.find(item=>item.id===theme?.id&&!item.agent_blocked);if(nextTheme)setTheme(nextTheme);else nav('themes');}throw e;}
  }
  async function financial(operation:'withdraw_request'|'settlement_request',input:Record<string,unknown>){
   if(!data)return;await api.read(data.account_id);
@@ -372,6 +391,8 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
    {(needsCatalog||hasIssueIntent)&&catalogError&&<div className="aw-alert" role="alert">{catalogError} <button className="aw-text-button" onClick={()=>setCatalogRetry(i=>i+1)}>إعادة المحاولة</button></div>}
    {needsCatalog&&catalogLoading&&!context&&page!=='home'&&<WorkspaceSkeleton/>}
    {page==='method'&&<><section className="aw-method-intro"><span><Gift size={30}/></span><h2>كيف تريد تجهيز الهدية؟</h2><p>أدخل المحتوى بنفسك أو أرسل رابط تعبئة للزبون.</p></section><div className="aw-method-grid"><button className="aw-method-card" onClick={()=>nav('themes')} disabled={!canStart}><span><SquarePen/></span><h3>أنشئ الهدية بنفسي</h3><p>اختار الثيم وأدخل معلومات الهدية وسلّم الرابط الجاهز لزبونك.</p><ArrowLeft/></button><button className="aw-method-card" onClick={()=>nav('fill')} disabled={!canStart||!fillEnabled}><span><UserRound/></span><h3>الزبون يملأ المعلومات بنفسه</h3><p>حدد نوع الهدية والباقة وأرسل رابطاً لزبونك حتى يضيف معلومات هديته بنفسه.</p><ArrowLeft/></button></div></>}
+   {resumeId&&canIssue&&!draft.active&&!hasIssueIntent&&['home','method','themes'].includes(page)&&<button type="button" className="aw-button aw-secondary" disabled={draftLoading||catalogLoading} onClick={()=>setResumeRequested(true)}>استكمال آخر مسودة</button>}
+   {draftLoading&&page!=='drafts'&&<small role="status">جارٍ استعادة بيانات المسودة وصورها…</small>}
    {page==='method'&&canIssue&&<div className="om-draft-bar"><button type="button" className="aw-button aw-secondary" onClick={()=>nav('drafts')}>المسودات المحفوظة</button>{draftButton}</div>}
    {page==='drafts'&&accountId&&<>{draftLoading&&<p role="status">جارٍ استعادة بيانات المسودة وصورها…</p>}<DraftWorkspace access={draftAccess} onOpen={id=>void openDraft(id)}/></>}
 
@@ -381,7 +402,7 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
     <div className="om-five-themes">{matchingThemes.map(t=><WorkspaceThemeCard theme={t} key={t.id} subtitle={t.price?money(t.price)+' رسوم الثيم':undefined} selected={t.id===theme?.id} blocked={!canChoose||t.agent_blocked} select={()=>choose(t)}/>)}</div>
     {context&&!matchingThemes.length&&<p role="status">لا توجد ثيمات مطابقة.</p>}
     </>}
-   {(page==='themes'||page==='details')&&context&&<form className="aw-order-form sales-order om-create-page" onSubmit={submitDetails}><fieldset className="aw-order-fields" disabled={busy||!!lastPayload.current}>
+   {(page==='themes'||page==='details')&&context&&<form className="aw-order-form sales-order om-create-page" onSubmit={submitDetails}><fieldset className="aw-order-fields" disabled={busy||draftLoading||!!lastPayload.current}>
     <section className="aw-card sales-detail-card"><SectionTitle number="01" title="معلومات الهدية"/><div className="aw-fields">
      {caps?.sender!==false&&<FloatingField label="اسم المرسل" name="sender" maxLength={200} value={form.sender_name} onChange={sender_name=>setForm({...form,sender_name})}/>}
      {caps?.recipient!==false&&<FloatingField label="اسم المستلم" name="recipient" required maxLength={200} value={form.recipient_name} onChange={recipient_name=>setForm({...form,recipient_name})}/>}

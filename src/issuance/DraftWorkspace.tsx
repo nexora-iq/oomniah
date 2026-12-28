@@ -5,14 +5,14 @@ import {FloatingField} from './GiftFormControls';
 import {workingDraft,type DraftAccess,type DraftRow} from './workingDrafts';
 import {date} from '../agent-workspace/format';
 
-export function DraftButton({draft,disabled=false}:{draft:{active?:DraftRow;save:(name?:string)=>Promise<void>;busy:boolean;error:string};disabled?:boolean}){
+export function DraftButton({draft,disabled=false}:{draft:{active?:DraftRow;save:(name?:string)=>Promise<void>;busy:boolean;dirty:boolean;error:string};disabled?:boolean}){
  const [open,setOpen]=useState(false),[name,setName]=useState('');
  const [saving,setSaving]=useState(false);
  useEffect(()=>{if(open&&saving&&!draft.busy&&(draft.error||draft.active)){setSaving(false);if(!draft.error&&draft.active){setOpen(false);setName('');}}},[open,saving,draft.busy,draft.error,draft.active]);
  return <section className="om-draft-bar">
   <button type="button" className="aw-button aw-secondary" disabled={disabled||draft.busy} onClick={()=>{if(draft.active)void draft.save();else setOpen(true);}}><FileText size={17}/>{draft.active?'حفظ الآن':'حفظ كمسودة'}</button>
-  {draft.active&&<small role="status">{draft.busy?'جارٍ الحفظ…':draft.active.name+' · آخر حفظ '+date(draft.active.updated_at)}</small>}
-  {!open&&draft.error&&<p role="alert">{draft.error}</p>}
+  {(draft.active||draft.dirty||draft.busy)&&<small role="status">{draft.busy?'جارٍ حفظ المسودة…':draft.error?'لم تُحفظ التعديلات الأخيرة':draft.dirty?'بانتظار الحفظ التلقائي…':'حُفظت المسودة · '+date(draft.active?.updated_at)}</small>}
+  {!open&&draft.error&&<small role="alert">{draft.error}</small>}
   {open&&<Modal dismissOnBackdrop title="حفظ مسودة" sheet closeDisabled={draft.busy} onClose={()=>setOpen(false)}><div className="om-draft-form">
    <FloatingField label="اسم المسودة" value={name} onChange={setName} maxLength={120}/>
    {draft.error&&<p role="alert">{draft.error}</p>}
@@ -22,16 +22,17 @@ export function DraftButton({draft,disabled=false}:{draft:{active?:DraftRow;save
 }
 
 export default function DraftWorkspace({access,onOpen}:{access:DraftAccess;onOpen:(id:string)=>void}){
+ const {revision,account,accessToken}=access;
  const [search,setSearch]=useState(''),[offset,setOffset]=useState(0),[retry,setRetry]=useState(0);
  const [data,setData]=useState<{rows:DraftRow[];total:number}>(),[error,setError]=useState('');
  const [action,setAction]=useState<{kind:'rename'|'delete';row:DraftRow}>(),[name,setName]=useState(''),[busy,setBusy]=useState(false),[actionError,setActionError]=useState('');
  const pending=useRef(false);
  useEffect(()=>{
   const controller=new AbortController();
-  const timer=setTimeout(()=>{setError('');void workingDraft<{rows:DraftRow[];total:number}>(access,'list',{search,offset},controller.signal)
+  const timer=setTimeout(()=>{setError('');void workingDraft<{rows:DraftRow[];total:number}>({revision,account,accessToken},'list',{search,offset},controller.signal)
    .then(value=>{if(!controller.signal.aborted)setData(value);}).catch((failure:Error)=>{if(!controller.signal.aborted)setError(failure.message);});},search?250:0);
   return()=>{clearTimeout(timer);controller.abort();};
- },[access.revision,access.account,search,offset,retry]);
+ },[revision,account,accessToken,search,offset,retry]);
  async function apply(event:FormEvent){
   event.preventDefault();event.stopPropagation();if(!action||pending.current)return;
   pending.current=true;setBusy(true);setActionError('');

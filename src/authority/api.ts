@@ -13,7 +13,7 @@ export type AuthorityCommand=
 export class AuthorityError extends Error {code:string;constructor(code:string){super(code==='AUTHORITY_DISABLED'?'واجهة الصلاحيات غير مربوطة بعد.':code==='AUTHORITY_AAL2_REQUIRED'?'أكمل التحقق الثنائي.':code.includes('REVISION')?'تغيرت الصلاحيات؛ حدّث السياق ثم راجع العملية.':'تعذر تنفيذ العملية بالصلاحية الحالية.');this.code=code;}}
 const id=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
 const revision=(x:unknown):x is string=>typeof x==='string'&&/^[1-9]\d{0,18}$/.test(x)&&BigInt(x)<=9223372036854775807n;
-function parseContext(value:unknown):AuthorityContext{
+export function parseContext(value:unknown):AuthorityContext{
  const c=value as AuthorityContext;
  if(!c||c.authentication?.complete!==true||c.authentication.email_verified!==true||!['owner','staff','agent'].includes(c.authentication.kind)||c.authentication.requires_mfa&&(c.authentication?.requires_mfa&&c.aal!=='aal2')||c.contract_version!=='authority-v2'||!id(c.user_id)||!['legacy_unmanaged','pending','active','suspended','blocked'].includes(c.status)||
   (c.revision!==null&&!revision(c.revision))||typeof c.owner!=='boolean'||!['aal1','aal2'].includes(c.aal)||!Array.isArray(c.permissions)||!Array.isArray(c.sections)||

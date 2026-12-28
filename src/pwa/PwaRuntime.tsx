@@ -5,15 +5,15 @@ import {cloudflareAdminOrigin,cloudflareAgentOrigin} from '../routing/production
 import{useEffect,useRef,useState,type ReactNode}from'react';import{useLocation,useNavigate}from'react-router-dom';import{clearPushLocally}from'../notifications/push';
 import{supabase}from'../supabase';import{accountPath,agentWorkspacePath,authorityPath,managedPath,manifestKind}from'./policy';import{ensureWorker}from'./worker';import'./pwa.css';
 export default function PwaRuntime({children}:{children:ReactNode}){
- const location=useLocation(),navigate=useNavigate(),managed=managedPath(location.pathname),kind=manifestKind(location.pathname),path=useRef(location.pathname),user=useRef<string|null|undefined>(undefined),lastUpdate=useRef(0);
+ const location=useLocation(),navigate=useNavigate(),managed=managedPath(location.pathname),kind=manifestKind(location.pathname),path=useRef(location.pathname),returnTo=useRef(location.pathname+location.search),user=useRef<string|null|undefined>(undefined),lastUpdate=useRef(0);
  const giftPage=isShortGiftToken(location.pathname.slice(1))||/^\/(?:g|p|preview|vip|them-[a-z0-9-]+)\/[^/]+\/?$/.test(location.pathname);
  const registerWorker=Boolean(kind)||managed||giftPage;
  const[connection,setConnection]=useState<'online'|'offline'|'checking'|'failed'>(navigator.onLine?'online':'offline'),[epoch,setEpoch]=useState(0);
  // Keep optional worker updates user-initiated without a second navigation header.
  const [waiting,setWaiting]=useState<ServiceWorker>();
  const [dismissedUpdate,setDismissedUpdate]=useState<ServiceWorker>();
- path.current=location.pathname;
- useEffect(()=>{const{data:{subscription}}=supabase.auth.onAuthStateChange((event,s)=>{const id=s?.user.id??null;navigator.serviceWorker?.controller?.postMessage({type:'OOMNIAH_PWA_SESSION',account:id});if(event==='SIGNED_OUT'||user.current!==undefined&&user.current!==id)void clearPushLocally().catch(()=>{});if(event!=='INITIAL_SESSION'&&accountPath(path.current)&&(event==='SIGNED_OUT'||user.current!==undefined&&user.current!==id)){setEpoch(n=>n+1);navigate(event==='SIGNED_OUT'?'/auth/sign-in':'/app',{replace:true});}user.current=id;});return()=>subscription.unsubscribe();},[navigate]);
+ path.current=location.pathname;returnTo.current=location.pathname+location.search;
+ useEffect(()=>{const{data:{subscription}}=supabase.auth.onAuthStateChange((event,s)=>{const id=s?.user.id??null;navigator.serviceWorker?.controller?.postMessage({type:'OOMNIAH_PWA_SESSION',account:id});if(event==='SIGNED_OUT'||user.current!==undefined&&user.current!==id)void clearPushLocally().catch(()=>{});if(event!=='INITIAL_SESSION'&&accountPath(path.current)&&(event==='SIGNED_OUT'||user.current!==undefined&&user.current!==id)){setEpoch(n=>n+1);navigate(event==='SIGNED_OUT'?'/auth/sign-in':'/app',{replace:true,state:{returnTo:returnTo.current}});}user.current=id;});return()=>subscription.unsubscribe();},[navigate]);
  useEffect(()=>{
   if(!registerWorker)return;
   let live=true,reg:ServiceWorkerRegistration|undefined,installing:ServiceWorker|null=null;

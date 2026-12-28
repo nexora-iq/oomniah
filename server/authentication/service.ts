@@ -12,6 +12,7 @@ const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const options={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
 const safe=(error:unknown)=>error instanceof Error&&/^AUTH_[A-Z0-9_]{2,70}$/.test(error.message)?error.message:'AUTH_REQUEST_FAILED';
 function data<T>(result:{data:T;error:unknown}):T{if(result.error)throw new AuthFailure('AUTH_REQUEST_FAILED',403);return result.data;}
+const rejectedSessionCodes=new Set(['AUTH_LOGIN_REQUIRED','AUTH_SESSION_REVOKED','PGRST301','PGRST303']);
 export function randomCode(){const bytes=new Uint32Array(1);do{crypto.getRandomValues(bytes);}while(bytes[0]>=4294000000);return String(bytes[0]%1000000).padStart(6,'0');}
 export async function mac(secret:string,parts:string[]){
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -39,12 +40,22 @@ export function authenticationService(env:Env,override?:AuthMailer){
   const bearer=request.headers.get('Authorization')?.match(/^Bearer ([^\s]{20,12000})$/)?.[1];
   if(!bearer)throw new AuthFailure('AUTH_LOGIN_REQUIRED',401);
   const c=client(bearer),u=await c.auth.getUser(bearer);
-  if(u.error||!u.data.user?.id||!u.data.user.email)throw new AuthFailure('AUTH_LOGIN_REQUIRED',401);
+  if(u.error){
+   if(u.error.name==='AuthRetryableFetchError'||!u.error.status||u.error.status===408||u.error.status===429||u.error.status>=500)
+    throw new AuthFailure('AUTH_BACKEND_UNAVAILABLE',503);
+   throw new AuthFailure('AUTH_LOGIN_REQUIRED',401);
+  }
+  if(!u.data.user?.id||!u.data.user.email)throw new AuthFailure('AUTH_LOGIN_REQUIRED',401);
   // Never use unverified claims or user-editable metadata as proof.
   let session='';try{session=JSON.parse(atob(bearer.split('.')[1].replaceAll('-','+').replaceAll('_','/'))).session_id;}catch{}
   if(!uuid.test(session))throw new AuthFailure('AUTH_SESSION_REVOKED',401);
   const context=await c.rpc('oomniah_auth_session_v1');
-  if(context.error||context.data?.user_id&&context.data.user_id!==u.data.user.id)throw new AuthFailure('AUTH_SESSION_REVOKED',401);
+  if(context.error){
+   if(rejectedSessionCodes.has(context.error.code)||rejectedSessionCodes.has(context.error.message))throw new AuthFailure('AUTH_SESSION_REVOKED',401);
+   throw new AuthFailure('AUTH_BACKEND_UNAVAILABLE',503);
+  }
+  if(typeof context.data?.complete!=='boolean')throw new AuthFailure('AUTH_BACKEND_UNAVAILABLE',503);
+  if(context.data.user_id&&context.data.user_id!==u.data.user.id)throw new AuthFailure('AUTH_SESSION_REVOKED',401);
   return {id:u.data.user.id,email:u.data.user.email,session,bearer,context:context.data};
  }
  const complete=(a:AuthActor)=>{if(!a.context.complete)throw new AuthFailure(a.context.reason??'AUTH_SESSION_REQUIRED',403);};

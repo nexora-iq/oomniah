@@ -2,7 +2,7 @@ import BrandLogo from '../brand/BrandLogo';
 import {Eye,EyeOff} from 'lucide-react';
 import BlockedMessage from './BlockedMessage';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
-import {Link,useNavigate} from 'react-router-dom';
+import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {supabase} from '../supabase';
 import AdminMfa from '../agent-onboarding/AdminMfa';
 import {authMessages,authRequest,destination,type AuthContext} from './api';
@@ -11,11 +11,19 @@ import './authentication.css';
 type Challenge={id:string;expires_in:number;resend_after:number};
 export default function Login(){
  const navigate=useNavigate(),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[code,setCode]=useState(''),[context,setContext]=useState<AuthContext>(),[challenge,setChallenge]=useState<Challenge>(),[busy,setBusy]=useState(false),[error,setError]=useState(''),[wait,setWait]=useState(0);
+ const next=useLocation().state?.returnTo;
  const gate=useRef(false),explicit=useRef(false);
  const [showPassword,setShowPassword]=useState(false),[restoring,setRestoring]=useState(true);
- const finish=useCallback((c:AuthContext)=>{setContext(c);const path=destination(c);if(path){if(explicit.current&&c.user_id&&(c.kind==='owner'||c.kind==='agent'))markWorkspaceSignIn(c.user_id);navigate(path,{replace:true});}},[navigate]);
+ const finish=useCallback((c:AuthContext)=>{
+  setContext(c);
+  const path=destination(c);
+  if(!path)return;
+  if(explicit.current&&c.user_id&&(c.kind==='owner'||c.kind==='agent'))markWorkspaceSignIn(c.user_id);
+  const returnToSales=c.surfaces?.includes('sales')&&typeof next==='string'&&/^\/workspace\/sales\/(create|paid|free|studio)(\?draft=[a-f0-9-]{36})?$/i.test(next);
+  navigate(returnToSales?next:path,{replace:true});
+ },[navigate,next]);
  const [restoreAttempt,setRestoreAttempt]=useState(0),[restoreFailed,setRestoreFailed]=useState(false);
- useEffect(()=>{const controller=new AbortController();const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(10000)]);setRestoreFailed(false);setRestoring(true);void supabase.auth.getSession().then(async({data,error:sessionError})=>{if(sessionError)throw sessionError;if(!data.session)return;const c=await authRequest('session',undefined,signal);if(!controller.signal.aborted)finish(c);}).catch(()=>{if(!controller.signal.aborted)setRestoreFailed(true);}).finally(()=>{if(!controller.signal.aborted)setRestoring(false);});return()=>controller.abort();},[finish,restoreAttempt]);
+ useEffect(()=>{const controller=new AbortController();const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(10000)]);setRestoreFailed(false);setRestoring(true);void supabase.auth.getSession().then(async({data,error:sessionError})=>{if(sessionError)throw sessionError;if(!data.session)return;const c=await authRequest('session',undefined,signal,data.session.access_token);if(!controller.signal.aborted)finish(c);}).catch(()=>{if(!controller.signal.aborted)setRestoreFailed(true);}).finally(()=>{if(!controller.signal.aborted)setRestoring(false);});return()=>controller.abort();},[finish,restoreAttempt]);
  useEffect(()=>{if(!wait)return;const t=setTimeout(()=>setWait(v=>Math.max(0,v-1)),1000);return()=>clearTimeout(t);},[wait]);
  async function send(){const r=await authRequest<Challenge>('request',{purpose:'login'});setChallenge(r);setCode('');setWait(r.resend_after);}
  async function signIn(e:FormEvent){e.preventDefault();if(gate.current)return;gate.current=true;setBusy(true);setError('');try{
