@@ -8,6 +8,7 @@ import {isReservedTheme} from '../routing/paths';
 import {ARROW_REVIEW_PATH,ARROW_V2_REVIEW_PATH,BIRTHDAY_V2_REVIEW_PATH,RAIN_V5_REVIEW_PATH,RED_SCARF_V3_REVIEW_PATH,STARS_V2_REVIEW_PATH} from '../theme-management/displayNames';
 import {brandPreviewPath} from '../brand/assets';
 import {isShortGiftToken} from '../issuance/giftToken';
+import {initialWebsitePublication} from './publicSite';
 import './maintenance.css';
 
 const WebsiteStatus=lazy(()=>import('../pages/oomniah/WebsiteStatus'));
@@ -34,7 +35,8 @@ export function MaintenanceScreen({message,failed=false,retry}:{message:string;f
 }
 export default function MaintenanceBoundary({children}:{children:ReactNode}){
  const {pathname}=useLocation(),area=maintenanceArea(pathname),key=area==='gifts'?area+':'+pathname:area??'';
- const [attempt,setAttempt]=useState(0),[state,setState]=useState<{key:string;blocked?:boolean;message?:string;error?:boolean}>({key:''});
+ const [attempt,setAttempt]=useState(0),[state,setState]=useState<{key:string;blocked?:boolean;message?:string;error?:boolean}>(()=>
+  area==='site'&&initialWebsitePublication?{key,blocked:initialWebsitePublication.maintenance?.enabled===true,message:initialWebsitePublication.maintenance?.message}:{key:''});
  useEffect(()=>{
   if(!area)return;
   let live=true,busy=false,active:AbortController|undefined;

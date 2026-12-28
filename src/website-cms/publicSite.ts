@@ -5,7 +5,7 @@ import {isSocialPlatform,socialHref,type SocialAccount} from './social';
 
 export const officialInstagram=socialDefaults[0].id;
 const fallback={version:'',content:defaultSite,linked_accounts:socialDefaults};
-type Site=PublicSite & {linked_accounts:SocialAccount[];publicationStatus?:'ready'|'failed'};
+type Site=PublicSite & {linked_accounts:SocialAccount[];assets?:Record<string,string>;publicationStatus?:'ready'|'failed'};
 const cacheKey='oomniah:published-website:v2';
 const changeKey='oomniah:website-publication-change';
 export function notifyWebsitePublication(){
@@ -21,12 +21,33 @@ const isSite=(value:unknown):value is Site=>{
   Array.isArray(s.content?.faq)&&!!s.content?.about&&!!s.content?.terms&&!!s.content?.privacy&&
   !!s.content?.seo&&Array.isArray(s.linked_accounts);
 };
-let current:Site=fallback;
+function publishedDocument():Site|undefined{
+ if(typeof document==='undefined')return;
+ try{
+  const element=document.getElementById('oomniah-published-website');
+  if(!element)return;
+  const site:unknown=JSON.parse(element.textContent??'');
+  if(isSite(site))return {...site,publicationStatus:'ready'} as const;
+  if(site&&typeof site==='object'&&'server_time' in site&&typeof site.server_time==='string'&&
+   'maintenance' in site&&site.maintenance&&typeof site.maintenance==='object'&&
+   'enabled' in site.maintenance&&site.maintenance.enabled===true){
+   const message='message' in site.maintenance&&typeof site.maintenance.message==='string'?site.maintenance.message:'';
+   return {...fallback,server_time:site.server_time,maintenance:{enabled:true,message},publicationStatus:'ready'};
+  }
+ }catch{/* Keep the existing RPC fallback if the document has no usable publication. */}
+}
+export const initialWebsitePublication=publishedDocument();
+let current:Site=initialWebsitePublication??fallback;
 try{
- const stored=JSON.parse(sessionStorage.getItem(cacheKey)||'null');
- if(isSite(stored))current={...stored,website_music:null,publicationStatus:undefined};
+ if(!initialWebsitePublication){
+  const stored=JSON.parse(sessionStorage.getItem(cacheKey)||'null');
+  if(isSite(stored))current={...stored,website_music:null,publicationStatus:undefined};
+ }
 }catch{/* Fall back to shipped copy. */}
-let pending:Promise<void>|undefined,checkedAt=0,pendingRefresh=false;
+if(current.server_time&&Number.isFinite(Date.parse(current.server_time))){
+ serverAnchor={time:Date.parse(current.server_time),tick:performance.now()};
+}
+let pending:Promise<void>|undefined,checkedAt=initialWebsitePublication?Date.now():0,pendingRefresh=false;
 const listeners=new Set<()=>void>();
 const subscribe=(fn:()=>void)=>{listeners.add(fn);return()=>{listeners.delete(fn);};};
 const getSite=()=>current;

@@ -70,6 +70,8 @@ export function socialHref(platform:SocialPlatform,raw:string):string|null{
   if(platform==='website'||platform==='other')return url.href;
   const [, ...hosts]=socialPlatforms[platform];
   if(!(hosts as readonly string[]).includes(url.hostname)||url.pathname==='/')return null;
+  if((platform==='instagram'||platform==='tiktok')&&/^\/@?oomnia\.1\/?$/i.test(url.pathname))
+   return profileUrls[platform]+'oomniah.co';
   if(/(?:^|\/)(?:redirect|away\.php|l\.php|out|url|linkshim)(?:[/.]|$)/i.test(url.pathname))return null;
   return url.href;
  }catch{return null;}

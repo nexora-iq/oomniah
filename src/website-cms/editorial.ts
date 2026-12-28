@@ -1,7 +1,7 @@
 import type {Collection} from './collections.ts';
 import type {EditorialPage} from './content.ts';
 export type Chapter={id:string;title:string;body:string;image:string;visible:boolean};
-export type Testimonial={name:string;quote:string;visible:boolean;approved_real:boolean;id?:string;stars?:number|null;created_at?:string;updated_at?:string;source?:'manual';archived?:boolean};
+export type Testimonial={name:string;quote:string;visible:boolean;approved_real:boolean;id?:string;stars?:number|null;created_at?:string;updated_at?:string;source?:'manual';archived?:boolean;theme_slug?:string;image?:string;featured?:boolean};
 export type SiteAd={id:string;title:string;heading?:string;body?:string;button?:string;type:'internal'|'external';media:'image'|'video';asset:string;href:string;alt:string;placement:'home'|'catalog';priority:number;starts:string;ends:string;state:'draft'|'published'|'stopped';visible:boolean};
 export type Partner={id:string;name:string;href:string;description:string;image:string;visible:boolean};
 export type LegalDocument=EditorialPage&{version:string;approved:boolean};

@@ -1,0 +1,30 @@
+.om-reviews > header {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ flex-wrap:wrap;
+ gap:1rem;
+ margin-block-end:1.5rem;
+}
+.om-reviews > header h1,.om-reviews > header h2 {margin:0}
+.om-reviews-grid {
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));
+ gap:clamp(.75rem,2vw,1.5rem);
+}
+.om-reviews-grid figure {
+ display:flex;
+ flex-direction:column;
+ gap:1rem;
+ margin:0;
+ padding:clamp(1rem,3vw,2rem);
+ border:1px solid var(--oom-secondary-border,#eadde0);
+ border-radius:1.25rem;
+ background:var(--oom-surface,#fff9f5);
+ color:var(--oom-surface-ink,#211619);
+}
+.om-reviews-grid blockquote {margin:0;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere}
+.om-reviews-grid figcaption {margin-block-start:auto;font-weight:700;overflow-wrap:anywhere}
+.om-reviews-grid figcaption span {display:block;color:var(--oom-surface-muted,#5f4c4b);font-size:.875rem;font-weight:400}
+.om-reviews-grid img {display:block;width:100%;height:auto;max-height:14rem;object-fit:contain;object-position:right;border-radius:.5rem}
+.om-gift-guide {max-width:48rem;line-height:1.9}

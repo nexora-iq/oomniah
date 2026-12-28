@@ -13,11 +13,11 @@ const icons={instagram:FaInstagram,tiktok:FaTiktok,facebook:FaFacebook,messenger
 export function SocialIcon({platform}:{platform:SocialPlatform}){
  const Icon=icons[platform];return <Icon aria-hidden="true"/>;
 }
-export function SocialLink({account,children,className,style}:{account:SocialAccount;children?:ReactNode;className?:string;style?:React.CSSProperties}){
+export function SocialLink({account,children,className,style,order=false}:{account:SocialAccount;children?:ReactNode;className?:string;style?:React.CSSProperties;order?:boolean}){
  const href=socialHref(account.platform,account.href);
  if(!href)return null;
  const label=account.platform==='whatsapp'?'الدعم الفني':account.label;
- return <a data-site-measure={['whatsapp','phone','email'].includes(account.platform)?'contact_open':'social_open'} href={href} target={href.startsWith('https:')?'_blank':undefined} rel="noopener noreferrer"
+ return <a data-site-measure={order?'order_contact':['whatsapp','phone','email'].includes(account.platform)?'contact_open':'social_open'} href={href} target={href.startsWith('https:')?'_blank':undefined} rel="noopener noreferrer"
   className={className??'site-social-link'} style={style} aria-label={children?undefined:label} data-official-account={account.id} data-channel={account.platform}>
   {children??<><SocialIcon platform={account.platform}/><span>{label}</span></>}
  </a>;

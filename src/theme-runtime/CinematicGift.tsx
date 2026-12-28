@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useRef} from 'react';
 import {giftPath} from '../issuance/giftToken';
+import {analyticsRoute} from '../website-cms/analyticsScope';
 import type {GiftImage} from './media/types';
 import type {GiftDraft} from './policy';
 import {cinematicSourceDirectory, cinematicThemes, type CinematicSlug} from './cinematicReleases';
@@ -48,7 +49,8 @@ export default function CinematicGift({slug, gift, photos, shortId, version, rel
 
  const {attempt,portFor,setError}=entry;
   useEffect(()=>{
-    if(shortId||recipientMode?.recipient===undefined||location.pathname!==`/preview/${slug}`||entry.phase!=='open')return;
+    const route=analyticsRoute(location.pathname);
+    if(shortId||recipientMode?.recipient===undefined||!route?.preview||route.theme!==slug||entry.phase!=='open')return;
     const root=host.current?.shadowRoot;
     if(!root)return;
     const report=(action:string)=>window.dispatchEvent(new CustomEvent('oomnia-public-preview',{detail:{slug,action}}));

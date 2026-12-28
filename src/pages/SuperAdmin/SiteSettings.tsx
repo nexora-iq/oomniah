@@ -336,7 +336,7 @@ export default function SiteSettings() {
             </div>
             <div>
               <label style={{ fontSize: '13px', fontWeight: 'bold', color: '#475569', display: 'block', marginBottom: '8px' }}>اليوزر (بدون @)</label>
-              <input type="text" placeholder="مثال: oomnia.1" value={pageHandle} onChange={(e) => setPageHandle(e.target.value)} className="input-style" style={{ direction: 'ltr' }} required />
+              <input type="text" placeholder="مثال: oomniah.co" value={pageHandle} onChange={(e) => setPageHandle(e.target.value)} className="input-style" style={{ direction: 'ltr' }} required />
             </div>
           </div>
 

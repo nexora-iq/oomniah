@@ -8,7 +8,8 @@ import {siteMetadataRoutes,websiteMetadata} from '../../src/website-cms/metadata
 import {giftThemeCapabilities} from '../../src/theme-management/definitions.ts';
 import {giftShareArtwork,giftShareDescription,giftShareTitle,previewShareArtwork,themeShareImage} from '../../src/theme-management/launchArtwork.ts';
 import {isGiftPublicToken,isShortGiftToken} from '../../src/issuance/giftToken.ts';
-import {previewSlug} from '../../src/theme-management/previewPaths.ts';
+import {previewPath,previewSlug} from '../../src/theme-management/previewPaths.ts';
+import {publicReviews,reviewsHeading} from '../../src/website-cms/reviews.ts';
 import {collectionMetadata} from './metadata.ts';
 
 type PublishedTheme={id:string;slug:string;name:string;available:boolean;enabled:boolean;fee_iqd?:number};
@@ -18,13 +19,14 @@ export type WebsiteRead=(rpc:'oomniah_website_public_v2'|'oomniah_website_showca
 const publicFixed=new Set(siteMetadataRoutes);
 const candidateTheme=(path:string)=>/^\/themes\/([a-z0-9][a-z0-9_-]{0,99})$/.exec(path)?.[1];
 export const routePath=(path:string)=>path.replace(/\/$/,'')||'/';
-const privateFallback={title:'أمنية | OOMNIA',description:'افتح الرابط للتحقق من إتاحته.'};
+const privateFallback={title:'أمنية | OOMNIA',description:'افتح الرابط للتحقق من إتاحته.',shareUrl:undefined as string|undefined};
 export async function privateWebsiteMetadata(path:string,origin:string,source?:{origin:string;key:string}){
  const clean=routePath(path);
  const preview=/^\/preview\/([a-z0-9_-]+)$/.exec(clean)?.[1]??previewSlug(/^\/p\/([a-z]+)$/.exec(clean)?.[1]);
  if(preview&&source){
   const catalog=await readWebsiteRpc(source.origin,source.key)('oomniah_website_showcase_v1');
-  if(websiteThemes(catalog).some(theme=>theme.slug===preview))return previewShareArtwork(preview,origin)??privateFallback;
+  const artwork=previewShareArtwork(preview,origin);
+  if(artwork&&websiteThemes(catalog).some(theme=>theme.slug===preview))return {...artwork,shareUrl:new URL(previewPath(preview),origin).href};
  }
  const route=/^\/([a-z0-9][a-z0-9_-]{0,99})\/([A-Za-z0-9_-]{1,128})$/.exec(clean);
  const alias=isShortGiftToken(clean.slice(1));
@@ -41,7 +43,11 @@ export async function privateWebsiteMetadata(path:string,origin:string,source?:{
   // The anonymous read verifies current access. Only the boolean decision enters the document.
   const available=vip?data?.status==='active':data?.outcome==='ok'&&!!data.gift&&(data.gift.short_id===id||alias&&data.link_alias===id)&&
    (slug==='g'||data.gift.lifecycle_policy==='legacy'||data.gift.theme_slug===slug||'delivery_slug' in data.gift&&data.gift.delivery_slug===slug);
-  if(available)return {title:giftShareTitle,description:giftShareDescription,...giftShareArtwork(origin)};
+  if(available){
+   const theme=data?.gift?.theme_slug;
+   const artwork=launchTheme(theme)?themeShareImage(theme,origin):giftShareArtwork(origin);
+   return {title:giftShareTitle,description:giftShareDescription,...artwork};
+  }
  }catch{/* Unknown availability retains neutral metadata. */}
  return privateFallback;
 }
@@ -63,7 +69,7 @@ export function readWebsiteRpc(origin:string,key:string):WebsiteRead{
  return async name=>{
   try{
    const result=await fetch(new URL('/rest/v1/rpc/'+name,origin),{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},
-    body:'{}',redirect:'error',signal:AbortSignal.timeout(4200)});
+    body:'{}',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4200)});
    return result.ok?await result.json():undefined;
   }catch{return undefined;}
  };
@@ -80,6 +86,7 @@ function collections(site:WebsiteData|undefined,catalog:unknown){
 }
 export function publicWebsitePageMetadata(path:string,site:unknown,catalog:unknown,origin:string,assetOrigin?:string):EditorialMetadata|null{
  const clean=routePath(path),collection=matchCollectionRoute(clean);
+ if(clean==='/reviews')return {...websiteMetadata(clean,site)!,indexable:publicReviews(site).length>0};
  if(collection)return collectionMetadata(clean,site,{themes:websiteThemes(catalog)},origin,assetOrigin);
  if(clean==='/invitations')return {title:'الدعوات الإلكترونية | أمنية',description:'استكشف الدعوات الإلكترونية المتاحة في كتالوج أمنية.',
   indexable:collections(site as WebsiteData|undefined,catalog).some(row=>row.pattern==='ceremony')};
@@ -112,7 +119,8 @@ export async function discoveryDocument(requestUrl:URL,read?:WebsiteRead){
   headers.set('Cache-Control','no-store');headers.set('Retry-After','60');
   return new Response('Sitemap temporarily unavailable',{status:503,headers});
  }
- const paths=new Set([...publicFixed].filter(path=>path!=='/invitations'&&site?.content?.seo?.pages?.[path]?.indexable!==false));
+ const paths=new Set([...publicFixed].filter(path=>path!=='/invitations'&&
+  (path!=='/reviews'||publicReviews(site).length>0)&&site?.content?.seo?.pages?.[path]?.indexable!==false));
  if(site?.content?.seo?.pages?.['/themes']?.indexable!==false){
   for(const theme of websiteThemes(catalog))paths.add('/themes/'+encodeURIComponent(theme.slug));
   const groups=collections(site,catalog);
@@ -150,8 +158,8 @@ export function websiteDocument(path:string,site:unknown,catalog:unknown,origin:
  if(indexable){
   const siteId=origin+'/#website';
   if(route==='/'){
-   structured.push({'@context':'https://schema.org','@type':'Organization','@id':origin+'/#organization',name:brand,alternateName:brandNameEn,slogan:'من أمنية إلى ذكرى',url:origin+'/',logo:new URL(brandLogo(),origin).href,sameAs:socialDefaults.filter(account=>account.platform==='instagram'||account.platform==='tiktok').map(account=>account.href)},
-    {'@context':'https://schema.org','@type':'WebSite','@id':siteId,name:brand,url:origin+'/',inLanguage:'ar',publisher:{'@id':origin+'/#organization'}});
+   structured.push({'@context':'https://schema.org','@type':'Organization','@id':origin+'/#organization',name:brand,alternateName:[brandNameEn,'OOMNIAH'],slogan:'من أمنية إلى ذكرى',url:origin+'/',logo:new URL(brandLogo('wordmark','red','png'),origin).href,sameAs:socialDefaults.filter(account=>account.platform==='instagram'||account.platform==='tiktok').map(account=>account.href)},
+    {'@context':'https://schema.org','@type':'WebSite','@id':siteId,name:brand,alternateName:['OOMNIA','OOMNIAH'],url:origin+'/',inLanguage:'ar',publisher:{'@id':origin+'/#organization'}});
   }else{
    const parents=[{name:brand,item:origin+'/'}];
    if(slug||collection)parents.push({name:'استكشف الهدايا',item:origin+'/themes'});
@@ -168,10 +176,16 @@ export function websiteDocument(path:string,site:unknown,catalog:unknown,origin:
   }
  }
  const catalogLinks=(route==='/'||route==='/themes')?websiteThemes(catalog).map(item=>({href:'/themes/'+item.slug,label:LAUNCH_THEMES[item.slug as keyof typeof LAUNCH_THEMES].name})):[];
+ const reviews=blocked?[]:publicReviews(site);
+ const featured=reviews.filter(review=>review.featured);
  const links=[...(route==='/'?[]:[{href:'/',label:'أمنية'}]),...(route==='/themes'?[]:[{href:'/themes',label:'استكشف الهدايا'}]),
-  {href:'/how-it-works',label:'طريقة الطلب'},{href:'/contact',label:'التواصل'},...(route==='/'?[{href:'/about',label:'حكاية أمنية'},{href:'/#suggestions-section',label:'شاركنا أمنيتك'}]:[]),...catalogLinks];
+  {href:'/how-it-works',label:'طريقة الطلب'},{href:'/contact',label:'التواصل'},
+  ...(slug&&status===200?[{href:previewPath(slug),label:'جرّب الهدية مجاناً'}]:[]),
+  ...(route==='/'?[{href:'/about',label:'حكاية أمنية'},...(reviews.length?[{href:'/reviews',label:reviewsHeading}]:[])]:[]),...catalogLinks];
  return {status,canonical,metadata:{...defaults,...result,...(!result.image||route==='/'?defaults:{}),description,indexable,structured},
-  copy:status===200?{heading:slug?launchSeo(slug)?.heading??result.title:publicPageCopy[route]?.heading??result.title,description,links}:undefined};
+  copy:status===200&&!blocked?{heading:slug?launchSeo(slug)?.heading??result.title:publicPageCopy[route]?.heading??result.title,
+   description,body:slug?launchSeo(slug)?.occasions:publicPageCopy[route]?.body,links,
+   reviews:route==='/reviews'?reviews:route==='/'?(featured.length?featured:reviews).slice(0,3):[]}:undefined};
 }
 export function websiteNoindex(url:URL){
  const route=routePath(url.pathname);

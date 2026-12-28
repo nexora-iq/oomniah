@@ -129,8 +129,13 @@ export function SiteMetadata({detail}:{detail?:{title:string;description:string;
   const historical=['/terms','/privacy-policy','/agents/terms','/agents/privacy'].includes(route.pathname)&&params.has('version');
   set('robots',filtered||historical||pageIndexable===false?'noindex, follow':'index, follow');
   const image=imageOverride;
-  const imageUrl=new URL(image||brandShare.path,url).href;
-  set('og:image',imageUrl);set('og:image:type',typeOverride??brandShare.type);set('twitter:image',imageUrl);
+  const imageUrl=new URL(image||brandShare.path,url);
+  const icon=document.head.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  const version=icon?new URL(icon.href).searchParams.get('v'):null;
+  if(version&&imageUrl.origin===location.origin&&/^\/(brand|official)\//.test(imageUrl.pathname))imageUrl.searchParams.set('v',version);
+  set('og:image',imageUrl.href);set('og:image:secure_url',imageUrl.href);
+  set('og:image:type',typeOverride??brandShare.type);set('twitter:image',imageUrl.href);
+  set('twitter:image:alt',alt??(image?title:brandShare.alt));
   if(width&&height){
    set('og:image:width',String(width));set('og:image:height',String(height));set('og:image:alt',alt??title);
   }else if(image){

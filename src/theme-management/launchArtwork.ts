@@ -29,15 +29,11 @@ export function approvedCover(slug?:string|null){
 
 export const approvedCatalogCovers=Object.keys(approvedCovers).map(slug=>approvedCover(slug)!);
 
-function finalSocialImage(path:string,origin:string,alt:string){
- return {image:new URL(finalArtwork+path,origin).href,imageType:'image/png',imageWidth:1734,imageHeight:907,imageAlt:alt};
-}
-
 export function previewShareArtwork(slug:string,origin:string){
  const filename=approvedCovers[slug as keyof typeof LAUNCH_THEMES],theme=launchTheme(slug);
  if(!filename||!theme)return;
  return {title:theme.name+' | أمنية',description:descriptions[slug as keyof typeof LAUNCH_THEMES]+' جرّب الهدية مجاناً.',
-  ...finalSocialImage('/preview-social/'+filename+'.png',origin,theme.name+' | أمنية')};
+  ...themeShareImage(slug,origin)};
 }
 
 export function launchArtwork(slug?:string|null){
@@ -50,9 +46,14 @@ export function launchArtwork(slug?:string|null){
 
 export const giftShareTitle='هدية من القلب | أمنية';
 export const giftShareDescription='هدية من أمنية تخبّي لحظة حلوة. اكتشفها من رابطك الخاص.';
-export const giftShareArtwork=(origin:string)=>finalSocialImage('/gift-social/gift-from-the-heart.png',origin,'هدية من القلب | أمنية');
+export const giftShareArtwork=(origin:string)=>({
+ image:new URL(finalArtwork+'/share/gift-from-the-heart.jpg',origin).href,imageType:'image/jpeg',
+ imageWidth:1200,imageHeight:628,imageAlt:'هدية من القلب | أمنية',
+});
 export function themeShareImage(slug:string|undefined,origin:string){
  const art=launchArtwork(slug);
- return {image:new URL(art?.share??brandShare.path,origin).href,imageType:art?'image/jpeg':brandShare.type,
-  imageWidth:brandShare.width,imageHeight:brandShare.height,imageAlt:art?art.name+' | أمنية':brandShare.alt};
+ const approved=approvedCovers[slug as keyof typeof LAUNCH_THEMES];
+ const path=approved?finalArtwork+'/share/'+approved+'.jpg':art?.share??brandShare.path;
+ return {image:new URL(path,origin).href,imageType:art?'image/jpeg':brandShare.type,
+  imageWidth:1200,imageHeight:approved?628:630,imageAlt:art?art.name+' | أمنية':brandShare.alt};
 }

@@ -52,8 +52,10 @@ const WeddingGuest=lazy(()=>import('./wedding/WeddingPages').then(module=>({defa
 const WeddingCustomer=lazy(()=>import('./wedding/WeddingPages').then(module=>({default:module.WeddingCustomer})));
 const WeddingOperator=lazy(()=>import('./wedding/WeddingPages').then(module=>({default:module.WeddingOperator})));
 const CollectionPage=lazy(()=>import('./pages/oomniah/CollectionPages'));
-const ThemeDetails=lazy(()=>import('./pages/oomniah/Home').then(m=>({default:m.ThemeLandingRoute})));
+const ThemeDetails=lazy(()=>import('./pages/oomniah/storefront').then(m=>({default:m.ThemeDetails})));
+const CustomerReviews=lazy(()=>import('./pages/oomniah/CustomerReviews'));
 const HowPage=lazy(()=>import('./pages/oomniah/storefront').then(m=>({default:m.HowPage})));
+const PricesPage=lazy(()=>import('./pages/oomniah/storefront').then(m=>({default:m.PricesPage})));
 const FaqPage=lazy(()=>import('./pages/oomniah/storefront').then(m=>({default:m.FaqPage})));
 const AgentsPublic=lazy(()=>import('./pages/oomniah/AgentsPublic').then(m=>({default:m.AgentsPublic})));
 const AgentGuide=lazy(()=>import('./pages/oomniah/AgentsPublic').then(m=>({default:m.AgentGuide})));
@@ -257,12 +259,6 @@ function LegacyBranch(){
    <RouteNotice title="إنشاء الهدايا من مساحة العمل"><Link to={agentOverviewPath}>فتح حساب الوكيل</Link></RouteNotice>:<POS/>}</RequirePageAdmin>;
 }
 
-function LandingAlias({view,anchor}:{view:string;anchor:string}){
- const {search,hash}=useLocation(),params=new URLSearchParams(search);
- if(!params.has('view'))params.set('view',view);
- return <Navigate to={'/?'+params.toString()+(hash||'#'+anchor)} replace/>;
-}
-
 const PublicLayout = () => {
   const {pathname}=useLocation();
   const simple=/^\/(?:verify|certificate)\/[^/]+\/?$/.test(pathname)||/^\/agent\/join\/?$/.test(pathname);
@@ -305,10 +301,11 @@ export default function App() {
             <Route path="/themes" element={<AllGifts/>}/>
             <Route path="/invitations" element={<Invitations/>}/>
             <Route path="/themes/:slug" element={<ThemeDetails/>}/>
+            <Route path="/reviews" element={<CustomerReviews/>}/>
             <Route path="/themes/collections" element={<CollectionPage/>}/>
             <Route path="/themes/collections/:collectionKey" element={<CollectionPage/>}/>
             <Route path="/themes/collections/:collectionKey/:groupKey" element={<CollectionPage/>}/>
-            <Route path="/prices" element={<LandingAlias view="prices" anchor="pricing-section"/>}/>
+            <Route path="/prices" element={<PricesPage/>}/>
             <Route path="/how-it-works" element={<HowPage/>}/>
             <Route path="/faq" element={<FaqPage/>}/>
             <Route path="/agents" element={<AgentsPublic/>}/>

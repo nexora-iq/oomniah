@@ -1,6 +1,7 @@
 import {collectionArtwork,matchCollectionRoute,publicCollections,type Collection} from '../../src/website-cms/collections.ts';
+import {anonymousReviewer,reviewsHeading,type publicReviews} from '../../src/website-cms/reviews.ts';
 
-type EditorialMetadata={title:string;description:string;image?:string;imageType?:string;imageWidth?:number;imageHeight?:number;imageAlt?:string;indexable?:boolean;shareTitle?:string;shareDescription?:string;structured?:unknown[]};
+type EditorialMetadata={title:string;description:string;image?:string;imageType?:string;imageWidth?:number;imageHeight?:number;imageAlt?:string;indexable?:boolean;shareTitle?:string;shareDescription?:string;shareUrl?:string;structured?:unknown[]};
 type PublicTheme={id:string;slug:string;available:boolean};
 export function collectionMetadata(path:string,site:unknown,catalog:unknown,origin:string,assetOrigin?:string):EditorialMetadata|null{
  const route=matchCollectionRoute(path);
@@ -22,21 +23,22 @@ export {websiteMetadata,siteMetadataRoutes} from '../../src/website-cms/metadata
 
 const escape=(raw:string)=>raw.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]!));
 
-type PageCopy={heading:string;description:string;links:{href:string;label:string}[]};
+type PageCopy={heading:string;description:string;body?:string;links:{href:string;label:string}[];reviews?:ReturnType<typeof publicReviews>};
 export function applyWebsiteMetadata(html:string,site:EditorialMetadata,pageUrl:string,privateGift=false,copy?:PageCopy){
  const data=site.structured?.map(item=>'<script type="application/ld+json" data-oomnia-seo>'+JSON.stringify(item).replaceAll('<','\\u003c')+'</script>').join('')??'';
  const document=html.replace(/<head>([\s\S]*?)<\/head>/i,(_,old:string)=>{
-  const fields:Record<string,string>={title:site.title,'og:title':site.shareTitle||site.title,'twitter:title':site.shareTitle||site.title,
+  const fields:Record<string,string>={title:site.title,'og:site_name':'أمنية | OOMNIA','og:locale':'ar_IQ','og:title':site.shareTitle||site.title,'twitter:title':site.shareTitle||site.title,
    description:site.description,'og:description':site.shareDescription||site.description,'twitter:description':site.shareDescription||site.description,
   };
   if(privateGift)fields.robots='noindex, nofollow, noarchive';
   else{fields['og:url']=pageUrl;fields['twitter:url']=pageUrl;if(site.indexable!==undefined)fields.robots=site.indexable?'index, follow':'noindex, follow';}
+  if(site.shareUrl)fields['og:url']=site.shareUrl;
   if(site.image){
-   fields['og:image']=site.image;fields['og:image:type']=site.imageType??'image/png';fields['twitter:image']=site.image;
+   fields['og:image']=site.image;fields['og:image:secure_url']=site.image;fields['og:image:type']=site.imageType??'image/png';fields['twitter:image']=site.image;
    if(site.imageWidth&&site.imageHeight){
     fields['og:image:width']=String(site.imageWidth);fields['og:image:height']=String(site.imageHeight);
    }
-   if(site.imageAlt)fields['og:image:alt']=site.imageAlt;
+   if(site.imageAlt){fields['og:image:alt']=site.imageAlt;fields['twitter:image:alt']=site.imageAlt;}
   }
   const head=old.replace(/<title>[^<]*<\/title>/i,'').replace(/<link\s+rel="canonical"[^>]*>/gi,'')
    .replace(/<meta\s+(?:name|property)="([^"]+)"[^>]*>/gi,(tag:string,field:string)=>
@@ -48,6 +50,10 @@ export function applyWebsiteMetadata(html:string,site:EditorialMetadata,pageUrl:
    data+'</head>';
  });
  return copy?document.replace('<!-- oomniaseo -->',()=>
-  '<noscript><style>.om-page-loading{display:none}</style><section data-site-shell class="om-site-shell" dir="rtl"><h1>'+escape(copy.heading)+'</h1><p>'+escape(copy.description)+'</p><nav aria-label="روابط أمنية">'+
-  copy.links.map(({href,label})=>'<a href="'+escape(href)+'">'+escape(label)+'</a>').join('')+'</nav></section></noscript>'):document;
+  '<noscript><section data-site-shell class="om-site-shell" dir="rtl"><h1>'+escape(copy.heading)+'</h1><p>'+escape(copy.description)+'</p>'+
+  (copy.body?'<p>'+escape(copy.body)+'</p>':'')+
+  '<nav aria-label="روابط أمنية">'+copy.links.map(({href,label})=>'<a href="'+escape(href)+'">'+escape(label)+'</a>').join(' ')+'</nav>'+
+  (copy.reviews?.length?(copy.heading===reviewsHeading?'':'<h2>'+reviewsHeading+'</h2>')+
+   copy.reviews.map(row=>'<figure><blockquote>'+escape(row.quote)+'</blockquote><figcaption>'+escape(row.name||anonymousReviewer)+'</figcaption></figure>').join(''):'')+
+  '</section></noscript>'):document;
 }

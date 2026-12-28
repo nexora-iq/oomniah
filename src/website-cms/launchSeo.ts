@@ -1,6 +1,8 @@
 import {launchTheme} from '../theme-management/displayNames.ts';
+import {reviewsHeading} from './reviews.ts';
 
-export const siteIntro='اختر هدية تفاعلية وخصّصها بالأسماء ورسالة وأغنية وصور حسب التصميم. يستلمها من تحب برابط يفتح منه التجربة، ويستطيع حفظ ذكرى منها.';
+export const siteIntro='أمنية منصة عراقية للهدايا الرقمية التفاعلية. اختر تصميماً وخصّصه برسالة وصور أو أغنية، ثم أرسل هديتك الإلكترونية برابط يفتحه من تحب.';
+export const giftGuide='في عيد الميلاد، اختر تصميماً يتيح لصاحب الهدية أن يتمنى أمنية ويطفئ الشموع. في رأس السنة، شارك لحظة من العام برسالة أو بصورة تجمعكما. وإذا كانت الهدية للحبيب أو الحبيبة، اختر مشهداً يليق بالذكرى واكتب رسالة تصل إليه أينما كان.';
 export const siteRequest='لأعياد الميلاد والتهاني واللحظات الخاصة، جرّب التصميم واختر مدة الرابط، ثم راسل أمنية عبر قنوات التواصل لإكمال الطلب.';
 
 export const themeStories:Record<string,{description:string;occasions:string}>={
@@ -19,8 +21,8 @@ export function launchSeo(slug:string){
  return theme&&story?{title:theme.name+' | أمنية OOMNIA',heading:theme.name,...story}:undefined;
 }
 
-export const publicPageCopy:Record<string,{heading:string;description:string}>={
- '/':{heading:'هدايا مبتكرة وتجارب استثنائية',description:siteIntro},
+export const publicPageCopy:Record<string,{heading:string;description:string;body?:string}>={
+ '/':{heading:'هدايا إلكترونية تفاعلية من أمنية',description:siteIntro,body:giftGuide},
  '/themes':{heading:'استكشف الهدايا',description:'تصفّح تصاميم الهدايا التفاعلية في أمنية، واختر حسب المناسبة والخصائص والميزانية. جرّب التصميم قبل التواصل لإكمال طلبك.'},
  '/prices':{heading:'الباقات والأسعار',description:'قارن أسعار باقات أمنية بالدينار العراقي حسب مدة الرابط. يمكنك اختيار الإضافات المتاحة عند تجهيز الطلب.'},
  '/how-it-works':{heading:'طريقة طلب الهدية',description:'جرّب التصميم، واختر الباقة، ثم راسل أمنية لتخصيص الهدية. بعد إكمال الطلب تستلم رابطاً جاهزاً للمشاركة.'},
@@ -35,4 +37,5 @@ export const publicPageCopy:Record<string,{heading:string;description:string}>={
  '/agents/privacy':{heading:'سياسة خصوصية الوكلاء',description:'اطّلع على السياسة المعتمدة لبيانات طلب الانضمام وحساب الوكيل لدى أمنية.'},
  '/invitations':{heading:'الدعوات الإلكترونية',description:'استكشف مجموعات الدعوات المنشورة في أمنية، بحسب نوع المناسبة والتصاميم المتاحة.'},
  '/create-message':{heading:'رسالة إهداء مجانية',description:'جهّز رسالة قصيرة بتصميم أمنية وشاركها مع الشخص الذي تريد إهداءه.'},
+ '/reviews':{heading:reviewsHeading,description:'اقرأ آراء زبائن أمنية عن تجارب إهداء الهدايا الرقمية ومشاركتها مع من يحبون.'},
 };

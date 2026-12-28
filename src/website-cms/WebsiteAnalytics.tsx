@@ -21,12 +21,13 @@ export default function WebsiteAnalytics(){
 }
 function PublicMeasurement({id,route}:{id:string;route:NonNullable<ReturnType<typeof analyticsRoute>>}){
  const frame=useRef<HTMLIFrameElement>(null),last=useRef('');
+ const previewEvents=useRef(new Set<string>());
  const [choice,choose]=useState(consent),[options,setOptions]=useState(false),[ready,setReady]=useState(false);
  const allowed=choice==='accepted';
  function decide(value:string){
   try{localStorage.setItem(consentKey,value);}catch{/* Session choice remains in memory. */}
   choose(value);setOptions(false);
-  if(value!=='accepted'){setReady(false);last.current='';}
+  if(value!=='accepted'){setReady(false);last.current='';previewEvents.current.clear();}
  }
  useLayoutEffect(()=>{
   if(!allowed)return;
@@ -39,6 +40,7 @@ function PublicMeasurement({id,route}:{id:string;route:NonNullable<ReturnType<ty
  useEffect(()=>{
   if(!allowed||!ready||last.current===route.key)return;
   last.current=route.key;
+  previewEvents.current.clear();
   const events=['page_view'];
   if(route.path==='/themes')events.push('catalog_open');
   else if(route.preview)events.push('theme_preview_open');
@@ -63,6 +65,8 @@ function PublicMeasurement({id,route}:{id:string;route:NonNullable<ReturnType<ty
   const lifecycle=(event:Event)=>{
    const detail=(event as CustomEvent<{slug:string;action:string}>).detail;
    if(detail?.slug!==route.theme||!['theme_preview_start','theme_preview_complete'].includes(detail.action))return;
+   if(previewEvents.current.has(detail.action))return;
+   previewEvents.current.add(detail.action);
    frame.current?.contentWindow?.postMessage({type:'measure',id,path:route.path,theme:route.theme,events:[detail.action]},'*');
   };
   window.addEventListener('oomnia-public-preview',lifecycle);

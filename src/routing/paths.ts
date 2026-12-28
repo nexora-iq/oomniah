@@ -70,6 +70,7 @@ export function adminLink(section: AdminSection, params: URLSearchParams, view?:
   const agentTab=params.get('tab');
   if(section==='agents'&&agentTab&&['finance','performance','gifts','applications','invites','recoveries'].includes(agentTab))safe.set('tab',agentTab);
   if(section==='suggestions'&&params.get('tab')==='account-reports')safe.set('tab','account-reports');
+  if(section==='website'&&params.get('tab')==='reviews')safe.set('tab','reviews');
   if(section==='settings'&&params.get('tab')==='security')safe.set('tab','security');
   if(section==='notifications'&&params.get('settings')==='1')safe.set('settings','1');
   const extra=section==='agents'?['recovery','agentProfile']:section==='orders'?['reservation']:section==='communications'?['campaign']:section==='notifications'?['notice']:section==='suggestions'?['suggestion']:

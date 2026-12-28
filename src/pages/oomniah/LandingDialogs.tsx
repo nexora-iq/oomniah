@@ -86,7 +86,7 @@ export default function LandingDialogs({view,theme,catalog,quote,Art,onClose,sho
       }}><Play size={18} fill="currentColor"/> ابدأ التجربة</Link>
      {openingPreview&&<span role="status"><picture><source media="(prefers-reduced-motion: no-preference)" srcSet={brandPath+'/mark-loader-red.svg'}/>
       <img src={brandLogo('mark')} width="36" height="20" alt=""/></picture> جارٍ تجهيز الهدية…</span>}
-     <button type="button" className="omh-button omh-outline" onClick={()=>order(theme.slug)}>اطلب هديتك <ArrowLeft size={17}/></button>
+     <button type="button" className="omh-button omh-outline" data-site-measure="order_open" onClick={()=>order(theme.slug)}>اطلب هديتك <ArrowLeft size={17}/></button>
     </div><p>المعاينة مجانية ولا تنشئ رابط هدية خاص بك.</p>
    </div><figure><Art theme={theme}/></figure></div>}
    {view==='order'&&quote&&catalog&&<Order key="order" catalog={catalog} quote={quote} Art={Art} select={select} channelsVisible={channelsVisible}/>}
@@ -137,7 +137,7 @@ function Details({theme,catalog,Art,show,order,pricesTo,select}:{theme:CatalogTh
     </div>
     <div className="oml-actions oml-stacked">
      <button type="button" className="omh-button" onClick={()=>show('preview',theme.slug)}><Play size={17} fill="currentColor"/> جرّب الهدية مجاناً</button>
-     {plans.length>0&&<button type="button" className="omh-button omh-outline" onClick={()=>order(theme.slug)}>اطلب هديتك <ArrowLeft size={17}/></button>}
+     {plans.length>0&&<button type="button" className="omh-button omh-outline" data-site-measure="order_open" onClick={()=>order(theme.slug)}>اطلب هديتك <ArrowLeft size={17}/></button>}
     </div>
    </div>
    <div className="oml-gallery-column"><figure><button className="oml-gallery" type="button" aria-label={zoomed?'تصغير صورة الهدية':'تكبير صورة الهدية'} aria-pressed={zoomed} onClick={()=>setZoomed(!zoomed)}>
@@ -149,7 +149,7 @@ function Details({theme,catalog,Art,show,order,pricesTo,select}:{theme:CatalogTh
    </div>}</div>
   </div>
   {!!starterPlans.length&&<section className="oml-dialog-section"><h3>اختر المدة</h3><div className="oml-dialog-plans">
-   {starterPlans.map(plan=><button className="oml-plan" type="button" key={plan.code} onClick={()=>order(theme.slug,plan.code)}>
+   {starterPlans.map(plan=><button className="oml-plan" type="button" key={plan.code} data-site-measure="order_open" onClick={()=>order(theme.slug,plan.code)}>
     <strong>{landingPlanName(plan)}</strong><bdi>{landingPrice(baseGiftPrice(plan,theme))}</bdi>
    </button>)}
   </div>{pricesTo&&<Link className="omh-text-link" to={pricesTo} onClick={()=>select({theme:theme.slug})}>عرض جميع الأسعار <ArrowLeft size={17}/></Link>}</section>}
@@ -183,7 +183,7 @@ function Order({catalog,quote,Art,select,channelsVisible}:{catalog:Catalog;quote
    <p>انسخ الطلب وتواصل معنا لإكماله.</p>
    {manual&&<textarea aria-label="تفاصيل الطلب للنسخ" readOnly rows={6} onFocus={event=>event.currentTarget.select()} value={message}/>}
    {feedback&&<p role="status">{feedback}</p>}
-   {orderRows.length>0&&<div className="oml-order-socials">{orderRows.map(row=><SocialLink account={row} key={row.id} className="omh-button omh-outline">
+   {orderRows.length>0&&<div className="oml-order-socials">{orderRows.map(row=><SocialLink account={row} key={row.id} order className="omh-button omh-outline">
     <SocialIcon platform={row.platform}/>{row.platform==='instagram'?'إنستغرام':'تيك توك'}
    </SocialLink>)}</div>}
    {!orderRows.length&&!error&&channelsVisible&&<p role="status">قنوات الطلب غير متاحة حالياً.</p>}

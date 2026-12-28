@@ -2,6 +2,7 @@ import {cloudflareAdminOrigin,cloudflareAgentOrigin,cloudflareOrigin,cloudflareR
 import {applyWebsiteMetadata} from '../server/website-cms/metadata.ts';
 import {discoveryDocument,isPrivateWebsitePage,isPublicWebsitePage,missingWebsitePage,needsWebsiteCatalog,privateWebsiteMetadata,readWebsiteRpc,setPrivateWebsiteHeaders,websiteAssetPath,websiteDocument,websiteNoindex} from '../server/website-cms/discovery.ts';
 import {defaultSite} from '../src/website-cms/content.ts';
+import {withPublishedWebsite} from '../server/website-cms/bootstrap.ts';
 import {createReportExportHandler} from '../server/reports/export.ts';
 import {continuityDocument,continuityGatewayAllowed,continuityResponse} from '../netlify/edge-functions/_shared/recipient-continuity.ts';
 
@@ -13,6 +14,27 @@ const secured={...noCache,'X-Robots-Tag':'noindex, nofollow, noarchive'};
 const unavailable=(status:number)=>Response.json({error:'GATEWAY_UNAVAILABLE'},{status,headers:secured});
 const gateways=new Set(['authentication','agent-onboarding','manual-accounting-proofs','gift-recipient-open','gift-order-media','gift-link-media','customer-gift-fill','campaign-media','theme-assets','website-assets','website-suggestions','website-account-reports','music-library','system-operations','push-config']);
 const acceptedHeaders=['accept','authorization','content-type','range','x-music-meta','x-document-kind','x-application-token','x-file-name','x-pos-slug','x-request-id','x-account-id','x-authority-revision','x-campaign-id','x-communication-channel','x-fill-asset','x-fill-kind','x-issuance-account','x-link-id','x-media-id','x-media-kind','x-proof-purpose','x-sales-kind','x-target-user','x-theme-id','x-theme-kind','x-theme-label','x-website-label'];
+
+let buildVersion:string|undefined;
+async function assetVersion(assets:Binding){
+ if(buildVersion)return buildVersion;
+ try{
+  const response=await assets.fetch(new Request(cloudflareSiteOrigin+'/pwa/version.json'));
+  if(response.ok){
+   const {build}=await response.json() as {build?:unknown};
+   if(typeof build==='string'&&/^[a-f0-9]{24}$/.test(build))buildVersion=build;
+  }
+ }catch{/* Local and recovery builds can serve assets without a version suffix. */}
+ return buildVersion;
+}
+
+function versionArtwork<T extends {image?:string}>(metadata:T,version?:string):T{
+ if(!metadata.image||!version)return metadata;
+ const url=new URL(metadata.image);
+ if(url.origin!==cloudflareSiteOrigin||!/^\/(brand|official)\//.test(url.pathname))return metadata;
+ url.searchParams.set('v',version);
+ return {...metadata,image:url.href};
+}
 
 async function gateway(request:Request,url:URL,env:Env){
  if(!['GET','HEAD','POST','OPTIONS'].includes(request.method))return unavailable(405);
@@ -98,24 +120,30 @@ export default {async fetch(request:Request,env:Env){
   if(asset.ok&&!asset.headers.get('Content-Type')?.includes('text/html'))return asset;
   if(asset.ok&&path.endsWith('.html')){const headers=new Headers(asset.headers);setPrivateWebsiteHeaders(headers);return new Response(asset.body,{status:asset.status,headers});}
  }
- const document=await env.ASSETS.fetch(new Request(new URL('/index.html',url),{method:request.method}));
- const body=head?'':await document.text();
+ const [document,version]=await Promise.all([
+  env.ASSETS.fetch(new Request(new URL('/index.html',url),{method:request.method})),
+  head?undefined:assetVersion(env.ASSETS),
+ ]);
+ const body=head?'':(await document.text()).replace(/href="(\/brand\/v1\/favicon\.(?:ico|svg)|\/pwa\/apple-180\.png)"/g,
+  (tag,icon:string)=>version?`href="${icon}?v=${version}"`:tag);
  const headers=new Headers({'Content-Type':'text/html; charset=utf-8'});
  if(url.origin!==cloudflareSiteOrigin||isPrivateWebsitePage(path)||continuityDocument(path)){
   setPrivateWebsiteHeaders(headers);
-  const metadata=await privateWebsiteMetadata(path,cloudflareSiteOrigin,source);
-  return new Response(head?null:applyWebsiteMetadata(body,metadata,'',true),{headers});
+  const metadata=head?null:await privateWebsiteMetadata(path,cloudflareSiteOrigin,source);
+  return new Response(metadata?applyWebsiteMetadata(body,versionArtwork(metadata,version),'',true):null,{headers});
  }
  if(!isPublicWebsitePage(path)){
   setPrivateWebsiteHeaders(headers);
   return new Response(head?null:applyWebsiteMetadata(body,missingWebsitePage,'',true),{status:404,headers});
  }
- const [site,catalog]=await Promise.all([read?.('oomniah_website_public_v2'),needsWebsiteCatalog(path)||path==='/'||path==='/themes'?read?.('oomniah_website_showcase_v1'):undefined]);
+ const clean=path.replace(/\/$/,'')||'/';
+ const [site,catalog]=await Promise.all([read?.('oomniah_website_public_v2'),needsWebsiteCatalog(clean)||clean==='/'||clean==='/themes'?read?.('oomniah_website_showcase_v1'):undefined]);
  const page=websiteDocument(path,site??{content:defaultSite},catalog,cloudflareSiteOrigin,cloudflareSiteOrigin);
  if(!page)return unavailable(404);
  const noindex=websiteNoindex(url)||!page.metadata.indexable;
  if(noindex)headers.set('X-Robots-Tag','noindex, follow');
- headers.set('Cache-Control',page.status===200?'no-cache':'no-store');
+ headers.set('Cache-Control','no-store');
  if(page.status===503)headers.set('Retry-After','60');
- return new Response(head?null:applyWebsiteMetadata(body,noindex?{...page.metadata,indexable:false,structured:[]}:page.metadata,page.canonical,false,page.copy),{status:page.status,headers});
+ const metadata=versionArtwork(noindex?{...page.metadata,indexable:false,structured:[]}:page.metadata,version);
+ return new Response(head?null:withPublishedWebsite(applyWebsiteMetadata(body,metadata,page.canonical,false,page.copy),site),{status:page.status,headers});
 }};

@@ -16,6 +16,8 @@ import {CatalogState,ThemeArt} from './storefront';
 import {catalogCaptions} from './catalogCaptions';
 import {useOfficialCatalog} from './officialCatalog';
 import {giftPageMetadata,giftStartingPrice,officialGiftSlugs,themesBySlug} from './websiteCatalogModel';
+import CustomerReviews from './CustomerReviews';
+import {giftGuide,siteIntro} from '../../website-cms/launchSeo';
 import {PartnerRail} from './WebsiteExtras';
 import {CollectionArt} from './CollectionArt';
 import {FaqList,OfficialAccountButtons} from './ExperiencePanels';
@@ -93,10 +95,11 @@ function GiftShelf({themes,plans,heading='اكتشف الهدايا',onExpand,sh
       {price!==null&&<strong>من <Dinars value={price}/></strong>}
       <div className="omh-gift-actions">
        <button type="button" className="omh-button" onClick={()=>show('preview',theme.slug)}><Play aria-hidden size={15} fill="currentColor"/>جرّب الهدية</button>
-       <button type="button" className="omh-button omh-outline" onClick={()=>show(expanded?'order':'details',theme.slug)}>
+       <button type="button" className="omh-button omh-outline" data-site-measure={expanded?'order_open':undefined} onClick={()=>show(expanded?'order':'details',theme.slug)}>
         {expanded?'اطلب هديتك':'التفاصيل'} <ArrowLeft aria-hidden size={16}/>
        </button>
       </div>
+      <Link to={'/themes/'+theme.slug} className="omh-text-link">عن الهدية</Link>
      </div>
     </article>;
    })}
@@ -256,7 +259,6 @@ export default function WhiteHome({directTheme,allGifts=false}:{directTheme?:str
  const published=site.publicationStatus==='ready'||site.version==='draft';
  const moments=published?publicCollections(content.editorial?.collections,themes).filter(row=>row.pattern!=='ceremony'):[];
  const popular=themesBySlug(themes,shop.catalog?.popular);
- const reviews=published?content.editorial?.testimonials?.filter(row=>row.visible&&!row.archived&&row.approved_real===true)??[]:[];
  const partners=section('partners-section'),faq=content.faq.filter(item=>item.visible!==false);
  const accounts=section('verified-pages-section'),agents=section('join-us-section')&&content.editorial?.portal?.visible!==false;
  const showSocial=!!section('official-pages-section'),showGreeting=!!section('pages-section');
@@ -339,6 +341,7 @@ export default function WhiteHome({directTheme,allGifts=false}:{directTheme?:str
   {showGifts&&<section className="omh-section omh-wrap" id="themes-section" data-home-board="02">
    <GiftShelf themes={featured} plans={plans} onExpand={()=>expand('gifts','')} show={show}/>
    <CatalogState shop={shop} word="الهدايا"/>{extras('themes-section','/themes')}
+   <div className="om-gift-guide"><p>{siteIntro}</p><p>{giftGuide}</p></div>
   </section>}
 
   {showGifts&&section('occasions-section')&&moments.length>0&&<section className="omh-section omh-wrap" id="occasions-section" data-home-board="03">
@@ -412,10 +415,7 @@ export default function WhiteHome({directTheme,allGifts=false}:{directTheme?:str
 
   {content.marquee&&<p className="of-announcement">{content.marquee}</p>}
   {section('themes-section')&&!!popular.length&&<section className="omh-section omh-wrap" id="popular-gifts"><GiftShelf themes={popular} plans={plans} heading="الأكثر مبيعاً" onExpand={()=>expand('gifts','')} show={show}/></section>}
-  {!!reviews.length&&<section className="omh-section omh-wrap of-reviews" id="customer-reviews">
-   <h2>من زبائننا</h2><div className="of-two">{reviews.map((row,index)=><figure key={row.id??index}>
-    <blockquote>{row.quote}</blockquote><figcaption>{row.name}</figcaption></figure>)}</div>
-  </section>}
+  <CustomerReviews home/>
   {partners&&<PartnerRail section={partners}/>}
   <LandingDialogs loading={shop.loading} view={allowedView} theme={modalTheme} catalog={shop.catalog} quote={quote} Art={Cover} onClose={close} show={show} select={select}
    onBack={depth>1?back:undefined} pricesTo={showPrices?destination('prices'):undefined} giftsTo={showGifts?destination('gifts'):undefined} channelsVisible={showSocial}
