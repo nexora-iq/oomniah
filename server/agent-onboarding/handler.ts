@@ -15,6 +15,7 @@ export interface Dependencies {
   auth:{create(email:string,password:string,registrationId:string,kind?:'staff'):Promise<string>;resend(email:string,kind?:'staff'):Promise<void>;
     recoveryHash(userId:string):Promise<string>;reset(hash:string,password:string,expectedUserId:string,recoveryId:string):Promise<string>};
   storage:{upload(path:string,bytes:Uint8Array,mime?:string):Promise<void>;remove(path:string):Promise<void>;sign(path:string,seconds:number):Promise<string>};
+  mailLink?(email:string,link:string,kind:'setup'|'guardian'):Promise<void>;
   captcha(token:string,action:string):Promise<boolean>;identity:IdentityAdapter;
 }
 const genericRecovery={message:'تم إرسال طلبك للإدارة والدعم الفني، وسيتم التواصل معك قريباً'};
@@ -120,12 +121,56 @@ export function createAgentHandler(d:Dependencies) {
     await d.storage.upload(objectPath,bytes,mime);const r=await rpc('pre_document_commit',null,{hash:await digest(cap),id,kind,mime,path:objectPath,size:bytes.length,sha256:await digest(bytes)});return reply(r,201);
    }
    if(path==='/preaccount/resume'&&request.method==='POST'){const b=await json();if(!/^[a-f0-9]{64}$/.test(b.capability||''))throw Error('APPLICATION_UPLOAD_UNAVAILABLE');await rate('invite',b.capability);return reply(await rpc('pre_resume',null,{hash:await digest(b.capability)}));}
+   if(path==='/preaccount/agreement'&&request.method==='POST'){
+    const b=await json();
+    if(!/^[a-f0-9]{64}$/.test(b.capability||''))throw Error('APPLICATION_UPLOAD_UNAVAILABLE');
+    await rate('registration',b.capability);
+    return reply(await rpc('pre_agreement_accept',null,{hash:await digest(b.capability),version:b.version,accepted:b.accepted}));
+   }
    if(path==='/admin/preaccount/resume'&&request.method==='POST'){const b=await json(),raw=token();await human('preaccount_resume',{...b,hash:await digest(raw)});return reply({link:agentOrigin+'/agent/join#continue='+raw,expires_in:86400});}
    if(path==='/preaccount/submit'&&request.method==='POST'){const b=await json();if(!/^[a-f0-9]{64}$/.test(b.capability||''))throw Error('APPLICATION_UPLOAD_UNAVAILABLE');await rate('registration',b.capability);return reply(await rpc('pre_submit',null,{hash:await digest(b.capability)}));}
    if(path==='/admin/preaccount/accept'&&request.method==='POST'){
     const b=await json(),raw=token(),encrypted=await seal(d.encryptionKey,raw,'preaccount:'+b.application_id);await human('preaccount_accept',{...b,hash:await digest(raw),encrypted});return reply({link:agentOrigin+'/agent/join#setup='+raw,expires_in:900});
    }
    if(path==='/admin/preaccount/status'&&request.method==='POST')return reply(await human('preaccount_status',await json()));
+   if(path==='/admin/preaccount/send'&&request.method==='POST'){
+    const b=await json();
+    const setup=await human('preaccount_setup_mail',{revision:b.revision,application_id:b.application_id});
+    await rate('invite','setup-delivery:'+b.application_id);
+    if(!d.mailLink)throw Error('CONFIRMATION_DELIVERY_UNAVAILABLE');
+    const raw=await unseal(d.encryptionKey,setup.encrypted,'preaccount:'+b.application_id);
+    if(typeof raw!=='string'||!/^[a-f0-9]{64}$/.test(raw))throw Error('SETUP_LINK_UNAVAILABLE');
+    await d.mailLink(setup.email,agentOrigin+'/agent/join#setup='+raw,'setup');
+    return reply({sent:true});
+   }
+   if(path==='/preaccount/resend'&&request.method==='POST'){
+    const b=await json();
+    if(!/^[a-f0-9]{64}$/.test(b.token||''))throw Error('SETUP_LINK_UNAVAILABLE');
+    await rate('registration','setup-confirmation:'+b.token);
+    const claim=await rpc('pre_setup_mail_address',null,{hash:await digest(b.token)});
+    if(!claim.completed||!claim.email)throw Error('SETUP_LINK_UNAVAILABLE');
+    await d.auth.resend(claim.email);
+    return reply({sent:true});
+   }
+   if(path==='/guardian/open'||path==='/guardian/respond'){
+    if(request.method!=='POST')return reply({error:'METHOD_NOT_ALLOWED'},405);
+    const b=await json();
+    if(!/^[a-f0-9]{64}$/.test(b.token||''))throw Error('GUARDIAN_LINK_UNAVAILABLE');
+    await rate('invite','guardian:'+b.token);
+    return reply(await rpc(path==='/guardian/open'?'guardian_preview':'guardian_respond',null,
+     {hash:await digest(b.token),version:b.version,decision:b.decision}));
+   }
+   if(path==='/admin/guardian/electronic'&&request.method==='POST'){
+    const b=await json(),id=String(b.request_id??'');
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))throw Error('INVALID_REVIEW_INPUT');
+    await rate('invite','guardian-delivery:'+actor!.id);
+    if(!d.mailLink)throw Error('CONFIRMATION_DELIVERY_UNAVAILABLE');
+    const raw=await keyedHash(d.rateKey,'agent-guardian:v1:'+actor!.id+':'+id.toLowerCase());
+    const result=await human('guardian_electronic_issue',{revision:b.revision,application_id:b.application_id,
+     expected_revision:b.expected_revision,email:b.email,verification_reference:b.verification_reference,verified:b.verified,hash:await digest(raw)});
+    await d.mailLink(result.email,agentOrigin+'/agent/join#guardian='+raw,'guardian');
+    return reply({sent:true});
+   }
    if(path==='/preaccount/setup'&&request.method==='POST'){
     const b=await json();if(!/^[a-f0-9]{64}$/.test(b.token||''))throw Error('INVALID_REGISTRATION');if(!validAccountPassword(b.password)||b.password!==b.confirm_password)throw Error('AUTH_PASSWORD_INVALID');await rate('registration',b.token);if(!await d.captcha(b.captcha,'agent_registration'))throw Error('CHALLENGE_REQUIRED');
     const hash=await digest(b.token);let claim=await rpc('pre_setup_claim',null,{hash,request:b.request_id});if(claim.completed)return reply({state:'pending_admin_approval',recovered:true});let uid=claim.user_id;
@@ -216,7 +261,7 @@ export function createAgentHandler(d:Dependencies) {
     const b=await json(),id=String(b.request_id??'');
     if(id&&!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))throw Error('INVALID_INVITE');
     let raw=id?await keyedHash(d.rateKey,'agent-invite:v1:'+actor!.id+':'+id.toLowerCase()):token();
-    const input={email:b.email,percent_a:b.percent_a,percent_b:b.percent_b,branch_id:b.branch_id||null};
+    const input={email:b.email,percent_a:b.percent_a,percent_b:b.percent_b,branch_id:b.branch_id||null,...(b.fixed_plan!==undefined?{fixed_plan:b.fixed_plan}:{})};
     let saved;
     try{saved=await human(id?'invite_create_retry':'invite_create',{...input,hash:await digest(raw)});}
     catch(error){

@@ -1,3 +1,4 @@
+import AdminSelect from '../AdminSelect';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {Copy,Mail,UserPlus} from 'lucide-react';
 import {useAuthoritySession} from '../../authority/client';
@@ -7,7 +8,7 @@ import {Button,Card,Empty,ErrorState,Loading,Modal,Status,Table} from '../ui';
 import {baghdadTime} from '../model';
 import {cloudflareAgentOrigin,cloudflareOrigin} from '../../routing/production';
 
-type Invitation={id:string;email:string;state:string;display_state?:string;expires_at:string;agent_percent_a:number;agent_percent_b:number};
+type Invitation={id:string;email:string;state:string;display_state?:string;expires_at:string;agent_percent_a:number;agent_percent_b:number;fixed_plan?:'A'|'B'|null};
 const states:Record<string,string>={issued:'صادرة',opened:'مفتوحة',reserved:'قيد التسجيل',completed:'مكتملة',expired:'منتهية',cancelled:'ملغاة'};
 
 export default function AgentInvitations({autoOpen=false,onClose}:{autoOpen?:boolean;onClose?:()=>void}){
@@ -31,14 +32,15 @@ export default function AgentInvitations({autoOpen=false,onClose}:{autoOpen?:boo
   if(running.current)return;
   running.current=true;setBusy(true);setError('');setNotice('');
   const form=new FormData(event.currentTarget);
-  const input={email:String(form.get('email')??'').trim().toLowerCase(),percent_a:form.get('percent_a'),percent_b:form.get('percent_b')};
+  const percent=form.get('percent');
+  const input={email:String(form.get('email')??'').trim().toLowerCase(),fixed_plan:form.get('plan'),percent_a:percent,percent_b:percent};
   let store:ReturnType<typeof intentStore>|undefined;
   try{
    // An unresolved request must not lock invitations for unrelated applicants.
    const emailDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(input.email))),byte=>byte.toString(16).padStart(2,'0')).join('');
    store=intentStore(sessionStorage,'oomniah:agent-invite:'+owner.user_id+':'+emailDigest);
    const request_id=await store.save(crypto.randomUUID(),input).catch(error=>{
-    if(store?.read())throw Error('توجد محاولة لهذا البريد لم تُحسم. أعد إرسال الحصص نفسها للتحقق من نتيجتها.');
+    if(store?.read())throw Error('توجد محاولة لهذا البريد لم تُحسم. أعد إرسال النظام والنسبة نفسيهما للتحقق من نتيجتها.');
     throw error;
    });
    const value=await agentApi.call<{link:string;expires_at?:string}>('/admin/invites',{...input,request_id});
@@ -58,9 +60,11 @@ export default function AgentInvitations({autoOpen=false,onClose}:{autoOpen?:boo
   <h3>الدعوات الحالية</h3>
   {listError?<ErrorState message={listError} retry={()=>setRefresh(value=>value+1)}/>:
    !invitations?<Loading/>:invitations.length===0?<Empty>لا توجد دعوات.</Empty>:
-   <Table headings={['البريد الإلكتروني','الحالة','تنتهي في','النسبة عند قبض الوكيل','النسبة عند قبض أمنية']}
+   <Table headings={['البريد الإلكتروني','الحالة','تنتهي في','النظام المالي','حصة الوكيل']}
     rows={invitations.map(invite=>[invite.email,states[invite.display_state??invite.state]??'قيد المتابعة',
-     baghdadTime(invite.expires_at),invite.agent_percent_a+'٪',invite.agent_percent_b+'٪'])}/>}
+     baghdadTime(invite.expires_at),invite.fixed_plan==='A'?'الوكيل يستلم':invite.fixed_plan==='B'?'أمنية تستلم':'حسب اختيار المتقدم',
+     invite.fixed_plan?String(invite.fixed_plan==='A'?invite.agent_percent_a:invite.agent_percent_b)+'٪':
+     `A ${invite.agent_percent_a}٪ · B ${invite.agent_percent_b}٪`])}/>}
  </Card>}{open&&<Modal title="إضافة وكيل" center className="adm-agent-invite-dialog" closeDisabled={busy} onClose={close}
   footer={dismiss=><div className="ap-actions"><Button kind="quiet" disabled={busy} onClick={dismiss}>{result?'إغلاق':'إلغاء'}</Button>
    {!result&&<button className="ap-button ap-primary" form="agent-invite-form" type="submit" disabled={busy} aria-busy={busy}>{busy?'جارٍ إنشاء الدعوة…':'إنشاء دعوة التسجيل'}</button>}</div>}>
@@ -71,8 +75,12 @@ export default function AgentInvitations({autoOpen=false,onClose}:{autoOpen?:boo
    {notice&&<p role="status">{notice}</p>}</Card>:<form id="agent-invite-form" className="ap-form" onSubmit={create}>
    <p className="ap-muted">تحدد الدعوة الحصص المتفق عليها وتفتح طلب الانضمام لصاحب البريد.</p>
    <label><span><Mail size={15}/> البريد الإلكتروني للمتقدم</span><input name="email" type="email" dir="ltr" maxLength={254} required disabled={busy}/></label>
-   <div className="ap-fields"><label>حصة الوكيل عندما يستلم الأموال %<input type="number" name="percent_a" min="0" max="100" step="0.01" required disabled={busy}/></label>
-   <label>حصة الوكيل عندما تستلم أمنية الأموال %<input type="number" name="percent_b" min="0" max="100" step="0.01" required disabled={busy}/></label></div>
+   <div className="ap-fields">
+    <label>النظام المالي<AdminSelect name="plan" defaultValue="B" disabled={busy}>
+     <option value="B">B — أمنية تستلم الأموال</option><option value="A">A — الوكيل يستلم الأموال</option>
+    </AdminSelect></label>
+    <label>حصة الوكيل %<input type="number" name="percent" min="0" max="100" step="0.01" required disabled={busy}/></label>
+   </div>
    {error&&<p className="ap-error" role="alert">{error}</p>}
   </form>}
  </Modal>}</>;

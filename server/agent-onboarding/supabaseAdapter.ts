@@ -1,3 +1,4 @@
+import {brevoTransport} from '../authentication/mail.ts';
 import type { Dependencies, Actor } from './handler.ts';
 import { UnavailableIdentityAdapter } from './provider.ts';
 import { PRIVATE_BUCKET } from './security.ts';
@@ -19,9 +20,15 @@ export function supabaseDependencies(env:Env):Dependencies {
   const data=await response.json().catch(()=>({}));
   if(!response.ok){const code=String(data.message||'');throw new Error(/^[A-Z][A-Z0-9_]{2,80}$/.test(code)?code:'AUTH_OR_DATABASE_REQUEST_FAILED');}return data;
  }
+ const send=brevoTransport(env('BREVO_API_KEY')??'');
  const verifiedSessions=new WeakMap<Request,{user:string;id:string}>();
  return {
   enabled,origin,encryptionKey:env('ONBOARDING_ENCRYPTION_KEY')||'',rateKey:env('ONBOARDING_RATE_KEY')||'',identity:new UnavailableIdentityAdapter(),
+  async mailLink(email,link,kind){
+   const subject=kind==='guardian'?'مراجعة موافقة ولي الأمر في أمنية':'رابط إعداد حساب وكيل أمنية';
+   const expires=kind==='guardian'?'24 ساعة':'15 دقيقة من تجهيزه';
+   await send(email,{subject,textContent:subject+'\n\n'+link+'\n\nالرابط خاص بك وصالح لمدة '+expires+'.\nأمنية | OOMNIA'},['oomniah-agent',kind]);
+  },
   async actor(request):Promise<Actor|null>{
    const bearer=request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];if(!bearer)return null;
    const result=await client(anon).auth.getUser(bearer);if(result.error||!result.data.user)throw new Error('LOGIN_REQUIRED');const user=result.data.user;
@@ -38,6 +45,7 @@ export function supabaseDependencies(env:Env):Dependencies {
    if(action==='staff_document')return call('/rest/v1/rpc/oomniah_staff_document_v1',{p_revision:data.revision,p_target:data.target,p_invite:data.invite,p_action:data.action,p_input:data.input},bearer);
    if(action==='staff_invite'){const b=data as {revision:string;request_id:string;action:string;input:unknown};return call('/rest/v1/rpc/oomniah_staff_invite_v1',{p_revision:b.revision,p_request:b.request_id,p_action:b.action,p_input:b.input},bearer);}
    if(action.startsWith('preaccount_'))return call('/rest/v1/rpc/oomniah_agent_preaccount_review_v1',{p_revision:data.revision,p_action:action.slice(11),p_data:Object.fromEntries(Object.entries(data).filter(([k])=>k!=='revision'))},bearer);
+   if(action==='guardian_electronic_issue')return call('/rest/v1/rpc/oomniah_agent_guardian_issue_v1',{p_revision:data.revision,p_data:Object.fromEntries(Object.entries(data).filter(([k])=>k!=='revision'))},bearer);
    if(action==='guardian_call')return call('/rest/v1/rpc/oomniah_guardian_call_v2',{p_data:data},bearer);
    if(action==='lifecycle')return call('/rest/v1/rpc/oomniah_agent_lifecycle_v2',{p_data:data},bearer);
    return call('/rest/v1/rpc/oomniah_agent_review_v2',{p_action:action,p_data:data},bearer);

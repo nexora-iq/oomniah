@@ -29,11 +29,11 @@ export function emailBody(message:AuthMail,brandOrigin?:string){
 <tr><td align="center" style="background:#fff6f7;border-top:1px solid #f0ccd3;padding:17px 12px;color:#633944;font-size:13px">أمنية | OOMNIA<br>هدايا مبتكرة وتجارب استثنائية</td></tr>
 </table></td></tr></table></body></html>`};
 }
-/** No SDK dependency and no provider response bodies/keys in errors or logs. */
-export function brevoMailer(key:string,brandOrigin?:string):AuthMailer{
+/** Reuse the configured and verified sender for transactional onboarding and authentication. */
+export function brevoTransport(key:string){
  let verifiedUntil=0;
- return {async send(message){
-  if(!key||!/^\d{6}$/.test(message.code)||message.to.endsWith('.test'))throw Error('AUTH_MAIL_UNAVAILABLE');
+ return async(to:string,body:{subject:string;textContent:string;htmlContent?:string},tags:string[])=>{
+  if(!key||to.endsWith('.test'))throw Error('AUTH_MAIL_UNAVAILABLE');
   if(Date.now()>=verifiedUntil){
    const check=await fetch('https://api.brevo.com/v3/senders',{headers:{'api-key':key,accept:'application/json'},signal:AbortSignal.timeout(15000)});
    if(!check.ok)throw Error('AUTH_MAIL_UNAVAILABLE');
@@ -42,10 +42,16 @@ export function brevoMailer(key:string,brandOrigin?:string):AuthMailer{
    verifiedUntil=Date.now()+300000;
   }
   const sent=await fetch('https://api.brevo.com/v3/smtp/email',{method:'POST',headers:{'api-key':key,'Content-Type':'application/json',accept:'application/json'},
-   body:JSON.stringify({sender:{email:senderEmail,name:senderName},to:[{email:message.to}],...emailBody(message,brandOrigin),tags:['oomniah-auth',message.purpose]}),signal:AbortSignal.timeout(15000)});
+   body:JSON.stringify({sender:{email:senderEmail,name:senderName},to:[{email:to}],...body,tags}),signal:AbortSignal.timeout(15000)});
   if(!sent.ok)throw Error('AUTH_MAIL_UNAVAILABLE');
   const receipt=await sent.json();
   if(typeof receipt.messageId!=='string')throw Error('AUTH_MAIL_UNAVAILABLE');
   return {messageId:receipt.messageId};
+ };
+}
+export function brevoMailer(key:string,brandOrigin?:string):AuthMailer{
+ const send=brevoTransport(key);
+ return {async send(message){
+  return send(message.to,emailBody(message,brandOrigin),['oomniah-auth',message.purpose]);
  }};
 }

@@ -17,6 +17,14 @@ const messages:Record<string,string>={INVALID_IRAQI_PHONE:invalidIraqiPhone,DUPL
  REJECTION_REASON_REQUIRED:'اكتب سبباً واضحاً للرفض أو طلب إعادة الرفع.',
  BRANCH_NOT_ALLOWED:'اختر فرعاً نشطاً ضمن صلاحياتك ونطاق الطلب.',
  SELF_REVIEW_FORBIDDEN:'لا يمكنك اعتماد طلبك أو مراجعة مستمسكاتك بنفسك.',
+ AGENT_AGREEMENT_CHANGED:'تغيرت نسخة الاتفاقية. أعد فتح رابط الاستكمال لعرض النسخة الحالية.',
+ INVITE_TERMS_MISMATCH:'النظام المالي والنسبة والبريد مقترنة بالدعوة.',
+ GUARDIAN_LINK_UNAVAILABLE:'رابط موافقة ولي الأمر منتهٍ أو غير صالح. اطلب رابطًا من إدارة أمنية.',
+ GUARDIAN_PROCEDURE_UNAPPROVED:'إجراء موافقة ولي الأمر بانتظار الاعتماد.',
+ GUARDIAN_CHANNEL_REQUIRED:'أكمل التحقق من صفة ولي الأمر وأدخل بريده المستقل ومرجع التحقق.',
+ GUARDIAN_EVIDENCE_REQUIRED:'اعتمد دليل الموافقة الحالي أولًا.',
+ AUTH_MAIL_UNAVAILABLE:'تعذّر إرسال البريد. يمكنك إعادة المحاولة بعد قليل.',
+ CONFIRMATION_DELIVERY_UNAVAILABLE:'تعذّر إرسال البريد. يمكنك إعادة المحاولة بعد قليل.',
  MINOR_INDEPENDENT_CONSENT_REQUIRED:'يلزم إجراء قانوني معتمد وإثبات مستقل لموافقة ولي الأمر.',
  APPLICATION_LOCKED:'حالة الطلب الحالية لا تسمح بهذا الإجراء. حدّث التفاصيل وراجع حالة الاستكمال.',
  APPLICATION_UPLOAD_UNAVAILABLE:'انتهت صلاحية رابط الاستكمال. اطلب رابط استكمال للطلب الحالي من إدارة أمنية.',
@@ -48,7 +56,7 @@ export const agentApi:AgentApi={async call(path,data,options){
   (endpoint.origin!==location.origin&&(endpoint.protocol!=='https:'||!/^([a-z]{20})\.supabase\.co$/.test(endpoint.hostname)||endpoint.hostname==='oqrjziudqmjkvgxydwwc.supabase.co')))
   throw new AgentApiError(messages.ONBOARDING_NOT_CONFIGURED);
  const {data:{session}}=await supabase.auth.getSession();
- const headers:Record<string,string>={};if(session)headers.Authorization='Bearer '+session.access_token;
+ const headers:Record<string,string>={};if(session&&!['/invite/open','/preaccount/','/guardian/'].some(route=>path.startsWith(route)))headers.Authorization='Bearer '+session.access_token;
  if(options?.body){headers['Content-Type']=options.mime||'image/png';headers['x-document-kind']=options.kind||'';if(options.capability)headers['x-application-token']=options.capability;}else headers['Content-Type']='application/json';
  if(options?.response==='blob')headers.Accept='application/octet-stream';
  const response=await fetch(endpoint.href+path,{method:data!==undefined||options?.body?'POST':'GET',headers,
