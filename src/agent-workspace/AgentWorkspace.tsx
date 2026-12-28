@@ -97,7 +97,7 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
  const repo=useMemo(()=>createIssuanceRepository(supabase),[]);
  const api=useMemo(()=>createManualAccountingApi(async(n,a)=>await supabase.rpc(n,a),undefined,true),[]);
  const [page,setPage]=useState<Page>(()=>routePage(location.pathname,location.search));
- const [data,setData]=useState<Workspace|null>(null),[context,setContext]=useState<Context|null>(null),[bootError,setBootError]=useState(''),[bootRetry,setBootRetry]=useState(0);
+ const [data,setData]=useState<Workspace|null>(),[context,setContext]=useState<Context|null>(null),[bootError,setBootError]=useState(''),[bootRetry,setBootRetry]=useState(0);
  const [scheduledNotice,setScheduledNotice]=useState<Notice|null>(null);
  const [error,setError]=useState(''),[toast,setToast]=useState(''),[busy,setBusy]=useState(false),[dialog,setDialog]=useState<Dialog|null>(null);
  const [theme,setTheme]=useState<Theme|null>(null),[form,setForm]=useState(EMPTY_FORM),[qr,setQr]=useState(false);
@@ -144,7 +144,7 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
  const [proof,setProof]=useState<File|null>(null),[settlementAmount,setSettlementAmount]=useState(''),[paymentDestination,setPaymentDestination]=useState(''),[destinations,setDestinations]=useState<{id:string;name:string}[]>([]);
  useEffect(()=>{if(dialog!=='settle')return;let live=true;void supabase.rpc('oomniah_agent_payment_destinations_v1',{p_revision:authority.revision}).then(r=>{if(!live)return;if(r.error)setError('تعذر تحميل المحافظ. حدّث الصلاحيات وأعد المحاولة.');else setDestinations(r.data);});return()=>{live=false;};},[dialog,authority.revision]);
  const workspaceRead=useRef(0),noticesRead=useRef<Promise<void>|null>(null),noticesReadAt=useRef(0);
- const bootRead=useRef<Promise<Workspace>|null>(null),lastWorkspaceRead=useRef(0);
+ const bootRead=useRef<Promise<Workspace|null>|null>(null),lastWorkspaceRead=useRef(0);
  const lock=useRef(false),request=useRef(''),lastPayload=useRef<Record<string,unknown>|null>(null);
  const financialAttempt=useFinancialAttempt(data?authority.user_id+':accounting:'+data.account_id:undefined);
  const direct=useDirectPhotos(context);
@@ -215,7 +215,7 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
   bootRead.current??=(async()=>{
    const {accounts}=await api.myAccounts!();
    const account=accounts[0];
-   if(!account)throw Error('لا يوجد عقد مالي جاهز مرتبط بحسابك. راجع الإدارة.');
+   if(!account)return null;
    lastWorkspaceRead.current=Date.now();
    return call<Workspace>('oomniah_agent_workspace_v1',{p_account:account.account_id});
   })().finally(()=>{bootRead.current=null;});
@@ -368,6 +368,11 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
  }
  const button=(label:string,fn:()=>void,Icon=ArrowLeft,secondary=false)=><button type="button" className={'aw-button'+(secondary?' aw-secondary':'')} disabled={busy} onClick={fn}><Icon size={20}/>{label}</button>;
  const back:Page=['method','business'].includes(page)?'home':page==='drafts'||page==='themes'||page==='fill'?'method':page==='details'?'themes':(page==='success'?'home':['links','finance','performance','account','records','notifications'].includes(page)?'business':['sales','settlements','withdrawals'].includes(page)?'finance':'home');
+ if(data===null&&(page==='home'||page==='account'))return <AgentAccount/>;
+ if(data===null)return <div className="aw-preview aw-operational"><main className="aw-main"><section className="aw-card">
+  <h1>حساب الوكيل بانتظار الربط المالي</h1><p>يمكنك متابعة حالة الحساب والمستمسكات من صفحتك.</p>
+  {button('فتح حساب الوكيل',()=>nav('account'))}
+ </section></main></div>;
  if(!data&&bootError&&page==='account')return <div className="aw-preview aw-operational"><AgentAccount documentsOnly/></div>;
  if(!data)return <div className="aw-preview aw-operational" data-workspace-boot={bootError?undefined:''}><main className="aw-main">{bootError?<section className="aw-card"><h1>مساحة الوكيل</h1><p role="alert">{agentCopy(bootError)}</p><button className="aw-button" onClick={()=>setBootRetry(n=>n+1)}>إعادة المحاولة</button></section>:<WorkspaceSkeleton/>}</main></div>;
  const summary=data.financial.summary,withdrawal=withdrawalState(summary);

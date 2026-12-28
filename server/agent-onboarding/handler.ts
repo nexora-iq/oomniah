@@ -240,7 +240,15 @@ export function createAgentHandler(d:Dependencies) {
    if(path==='/admin/documents/review'&&request.method==='POST')return reply(await human('document_review',await json()));
    if(path==='/admin/documents/view'&&request.method==='POST'){
     const b=await json();const doc=await human('document_view',b);
-    return reply({url:await d.storage.sign(doc.path,30),expires_in:30});
+    const url=await d.storage.sign(doc.path,30);
+    if(request.headers.get('Accept')!=='application/octet-stream')return reply({url,expires_in:30});
+    const asset=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+    const mime=asset.headers.get('Content-Type')?.split(';')[0]||'';
+    if(!asset.ok||!asset.body||!['image/png','image/jpeg','video/mp4','video/webm'].includes(mime)){
+     await asset.body?.cancel();
+     throw Error('PRIVATE_VIEW_FAILED');
+    }
+    return new Response(asset.body,{headers:{...headers,'Content-Type':mime,'X-Content-Type-Options':'nosniff','Vary':'Origin, Accept'}});
    }
    if(path==='/admin/recoveries/details'&&request.method==='GET'){
     const params=new URL(request.url).searchParams;

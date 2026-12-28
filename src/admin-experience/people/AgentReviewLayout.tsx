@@ -12,6 +12,7 @@ export function ApplicantSummary({data,state}:{data:Application;state:string}){
  const guardianReady=data.guardian_manual_identity_state==='approved'&&!!data.minor_mechanism?.approved
   &&!data.activation_blockers.some(value=>value.includes('GUARDIAN')||value.includes('MINOR')||value.includes('LEGAL'));
  const steps=[
+  {label:'إرسال الطلب',complete:data.state!=='provisioning',icon:ClipboardCheck},
   {label:'تأكيد البريد',complete:!!data.email_verified_at,icon:Mail},
   {label:'المستمسكات',complete:docsReady,icon:FileCheck2},
   {label:'الهوية',complete:data.manual_identity_state==='approved',icon:ShieldCheck},

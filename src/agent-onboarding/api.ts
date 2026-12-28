@@ -1,6 +1,6 @@
 import {invalidIraqiPhone,duplicateIraqiPhone} from '../shared/contactValidation';
 import { supabase } from '../supabase';
-export interface AgentApi { call<T=any>(path:string,data?:unknown,options?:{body?:Blob;kind?:string;capability?:string;mime?:string}):Promise<T> }
+export interface AgentApi { call<T=any>(path:string,data?:unknown,options?:{body?:Blob;kind?:string;capability?:string;mime?:string;response?:'blob'}):Promise<T> }
 export const onboardingEnabled=import.meta.env.VITE_AGENT_ONBOARDING_ENABLED==='true';
 export class AgentApiError extends Error {code:string;constructor(message:string,code='REQUEST_FAILED'){super(message);this.code=code;}}
 const messages:Record<string,string>={INVALID_IRAQI_PHONE:invalidIraqiPhone,DUPLICATE_IRAQI_PHONE:duplicateIraqiPhone,AUTH_PASSWORD_INVALID:'اختر كلمة مرور بين 12 و72 بايت وأعد تأكيدها.',
@@ -18,7 +18,10 @@ const messages:Record<string,string>={INVALID_IRAQI_PHONE:invalidIraqiPhone,DUPL
  BRANCH_NOT_ALLOWED:'اختر فرعاً نشطاً ضمن صلاحياتك ونطاق الطلب.',
  SELF_REVIEW_FORBIDDEN:'لا يمكنك اعتماد طلبك أو مراجعة مستمسكاتك بنفسك.',
  MINOR_INDEPENDENT_CONSENT_REQUIRED:'يلزم إجراء قانوني معتمد وإثبات مستقل لموافقة ولي الأمر.',
- ONBOARDING_NOT_CONFIGURED:'خدمة الانضمام غير مفعّلة بعد. يلزم إعداد بيئة الاختبار المعتمدة.',
+ APPLICATION_LOCKED:'حالة الطلب الحالية لا تسمح بهذا الإجراء. حدّث التفاصيل وراجع حالة الاستكمال.',
+ APPLICATION_UPLOAD_UNAVAILABLE:'انتهت صلاحية رابط الاستكمال. اطلب رابط استكمال للطلب الحالي من إدارة أمنية.',
+ PRIVATE_VIEW_FAILED:'تعذّر عرض المستمسك الخاص. أعد فتح المعاينة.',
+ ONBOARDING_NOT_CONFIGURED:'خدمة الانضمام غير متاحة حالياً.',
  WEBSITE_AGENT_LEGAL_UNAVAILABLE:'النسخ المعتمدة لهذه الدعوة غير متاحة حالياً. تواصل مع إدارة أمنية قبل إكمال التسجيل.',
  INVITE_UNAVAILABLE:'الدعوة غير صالحة أو منتهية أو استُخدمت أو أُلغيت. اطلب دعوة جديدة من الإدارة.',
  INVITE_RESERVED:'هذه الدعوة قيد التسجيل. أعد المحاولة من الصفحة نفسها أو تواصل مع الإدارة.',
@@ -47,8 +50,10 @@ export const agentApi:AgentApi={async call(path,data,options){
  const {data:{session}}=await supabase.auth.getSession();
  const headers:Record<string,string>={};if(session)headers.Authorization='Bearer '+session.access_token;
  if(options?.body){headers['Content-Type']=options.mime||'image/png';headers['x-document-kind']=options.kind||'';if(options.capability)headers['x-application-token']=options.capability;}else headers['Content-Type']='application/json';
+ if(options?.response==='blob')headers.Accept='application/octet-stream';
  const response=await fetch(endpoint.href+path,{method:data!==undefined||options?.body?'POST':'GET',headers,
   body:options?.body||(data!==undefined?JSON.stringify(data):undefined),cache:'no-store',referrerPolicy:'no-referrer'});
+ if(response.ok&&options?.response==='blob')return response.blob();
  const result=await response.json().catch(()=>({error:'ONBOARDING_NOT_CONFIGURED'}));
  if(!response.ok)throw new AgentApiError(messages[result.error]||'تعذر إكمال الطلب بأمان. تحقق من البيانات والصلاحية ثم حاول مجدداً.',result.error);return result;
 }};

@@ -1,3 +1,13 @@
+# HOTFIX-04 — Agent review and continuation
+
+- The operations queue lists drafts that contain current documents. The scoped reviewer may view, accept or request a correction for a current document while the application remains a draft. The decision requires the application revision and document version. Replaying the request ID returns the original result.
+- An authorized reviewer can issue a continuation link for the existing draft or a correction request. The applicant keeps the existing application and uploaded documents. Submitting a draft advances its revision. Reopening a submitted request with the same capability preserves its state.
+- The administrative preview sends `Accept: application/octet-stream` to `POST /admin/documents/view` and receives the authorized media with `Cache-Control: no-store`. Existing clients that request JSON receive the short-lived URL.
+- Guardian identity and consent use separate reviews. The current consent action binds the reviewed evidence to the approved mechanism in SQL. The interface follows the documented evidence path introduced in migration 362. The previous call interface is historical.
+- Account activation requires the confirmed email and approved agency agreement snapshot. Minor activation additionally requires the approved independent consent procedure and reviewed evidence. The existing financial binding and issuance permissions govern access to selling and payments.
+
+---
+
 # Current overlay — Task19B-INTEGRATION-3
 
 - The own `/me` response includes `issuance_branch_slug` and a derived `can_issue_gift`. With the issuance feature enabled, the account page links to `/agent/pos/:slug`. The SQL coordinator rechecks AAL2, the current grant and signed binding on every write.
