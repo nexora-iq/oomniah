@@ -1,5 +1,6 @@
 export const productionSiteOrigin='https://oomniah.netlify.app';
 export const cloudflareSiteOrigin='https://oomniah.com';
+export const cloudflareAnalyticsOrigin='https://www.oomniah.com';
 export const cloudflareAdminOrigin='https://admin.oomniah.com';
 export const cloudflareAgentOrigin='https://agent.oomniah.com';
 export const cloudflareOrigins=[cloudflareSiteOrigin,cloudflareAdminOrigin,cloudflareAgentOrigin] as const;

@@ -28,6 +28,7 @@ test('Cloudflare sharing, indexing, and first response',async t=>{
   if(rpc==='oomniah_website_showcase_v1')return Response.json(catalog);
   if(rpc==='oomniah_read_gift_v2'){
    const {p_short_id:id}=JSON.parse(options.body);
+   if(id==='historical')return Response.json({outcome:'ok',gift:{short_id:id,theme_slug:null,lifecycle_policy:'legacy'}});
    if(id!==giftId&&id!==alias)return Response.json({outcome:'expired'});
    return Response.json({outcome:'ok',link_alias:alias,gift:{
     short_id:giftId,theme_slug:previewSlugs.rain,lifecycle_policy:'first_open_v1',
@@ -41,10 +42,16 @@ test('Cloudflare sharing, indexing, and first response',async t=>{
    const path=new URL(request.url).pathname;
    if(path==='/pwa/version.json')return Response.json({build});
    if(path==='/index.html')return new Response(html);
+   if(path==='/website-analytics.html'||path==='/website-analytics.js')return new Response('analytics fixture');
    return new Response(null,{status:404});
   }},
  };
  const get=(path,host=origin)=>worker.fetch(new Request(host+path),env);
+ const analyticsFrame=await get('/website-analytics.html','https://www.oomniah.com');
+ assert.equal(analyticsFrame.status,200);
+ assert.equal(analyticsFrame.headers.get('Content-Security-Policy'),'frame-ancestors '+origin);
+ assert.match(analyticsFrame.headers.get('X-Robots-Tag'),/noindex/);
+ assert.equal((await get('/themes?q=gift','https://www.oomniah.com')).headers.get('Location'),origin+'/themes?q=gift');
  const meta=(body,name)=>body.match(new RegExp('<meta (?:name|property)="'+name+'" content="([^"]*)"'))?.[1];
  const home=await (await get('/')).text();
  assert.equal(meta(home,'og:image'),origin+'/brand/v1/share.png?v='+build);
@@ -92,6 +99,8 @@ test('Cloudflare sharing, indexing, and first response',async t=>{
  const expired=await get('/g/expired');
  assert.match(expired.headers.get('X-Robots-Tag'),/noindex/);
  assert.equal(meta(await expired.text(),'og:image'),undefined);
+ const historical=await get('/'+previewSlugs.scarf+'/historical');
+ assert.equal(meta(await historical.text(),'og:image'),images[1]);
  assert.match((await get('/control/platform/website','https://admin.oomniah.com')).headers.get('X-Robots-Tag'),/noindex/);
 
  published={...site,content:{...site.content,appearance:'red',editorial:{testimonials:[]}}};

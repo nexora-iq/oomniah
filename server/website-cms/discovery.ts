@@ -44,7 +44,7 @@ export async function privateWebsiteMetadata(path:string,origin:string,source?:{
   const available=vip?data?.status==='active':data?.outcome==='ok'&&!!data.gift&&(data.gift.short_id===id||alias&&data.link_alias===id)&&
    (slug==='g'||data.gift.lifecycle_policy==='legacy'||data.gift.theme_slug===slug||'delivery_slug' in data.gift&&data.gift.delivery_slug===slug);
   if(available){
-   const theme=data?.gift?.theme_slug;
+   const theme=data?.gift?.theme_slug??(data?.gift?.lifecycle_policy==='legacy'&&slug!=='g'?slug:undefined);
    const artwork=launchTheme(theme)?themeShareImage(theme,origin):giftShareArtwork(origin);
    return {title:giftShareTitle,description:giftShareDescription,...artwork};
   }
@@ -110,7 +110,7 @@ export async function discoveryDocument(requestUrl:URL,read?:WebsiteRead){
  const sitemap=new URL('/sitemap.xml',origin).href;
  if(pathname==='/robots.txt'){
   headers.set('Content-Type','text/plain; charset=utf-8');
-  return new Response('User-agent: *\nDisallow: /functions/\nDisallow: /__local-access/\nSitemap: '+sitemap+'\n',{headers});
+  return new Response('User-agent: *\nDisallow: /functions/\nAllow: /functions/v1/website-assets/image\nDisallow: /__local-access/\nSitemap: '+sitemap+'\n',{headers});
  }
  if(pathname!=='/sitemap.xml')return null;
  const [data,catalog]=await Promise.all([read?.('oomniah_website_public_v2'),read?.('oomniah_website_showcase_v1')]);

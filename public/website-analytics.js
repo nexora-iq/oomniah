@@ -1,6 +1,7 @@
 (() => {
  let configured;
- const origin=new URL(location.href).origin;
+ const host=new URL(location.href).origin;
+ const origin=host==='https://www.oomniah.com'?'https://oomniah.com':host;
  const events=new Set(['page_view','catalog_open','theme_preview_open','theme_preview_start','theme_preview_complete','theme_explore','contact_open','order_contact','order_open','social_open']);
  addEventListener('message', event => {
   if(event.origin!==origin||event.source!==parent||parent===window)return;
@@ -14,7 +15,7 @@
    window.gtag=function(){window.dataLayer.push(arguments);};
    gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
    gtag('js',new Date());
-   gtag('config',id,{...settings,send_page_view:false});
+   gtag('config',id,{...settings,send_page_view:false,cookie_domain:'none'});
    const tag=document.createElement('script');
    tag.async=true;tag.referrerPolicy='no-referrer';tag.src='https://www.googletagmanager.com/gtag/js?id='+id;
    document.head.append(tag);

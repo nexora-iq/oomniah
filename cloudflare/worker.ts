@@ -1,4 +1,4 @@
-import {cloudflareAdminOrigin,cloudflareAgentOrigin,cloudflareOrigin,cloudflareRecipientPath,cloudflareSiteOrigin,cloudflareWorkspaceOrigin,productionProjectRef,productionSupabaseOrigin} from '../src/routing/production.ts';
+import {cloudflareAdminOrigin,cloudflareAgentOrigin,cloudflareAnalyticsOrigin,cloudflareOrigin,cloudflareRecipientPath,cloudflareSiteOrigin,cloudflareWorkspaceOrigin,productionProjectRef,productionSupabaseOrigin} from '../src/routing/production.ts';
 import {applyWebsiteMetadata} from '../server/website-cms/metadata.ts';
 import {discoveryDocument,isPrivateWebsitePage,isPublicWebsitePage,missingWebsitePage,needsWebsiteCatalog,privateWebsiteMetadata,readWebsiteRpc,setPrivateWebsiteHeaders,websiteAssetPath,websiteDocument,websiteNoindex} from '../server/website-cms/discovery.ts';
 import {defaultSite} from '../src/website-cms/content.ts';
@@ -8,7 +8,6 @@ import {continuityDocument,continuityGatewayAllowed,continuityResponse} from '..
 
 type Binding={fetch(request:Request):Promise<Response>};
 type Env={ASSETS:Binding;BROWSER?:{quickAction(kind:'pdf',input:object):Promise<Response>};SUPABASE_PUBLIC_KEY?:string;OOMNIAH_CLOUDFLARE_ENABLED?:string;OOMNIAH_RECIPIENT_CONTINUITY?:string};
-const wwwOrigin='https://www.oomniah.com';
 const noCache={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const secured={...noCache,'X-Robots-Tag':'noindex, nofollow, noarchive'};
 const unavailable=(status:number)=>Response.json({error:'GATEWAY_UNAVAILABLE'},{status,headers:secured});
@@ -86,7 +85,17 @@ async function gateway(request:Request,url:URL,env:Env){
 
 export default {async fetch(request:Request,env:Env){
  const url=new URL(request.url),path=url.pathname,head=request.method==='HEAD';
- if(url.origin===wwwOrigin)return new Response(null,{status:308,headers:{Location:cloudflareSiteOrigin+path+url.search,...secured}});
+ if(url.origin===cloudflareAnalyticsOrigin){
+  if((head||request.method==='GET')&&env.OOMNIAH_CLOUDFLARE_ENABLED==='true'&&
+     (path==='/website-analytics.html'||path==='/website-analytics.js')){
+   const asset=await env.ASSETS.fetch(request);
+   const headers=new Headers(asset.headers);
+   for(const [name,value] of Object.entries(secured))headers.set(name,value);
+   headers.set('Content-Security-Policy',"frame-ancestors "+cloudflareSiteOrigin);
+   return new Response(asset.body,{status:asset.status,headers});
+  }
+  return new Response(null,{status:308,headers:{Location:cloudflareSiteOrigin+path+url.search,...secured}});
+ }
  if(!cloudflareOrigin(url.origin)||env.OOMNIAH_CLOUDFLARE_ENABLED!=='true')return unavailable(503);
  const continuity=env.OOMNIAH_RECIPIENT_CONTINUITY==='enabled';
  if(path.startsWith('/functions/'))return continuity&&!continuityGatewayAllowed(request)?unavailable(503):gateway(request,url,env);
