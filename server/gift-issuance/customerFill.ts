@@ -9,7 +9,7 @@ export interface FillDependencies{
 }
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const actions=new Set(['status','publish','upload','remove','preview-media','recover','save','delivery']);
-const states=new Set(['ready','issued','read_only','expired','cancelled','missing','invalid','limited','full','removed','uploaded','retry','unavailable','quote_changed','conflict','used','disabled','saved','draft_conflict','maintenance']);
+const states=new Set(['ready','issued','read_only','expired','cancelled','missing','invalid','limited','full','removed','uploaded','retry','unavailable','quote_changed','conflict','used','disabled','saved','draft_conflict','maintenance','payment_required','music_unavailable']);
 function encodeBytes(bytes:Uint8Array){
  let result='';
  for(let offset=0;offset<bytes.length;offset+=16384)result+=String.fromCharCode(...bytes.subarray(offset,offset+16384));
@@ -25,7 +25,8 @@ export function createFillHandler(deps:FillDependencies){
  };
  const response=(body:Record<string,unknown>,status=200)=>Response.json(body,{status,headers});
  const outcome=(body:Record<string,unknown>)=>body.state==='issued'
-  ?response({state:'issued',short_id:body.short_id,theme_slug:body.theme_slug,...(body.delivery===true?{delivery:true,gift_state:body.gift_state}:{})})
+  ?response({state:'issued',short_id:body.short_id,theme_slug:body.theme_slug,plan_label:body.plan_label,duration_type:body.duration_type,expires_at:body.expires_at,unlimited:body.unlimited,qr_design:body.qr_design,
+    ...(body.delivery===true?{delivery:true,gift_state:body.gift_state}:{})})
   :states.has(String(body.state))
   ?response(body,body.state==='expired'?410:body.state==='read_only'||body.state==='conflict'||body.state==='used'?409:200)
   :response({state:'retry'},503);

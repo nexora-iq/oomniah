@@ -19,6 +19,12 @@ function useRenderedQr(value:string,design:QrDesign,active=true){
  const [image,setImage]=useState('');useEffect(()=>{if(!ready){setImage('');return;}const url=URL.createObjectURL(new Blob([ready.svg],{type:'image/svg+xml'}));setImage(url);return()=>URL.revokeObjectURL(url);},[ready?.svg]);
  return {ready,error,image,reference:active?<span hidden aria-hidden="true"><QRCodeSVG ref={reference} value={value} level="H" marginSize={4} size={256}/></span>:null};
 }
+export function DeliveryQr({value,design}:{value:string;design:QrDesign}){
+ const render=useRenderedQr(value,design);
+ return <div className="om-qr-preview">{render.reference}{render.image
+  ?<img src={render.image} alt="الباركود المعتمد للهدية"/>
+  :<span role="status">{render.error?'تعذّر عرض الباركود. رابط الهدية جاهز للمشاركة.':'جارٍ تجهيز الباركود…'}</span>}</div>;
+}
 function download(blob:Blob,extension:string){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='oomniah-gift-qr-'+new Date().toISOString().replace('T','_').replace(/[:.]/g,'-').replace('Z','')+'.'+extension;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export default function QrEditor({gift,revision='',design=defaultQrDesign,onSaved,onClose}:{gift?:string;revision?:string;design?:QrDesign;onSaved?:(design:QrDesign)=>void;onClose:()=>void}){
  const [model,setModel]=useState<Model>(),[draft,setDraft]=useState<QrDesign>(design),[loading,setLoading]=useState(!!gift),[error,setError]=useState(''),[busy,setBusy]=useState(false),[saved,setSaved]=useState(false),attempt=useRef<{id:string;design:string}|undefined>(undefined),lock=useRef(false);

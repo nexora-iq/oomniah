@@ -13,20 +13,21 @@ import {durationNames,fillFinanceEnabled,fillPath,giftHref,hex,type Quote,type R
 import FillFinancePanel from './FillFinancePanel';
 import './fill.css';
 import FillWorkspace from './FillWorkspace';
+import type {AutoApproval} from './protocol';
 import type {Context as Catalog} from '../pages/pos/workspaceModel';
 import {agentCopy} from '../agent-workspace/format';
 
 export type FillRow={id:string;state:string;quote:Quote;created_at:string;consumed_at:string|null;submitted_at?:string|null;result:Receipt|null;payment_status?:string;customer_name?:string;customer_contact?:string};
-export type FillReview={id:string;created_at:string;submitted_at:string|null;fields?:{sender_name?:string;recipient_name?:string;recipient_gender?:string;message?:string;song_start_seconds?:number};photo_count:number;result?:Receipt};
+export type FillReview={id:string;created_at:string;submitted_at:string|null;fields?:{sender_name?:string;recipient_name?:string;recipient_gender?:string;message?:string;song_start_seconds?:number};photo_count:number;result?:Receipt;auto_delivery?:boolean;can_authorize?:boolean;payment_confirmed?:boolean;payment_method?:string;uploaded_photos?:number};
 import type { Addons, Plan } from '../pricing/catalog';
 
 import {giftThemeCapabilities} from '../theme-management/definitions';
 
-export type FillContext={mode:string;themes:{id:string;name:string;slug?:string;agent_blocked?:boolean}[];plans:string[];plan_details?:Plan[];addons?:Addons;requests:FillRow[];has_more:boolean};
+export type FillContext={mode:string;themes:{id:string;name:string;slug?:string;agent_blocked?:boolean}[];plans:string[];plan_details?:Plan[];addons?:Addons;can_authorize_new?:boolean;requests:FillRow[];has_more:boolean};
 type ApprovalIntent={id:string;token:string;input:Record<string,unknown>};
 export type Terms={music?:MusicSelection;musicAwaiting?:boolean;theme_id:string;duration_type:string;photo_limit:number;with_barcode:boolean;qr_design?:import('../qr/design').QrDesign;customer_name:string;customer_contact:string;discount_code:string} & OrderChannelsValue;
 const states:Record<string,string>={ready:'رابط التعبئة جاهز للاستخدام',cancelled:'ملغي',issued:'صدر رابط الهدية',payment_required:'موقوف بانتظار توثيق القبض',awaiting_payment:'بانتظار القبض',receipt_confirmed:'قبض مؤكد — جاهز لتجهيز الرابط'};
-const errors:Record<string,string>={AGENT_THEME_BLOCKED:'لا يمكنك إنشاء روابط من هذا الثيم',SALES_USE_FREE_PERMISSION:'الخصم يجعل الإجمالي صفراً. استخدم مسار هدية مجانية مخولاً بدلاً من حجز مدفوع.',ACCOUNTING_DISCOUNT_INVALID:'الكوبون غير متاح أو انتهت صلاحيته أو اكتمل استخدامه.',AGENT_PENDING_LIMIT:'وصلت إلى الحد الأقصى المشترك للطلبات وروابط التعبئة قيد مراجعة الدفع.',ORDER_CHANNELS_INVALID:'راجع اسم المصدر وطريقة الدفع.',FILL_QUOTE_CHANGED:'تغير السعر. اعرض السعر من جديد.',NEW_CANCELLATIONS_DISABLED:'إلغاء طلبات التعبئة متوقف حالياً.',FILL_NOT_CANCELLABLE:'انتهت إمكانية الإلغاء. حدّث القائمة.',AUTHORITY_AAL2_REQUIRED:'يلزم التحقق الثنائي لإدارة الطلبات.',FILL_PREPAYMENT_REQUIRED:'هذا الحجز غير متاح للتعبئة. حدّث حالته أو راجع الإدارة.',FILL_DRAFT_IN_PROGRESS:'بدأ الزبون رفع الملفات على الرابط الحالي. اطلب منه متابعة التعبئة من الرابط الذي استلمه.'};
+const errors:Record<string,string>={FILL_AUTO_ALREADY_ENABLED:'هذا الرابط مخوّل للتسليم التلقائي بعد اعتماد الزبون.',FILL_AUTO_CONFIRMATION_REQUIRED:'أكّد استلام المبلغ أولاً.',FILL_NOT_READY_TO_ISSUE:'هذا الرابط غير مؤهل للتسليم التلقائي بحالته الحالية.',FILL_FINANCE_INPUT:'راجع مرجع الدفع والمحفظة المختارة.',PAYMENT_WALLET_REQUIRED:'اختر المحفظة التي استلمت المبلغ.',TREASURY_PAYMENT_INELIGIBLE:'المحفظة المختارة لا تطابق بيانات القبض.',AGENT_THEME_BLOCKED:'لا يمكنك إنشاء روابط من هذا الثيم',SALES_USE_FREE_PERMISSION:'الخصم يجعل الإجمالي صفراً. استخدم مسار هدية مجانية مخولاً بدلاً من حجز مدفوع.',ACCOUNTING_DISCOUNT_INVALID:'الكوبون غير متاح أو انتهت صلاحيته أو اكتمل استخدامه.',AGENT_PENDING_LIMIT:'وصلت إلى الحد الأقصى المشترك للطلبات وروابط التعبئة قيد مراجعة الدفع.',ORDER_CHANNELS_INVALID:'راجع اسم المصدر وطريقة الدفع.',FILL_QUOTE_CHANGED:'تغير السعر. اعرض السعر من جديد.',NEW_CANCELLATIONS_DISABLED:'إلغاء طلبات التعبئة متوقف حالياً.',FILL_NOT_CANCELLABLE:'انتهت إمكانية الإلغاء. حدّث القائمة.',AUTHORITY_AAL2_REQUIRED:'يلزم التحقق الثنائي لإدارة الطلبات.',FILL_PREPAYMENT_REQUIRED:'هذا الحجز غير متاح للتعبئة. حدّث حالته أو راجع الإدارة.',FILL_DRAFT_IN_PROGRESS:'بدأ الزبون رفع الملفات على الرابط الحالي. اطلب منه متابعة التعبئة من الرابط الذي استلمه.'};
 const start={theme_id:'',duration_type:'',photo_limit:0,with_barcode:false,customer_name:'',customer_contact:'',discount_code:'',...defaultChannels};
 
 export default function FillManager({account,canManage,canCreate,canCancel:_canCancel,reservation,requests=false,workspace=false,catalog,onDirect}:{account:string;canManage:boolean;canCreate:boolean;canCancel:boolean;reservation?:string;requests?:boolean;workspace?:boolean;catalog?:Catalog;onDirect?:()=>void}){
@@ -90,6 +91,8 @@ export default function FillManager({account,canManage,canCreate,canCancel:_canC
   const result=await rpc<{state:string}>('approve',intent.id,hash,intent.input).catch(error=>{
    if(['SALES_USE_FREE_PERMISSION','FILL_QUOTE_CHANGED','FILL_INVALID_REQUEST','ORDER_CHANNELS_INVALID','FILL_THEME_UNAVAILABLE','FILL_PRICE_UNAVAILABLE'].includes(error.code)){
     clearApproval();setQuote(undefined);
+   }else if(['FILL_FINANCE_INPUT','PAYMENT_WALLET_REQUIRED','TREASURY_PAYMENT_INELIGIBLE','WALLET_NOT_READY','FILL_FINANCE_CONFLICT'].includes(error.code)){
+    clearApproval();
    }
    throw error;
   });
@@ -145,11 +148,14 @@ export default function FillManager({account,canManage,canCreate,canCancel:_canC
  if(workspace)return <FillWorkspace context={context} catalog={catalog} terms={terms} quote={quote} busy={busy} error={agentCopy(error)} message={agentCopy(message)} link={link} recoverable={recoverable} canManage={canManage} canCreate={canCreate} offset={offset} filter={filter} reservation={reservation} requests={requests}
   change={patch=>{setTerms(t=>({...t,...patch}));setQuote(undefined);setError('');}}
   onQuote={()=>run(async()=>{if(!canCreate)throw Error('الطلبات الجديدة غير متاحة لحسابك حالياً.');if(!attempt.current)setQuote(await rpc<Quote>('quote',undefined,undefined,orderTerms()));})}
-  onApprove={()=>run(async()=>{if(!canCreate)throw Error('الطلبات الجديدة غير متاحة لحسابك حالياً.');if(!quote||attempt.current)throw Error('استعد الطلب السابق أولاً.');await confirmApproval({id:crypto.randomUUID(),token:hex(crypto.getRandomValues(new Uint8Array(32))),input:{...orderTerms(),acknowledged:true,expected_iqd:quote.total_iqd,quote_revision:quote.pricing_revision,expected_mode:quote.collection_mode,...(cloudflareOrigin(location.origin)||import.meta.env.DEV?{review_required:true}:{})}});})}
+  onApprove={auto=>run(async()=>{if(!canCreate)throw Error('الطلبات الجديدة غير متاحة لحسابك حالياً.');if(!quote||attempt.current)throw Error('استعد الطلب السابق أولاً.');await confirmApproval({id:crypto.randomUUID(),token:hex(crypto.getRandomValues(new Uint8Array(32))),input:{...orderTerms(),acknowledged:true,expected_iqd:quote.total_iqd,quote_revision:quote.pricing_revision,expected_mode:quote.collection_mode,...(auto?{auto_authorize:auto}:{}),...(cloudflareOrigin(location.origin)||import.meta.env.DEV?{review_required:true}:{})}});})}
   onRecover={()=>void run(async()=>{if(attempt.current)await resumeApproval();})}
   onRefresh={(page=offset,selection=filter)=>{setFilter(selection);void run(()=>load(page,selection));}}
   onCopy={()=>void copy()} onCopyGift={value=>void run(async()=>{await navigator.clipboard.writeText(value);setMessage('نُسخ رابط الهدية الصادر.');})} onHide={()=>setLink('')} onPrepare={prepareLink}
-  onReview={id=>rpc<FillReview>('review',id)} onIssue={async id=>{
+  onReview={id=>rpc<FillReview>('review',id)} onAuthorize={async(id,approval:AutoApproval)=>{
+   await rpc('authorize_auto',id,undefined,approval);
+   void run(()=>load());
+  }} onIssue={async id=>{
    const result=await rpc<Receipt>('issue',id);
    if(result.state!=='issued')throw Error('تعذّر إصدار الهدية. راجع أهلية الحساب وحالة الطلب.');
    void run(()=>load());

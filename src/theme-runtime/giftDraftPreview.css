@@ -12,9 +12,13 @@
   background: #fff;
   color: #1e293b;
 }
+.gift-draft-stage {
+  height: 100%;
+  isolation: isolate;
+}
 .gift-draft-close {
   position: fixed;
-  z-index: 9999999;
+  z-index: 1;
   inset-block-start: max(12px, env(safe-area-inset-top));
   inset-inline-end: 12px;
   background: #fff;

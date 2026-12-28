@@ -30,8 +30,8 @@ export default function GiftDraftPreview({slug,draft,images,assets,audio,storedS
  const content={...draft,song_url:audio?song?.url??'':previewSongUrl(draft.song_url,storedSong)};
  return <dialog dir="rtl" className="gift-draft-dialog" ref={dialog} aria-label="معاينة الهدية" onCancel={event=>{event.preventDefault();onClose();}}>
   <button type="button" className="gift-draft-close" onClick={onClose}>إغلاق معاينة الهدية</button>
-  {ready&&<Suspense fallback={<p role="status">جارٍ تحميل العارض…</p>}>
+  <div className="gift-draft-stage">{ready&&<Suspense fallback={<p role="status">جارٍ تحميل العارض…</p>}>
    <ThemePreview key={round} draftSlug={slug} draftGift={content} draftAssets={assets} images={images} newOrder={newOrder} runtimeVersion={runtimeVersion} runtimeRelease={runtimeRelease} onRetry={()=>setRound(n=>n+1)}/>
-  </Suspense>}
+  </Suspense>}</div>
  </dialog>;
 }

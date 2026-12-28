@@ -9,8 +9,8 @@ export const fillReviewEnabled=()=>cloudflareOrigin(location.origin)||import.met
 export const durationNames:Record<string,string>={daily:'يوم',weekly:'أسبوع',monthly:'شهر',two_months:'شهران',three_months:'ثلاثة أشهر',permanent:'دائم'};
 export type Quote={theme_id:string;theme_slug:string;theme_name:string;runtime_version?:string|null;runtime_release?:string|null;duration_type:string;photo_limit:number;with_barcode:boolean;total_iqd:string;gross_iqd?:string;discount_iqd?:string;discount?:{code?:string;discount_iqd:string};pricing_revision?:string;plan_label?:string;breakdown?:Partial<Record<'package'|'theme'|'photos'|'qr',number>>;collection_mode?:string};
 export type Draft={id:string;kind:'photo'|'song'};
-export type Receipt={state:'issued';short_id:string;theme_slug:string;delivery?:boolean;gift_state?:string};
-export type FillReply=Receipt|{state:string;submitted?:boolean;music_saved?:boolean;quote?:Quote;drafts?:Draft[];fields?:{sender_name?:string;recipient_name?:string;recipient_gender?:string;message?:string;song_url?:string;song_start_seconds?:number;music_track_id?:string|null;photo_ids?:string[]};version?:number;id?:string;base64?:string};
+export type Receipt={state:'issued';short_id:string;theme_slug:string;delivery?:boolean;gift_state?:string;plan_label?:string;duration_type?:string;expires_at?:string|null;unlimited?:boolean;qr_design?:import('../qr/design').QrDesign|null};
+export type FillReply=Receipt|{state:string;submitted?:boolean;auto_delivery?:boolean;saved_complete?:boolean;music_saved?:boolean;quote?:Quote;drafts?:Draft[];fields?:{sender_name?:string;recipient_name?:string;recipient_gender?:string;message?:string;song_url?:string;song_start_seconds?:number;music_track_id?:string|null;photo_ids?:string[]};version?:number;id?:string;base64?:string};
 const tokenPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.[a-f0-9]{64}$/;
 const sessionKey='oomniah:fill-capability',deliveryKey='oomniah:fill-delivery';
 let inMemoryCapability='';
@@ -72,4 +72,18 @@ export async function loadFillTrack(token:string,id:string,signal:AbortSignal){
  const blob=await response.blob();
  if(!blob.size||blob.size>MAX_MP3_BYTES)throw Error('ملف الأغنية غير متاح للمعاينة.');
  return blob;
+}
+
+export type AutoApproval={confirmed:true;treasury_box_id?:string;reference?:string};
+
+export function automaticPaymentSupported(mode:string|undefined,method:string|undefined){
+ return mode==='agent_collects'||(mode==='platform_collects'&&['cash','mastercard','zaincash','asia_balance','other'].includes(method??''));
+}
+
+export function automaticApproval(form:HTMLFormElement):AutoApproval{
+ const data=new FormData(form);
+ const wallet=data.get('treasury_box_id');
+ const reference=data.get('reference');
+ return {confirmed:true,...(typeof wallet==='string'&&wallet?{treasury_box_id:wallet}:{}),
+  ...(typeof reference==='string'&&reference?{reference:reference.trim()}:{})};
 }
