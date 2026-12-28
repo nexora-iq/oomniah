@@ -25,3 +25,11 @@
 .aw-fill-review-message{white-space:pre-wrap;overflow-wrap:anywhere}
 
 .aw-fill-photo-drag{touch-action:none;cursor:grab;min-block-size:44px}
+
+.aw-fill-message { margin-block-start:18px; }
+.aw-fill-message>div { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem 1rem; }
+.aw-fill-message textarea { box-sizing:border-box; inline-size:100%; min-inline-size:0; resize:vertical; }
+.aw-fill-message textarea:focus { outline-offset:2px; }
+.aw-fill-music-search { display:grid; gap:.45rem; margin-block-end:1rem; }
+.aw-fill-music-list { max-block-size:min(30vh,16rem); overflow:auto; }
+.aw-fill-music-actions { margin-block-start:1rem; }

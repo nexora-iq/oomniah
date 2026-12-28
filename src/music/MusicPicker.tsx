@@ -33,8 +33,8 @@ export function MusicPlayer({track,start=0,playFrom}:{track:Track;start?:number;
  </div>;
 }
 
-export function TrackEditor({track,start,setStart,loadPreview=previewMusic}:{
- track:Pick<Track,'id'|'duration_ms'>;start:number;setStart:(time:number)=>void;loadPreview?:(track:Pick<Track,'id'>,signal:AbortSignal)=>Promise<Blob>;
+export function TrackEditor({track,start,setStart,loadPreview=previewMusic,onReady}:{
+ track:Pick<Track,'id'|'duration_ms'>;start:number;setStart:(time:number)=>void;loadPreview?:(track:Pick<Track,'id'>,signal:AbortSignal)=>Promise<Blob>;onReady?:(ready:boolean)=>void;
 }){
  const audio=useRef<HTMLAudioElement>(null);
  const [source,setSource]=useState(''),[error,setError]=useState(''),[retry,setRetry]=useState(0);
@@ -43,23 +43,23 @@ export function TrackEditor({track,start,setStart,loadPreview=previewMusic}:{
  const duration=track.duration_ms/1000,maxStart=Math.max(0,Math.ceil(duration)-1);
  useEffect(()=>{
   const abort=new AbortController();let url='';
-  setSource('');setError('');setTime(0);setPlaying(false);
+  setSource('');setError('');setTime(0);setPlaying(false);onReady?.(false);
   void loadPreview({id:trackId},abort.signal).then(async blob=>{
    if(abort.signal.aborted)return;
    url=URL.createObjectURL(blob);setSource(url);
   }).catch((failure:Error)=>{if(!abort.signal.aborted)setError(failure.message);});
   return()=>{abort.abort();if(url)URL.revokeObjectURL(url);};
- },[trackId,retry,loadPreview]);
+ },[trackId,retry,loadPreview,onReady]);
  function play(at?:number){
   const element=audio.current;if(!element)return;
   if(at!==undefined)element.currentTime=at;
   if(at===undefined&&!element.paused){element.pause();return;}
-  void element.play().catch(()=>setError('تعذّر تشغيل المعاينة. اضغط إعادة المحاولة.'));
+  void element.play().catch(()=>{onReady?.(false);setError('تعذّر تشغيل المعاينة. اضغط إعادة المحاولة.');});
  }
  const update=(value:number)=>setStart(Math.max(0,Math.min(maxStart,Math.trunc(value)||0)));
  return <div className="om-track-editor">
   {error?<p role="alert">{error} <button type="button" onClick={()=>setRetry(n=>n+1)}>إعادة المحاولة</button></p>:source?
-   <audio ref={audio} src={source} preload="metadata" onLoadedMetadata={()=>{if(audio.current)audio.current.currentTime=start;}} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)}/>:<p role="status">جارٍ تجهيز المعاينة…</p>}
+   <audio ref={audio} src={source} preload="metadata" onLoadedMetadata={()=>{if(audio.current)audio.current.currentTime=start;onReady?.(true);}} onError={()=>{onReady?.(false);setError('تعذّر تشغيل الملف الصوتي. أعد المحاولة.');}} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)}/>:<p role="status">جارٍ تجهيز المعاينة…</p>}
   <div className="om-track-start"><label>بدء تشغيل الهدية من
    <div className="om-music-actions">
    <input aria-label="نقطة البداية بالدقائق والثواني" placeholder="MM:SS" dir="ltr" key={start} defaultValue={clock(start)} onBlur={event=>{
@@ -71,7 +71,7 @@ export function TrackEditor({track,start,setStart,loadPreview=previewMusic}:{
     const value=event.target.valueAsNumber;update(value);if(audio.current)audio.current.currentTime=value;
    }}/></label>
    <div className="om-track-progress"><bdi>{clock(time)} / {clock(duration)}</bdi>
-   <button type="button" disabled={!source} onClick={()=>playing?play():play(start)}>{playing?<Pause size={18}/>:<Play size={18}/>} {playing?'إيقاف مؤقت':'استمع من هذه اللحظة'}</button></div></div>
+   <button type="button" disabled={!source||!!error} onClick={()=>playing?play():play(start)}>{playing?<Pause size={18}/>:<Play size={18}/>} {playing?'إيقاف مؤقت':'استمع من هذه اللحظة'}</button></div></div>
  </div>;
 }
 

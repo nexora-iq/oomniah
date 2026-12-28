@@ -1,3 +1,5 @@
+import {musicEndpoint} from '../music/api';
+import {MAX_MP3_BYTES} from '../theme-runtime/media/validateMp3';
 import {cloudflareOrigin,recipientSiteOrigin} from '../routing/production';
 import {giftPath,isIssuedGiftToken} from '../issuance/giftToken.ts';
 export const fillEnabled=import.meta.env?.VITE_CUSTOMER_FILL_V1==='true';
@@ -8,7 +10,7 @@ export const durationNames:Record<string,string>={daily:'يوم',weekly:'أسب�
 export type Quote={theme_id:string;theme_slug:string;theme_name:string;runtime_version?:string|null;runtime_release?:string|null;duration_type:string;photo_limit:number;with_barcode:boolean;total_iqd:string;gross_iqd?:string;discount_iqd?:string;discount?:{code?:string;discount_iqd:string};pricing_revision?:string;plan_label?:string;breakdown?:Partial<Record<'package'|'theme'|'photos'|'qr',number>>;collection_mode?:string};
 export type Draft={id:string;kind:'photo'|'song'};
 export type Receipt={state:'issued';short_id:string;theme_slug:string;delivery?:boolean;gift_state?:string};
-export type FillReply=Receipt|{state:string;submitted?:boolean;quote?:Quote;drafts?:Draft[];fields?:{sender_name?:string;recipient_name?:string;recipient_gender?:string;message?:string;song_url?:string;song_start_seconds?:number};version?:number;id?:string;base64?:string};
+export type FillReply=Receipt|{state:string;submitted?:boolean;music_saved?:boolean;quote?:Quote;drafts?:Draft[];fields?:{sender_name?:string;recipient_name?:string;recipient_gender?:string;message?:string;song_url?:string;song_start_seconds?:number;music_track_id?:string|null;photo_ids?:string[]};version?:number;id?:string;base64?:string};
 const tokenPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.[a-f0-9]{64}$/;
 const sessionKey='oomniah:fill-capability',deliveryKey='oomniah:fill-delivery';
 let inMemoryCapability='';
@@ -54,3 +56,20 @@ export function giftHref(value:FillReply){
  return path?recipientSiteOrigin(location.origin)+path:'';
 }
 export const hex=(bytes:Uint8Array)=>Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
+
+export async function fillMusicRequest(path:string,token:string,signal:AbortSignal){
+ return fetch(musicEndpoint()+'/'+path,{
+  headers:{Authorization:'Fill '+token},cache:'no-store',credentials:'omit',redirect:'error',
+  signal:typeof AbortSignal.any==='function'?AbortSignal.any([signal,AbortSignal.timeout(30000)]):signal,
+  referrerPolicy:'no-referrer',
+ });
+}
+
+export async function loadFillTrack(token:string,id:string,signal:AbortSignal){
+ const response=await fillMusicRequest('fill-track.mp3?'+new URLSearchParams({id}),token,signal);
+ if(!response.ok||response.headers.get('Content-Type')?.split(';')[0]!=='audio/mpeg')
+  throw Error('تعذّر تحميل الأغنية. أعد المحاولة.');
+ const blob=await response.blob();
+ if(!blob.size||blob.size>MAX_MP3_BYTES)throw Error('ملف الأغنية غير متاح للمعاينة.');
+ return blob;
+}
