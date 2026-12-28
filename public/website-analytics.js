@@ -14,6 +14,8 @@
    window.dataLayer=[];
    window.gtag=function(){window.dataLayer.push(arguments);};
    gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+   // Apply this before initialization so the Google tag does not count the iframe itself.
+   gtag('set',{...settings,send_page_view:false});
    gtag('js',new Date());
    gtag('config',id,{...settings,send_page_view:false,cookie_domain:'none'});
    const tag=document.createElement('script');
