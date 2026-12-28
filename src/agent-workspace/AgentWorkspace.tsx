@@ -8,7 +8,7 @@ import BrandEntrance from '../brand/BrandEntrance';
 import MusicPicker from '../music/MusicPicker';
 import {musicInput,previewMusic,type MusicSelection} from '../music/api';
 import {WorkspaceHeader,WorkspaceHomeCards} from './WorkspaceNavigation';
-import {themeDisplayName,themePost05Release} from '../theme-management/displayNames';
+import {isCurrentGiftTheme,themeDisplayName} from '../theme-management/displayNames';
 import ShareReminder from './ShareReminder';
 import {fillEnabled} from '../customer-fill/protocol';
 import type {Section} from '../records/api';
@@ -281,7 +281,7 @@ function OperationalWorkspace({branchSlug,recordSection}:LocationProps){
  },[scheduledNotice,welcomeDone,busy,dialog,preview,operation,page]);
  const mode=data?.mode==='platform_collects'?'B':'A',warning=mode==='A'?A_WARNING:B_WARNING;
  const plans=useMemo(()=>availablePlans(context).filter(p=>!('capture' in p&&p.capture)),[context]);
- const matchingThemes=useMemo(()=>context?.themes.filter(item=>themePost05Release(item.slug)&&
+ const matchingThemes=useMemo(()=>context?.themes.filter(item=>isCurrentGiftTheme(item.slug)&&
   themeDisplayName(item.slug,item.name).includes(themeSearch.trim())&&
   (category==='الكل'||(category==='ميلاد')===(item.slug==='them-6-happy-birthday'))
  )??[],[context,themeSearch,category]);

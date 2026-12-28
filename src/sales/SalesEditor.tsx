@@ -7,7 +7,7 @@ import {loadDraftPhotos,useWorkingDraft,workingDraft,type Draft} from '../issuan
 import {Art,WorkspaceThemeCard} from '../agent-workspace/components';
 import MusicPicker from '../music/MusicPicker';
 import {giftMusicUrl,musicInput,previewMusic,type MusicSelection} from '../music/api';
-import {themeDisplayName,themePost05Release} from '../theme-management/displayNames';
+import {isCurrentGiftTheme,themeDisplayName} from '../theme-management/displayNames';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useAuthoritySession} from '../authority/client';
 import {giftThemeCapabilities} from '../theme-management/definitions';
@@ -145,7 +145,10 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
  if(restoreError)return <ErrorState message={restoreError} retry={()=>setRestoreRetry(value=>value+1)}/>;
  if(!context)return error?<ErrorState message={error} retry={()=>setBoot(x=>x+1)}/>:<Loading/>;
  const search=themeSearch.trim().toLowerCase();
- const themes=context.themes.filter(theme=>(editing||themePost05Release(theme.slug))&&(category==='الكل'||(category==='ميلاد')===(theme.slug==='them-6-happy-birthday'))&&(!search||themeDisplayName(theme.slug,theme.name).toLowerCase().includes(search)));
+ const themes=context.themes.filter(theme=>
+  (editing||isCurrentGiftTheme(theme.slug))&&
+  (category==='الكل'||(category==='ميلاد')===(theme.slug==='them-6-happy-birthday'))&&
+  (!search||themeDisplayName(theme.slug,theme.name).toLowerCase().includes(search)));
  const themeChooser=<section className="aw-card om-create-theme"><div className="ap-section-heading"><h3>اختيار الثيم</h3><small>{themes.length} ثيمات متاحة</small></div>
    <div className="om-create-filters"><div className="aw-search"><Search size={17}/><input aria-label="البحث عن ثيم" placeholder="البحث عن ثيم…" value={themeSearch} onChange={event=>setThemeSearch(event.target.value)}/></div>
    <div className="aw-tabs">{['الكل','هدايا','ميلاد'].map(item=><button type="button" className={item===category?'active':undefined} aria-pressed={item===category} key={item} onClick={()=>setCategory(item)}>{item}</button>)}</div></div>

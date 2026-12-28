@@ -56,6 +56,7 @@ const polishReleases: Record<string,string> = {
 };
 export const themePolishRelease = (slug?:string) => slug && Object.hasOwn(polishReleases,slug) ? polishReleases[slug] : undefined;
 export const themePost05Release = (slug?:string) => themePolishRelease(slug)?.replace(/-polish$/, '-post05');
+export const isCurrentGiftTheme = (slug?:string) => slug===FIRST_WISH_SLUG || Boolean(themePost05Release(slug));
 export const RAIN_NAME = 'تحت المطر';
 export const RED_SCARF_NAME = LAUNCH_THEMES[RED_SCARF_SLUG].name;
 
