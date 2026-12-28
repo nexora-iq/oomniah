@@ -1,4 +1,5 @@
 import {ARROW_SLUG, ARROW_NAME, themeDisplayName} from './displayNames.ts';
+import {FIRST_WISH_NAME,FIRST_WISH_SLUG} from './firstWish.ts';
 const interactive={sender:true,recipient:true,message:true,song:true,mp3:true,photos:true,video:false,recording:false,colors:false,fonts:false,motion:false} as const;
 const legacy={...interactive,photos:false} as const;
 
@@ -12,6 +13,7 @@ const definitions=[
  {slug:'them-8-love-me1',name:'Love Me',renderer:'prepared',capabilities:interactive},
  {slug:'them-9-wenter-wendow-final',name:'Winter Window',renderer:'prepared',capabilities:interactive},
  {slug:ARROW_SLUG,name:ARROW_NAME,renderer:'prepared',capabilities:interactive},
+ {slug:FIRST_WISH_SLUG,name:FIRST_WISH_NAME,renderer:'first-wish',capabilities:interactive},
  {slug:'voice-gift1',name:'الثيم الصوتي',renderer:'voice',capabilities:interactive},
  {slug:'them-7-love-u',name:'Love U',renderer:'legacy',capabilities:legacy},
  {slug:'one-soul',name:'One Soul',renderer:'legacy',capabilities:{...legacy,song:false,mp3:true}},

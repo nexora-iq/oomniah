@@ -1,4 +1,5 @@
 import {launchTheme} from '../theme-management/displayNames.ts';
+import {FIRST_WISH_SLUG} from '../theme-management/firstWish.ts';
 import {reviewsHeading} from './reviews.ts';
 
 export const siteIntro='أمنية منصة عراقية للهدايا الرقمية التفاعلية. اختر تصميماً وخصّصه برسالة وصور أو أغنية، ثم أرسل هديتك الإلكترونية برابط يفتحه من تحب.';
@@ -15,10 +16,11 @@ export const themeStories:Record<string,{description:string;occasions:string}>={
  'them-5-stars':{description:'يبحث المستلم عن نجمة مضيئة، ثم تتجمّع النجوم لتكتب اسمه وتكشف رسالةً موجهةً إليه.',occasions:'لذكرى خاصة أو رسالة تحت سماء ليلية هادئة.'},
  'them-4-kromi':{description:'تدعو كورومي وماي ميلودي المستلم لوضع إصبعه على جهاز قياس الحب، فتظهر نتيجة مرحة قبل كشف الهدية.',occasions:'للمفاجآت المرحة وذكريات الأصدقاء أو الأحبّة.'},
  'them-10-arrow-letter':{description:'يشدّ المستلم القوس ويطلق سهم القلب نحو الظرف الوردي ليفتح الرسالة، مع لمسات مرسومة بأسلوب البكسل.',occasions:'لأول اعتراف، أو رسالة شكر، أو مفاجأة عاطفية.'},
+ [FIRST_WISH_SLUG]:{description:'هدية رأس السنة الإلكترونية في سبعة مشاهد. يدخل المستلم كوخاً شتوياً، يضيء شجرة الأمنيات ويفتح صندوقاً يخفي رسالة شخصية لاستقبال 2027.',occasions:'أضف رسالة وأغنية وصوراً اختيارية. يفتح المستلم الهدية من رابطه، ويقدر أن يحفظ صورة تذكارية من الرحلة.'},
 };
 export function launchSeo(slug:string){
  const theme=launchTheme(slug),story=themeStories[slug];
- return theme&&story?{title:theme.name+' | أمنية OOMNIA',heading:theme.name,...story}:undefined;
+ return theme&&story?{title:theme.name+(slug===FIRST_WISH_SLUG?' — هدية رأس السنة الإلكترونية':'')+' | أمنية OOMNIA',heading:theme.name,...story}:undefined;
 }
 
 export const publicPageCopy:Record<string,{heading:string;description:string;body?:string}>={

@@ -1,4 +1,5 @@
 import {ARROW_ART,ARROW_SLUG,type LAUNCH_THEMES} from '../../theme-management/displayNames';
+import {FIRST_WISH_SLUG} from '../../theme-management/firstWish';
 
 export const catalogCaptions:Record<keyof typeof LAUNCH_THEMES,string>={
  'them-1-hello-kitty':'باقة ورد ورسالة من القلب.',
@@ -10,4 +11,5 @@ export const catalogCaptions:Record<keyof typeof LAUNCH_THEMES,string>={
  'them-5-stars':'اسمك يلمع بين النجوم.',
  'them-4-kromi':'اكتشف شكد الحب ببصمة إصبعك.',
  [ARROW_SLUG]:ARROW_ART.description,
+ [FIRST_WISH_SLUG]:'كوخ دافئ، شجرة أمنيات ورسالة للسنة الجديدة.',
 };

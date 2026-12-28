@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import {assertDevelopmentTarget} from './development/target.ts';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseUrl = import.meta.env.MODE==='first-wish-review'?location.origin:import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 if(import.meta.env.DEV)assertDevelopmentTarget(supabaseUrl,supabaseAnonKey);
 

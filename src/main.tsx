@@ -7,9 +7,9 @@ import {keepInitialBrandLoader} from './brand/initialBrandLoader';
 import DisableDevtool from 'disable-devtool';
 
 // 🛡️ تفعيل الحماية الشاملة لكل الموقع
-// Explicit local integration mode only. Production builds ALWAYS install protection;
-// neither URL parameters nor browser storage can enable this exception.
-const localIntegrationTest = import.meta.env.DEV &&
+// The isolated First Wish review build uses sample data. The production build
+// keeps its existing policy regardless of the URL or browser storage.
+const localIntegrationTest = import.meta.env.MODE==='first-wish-review'||import.meta.env.DEV &&
   import.meta.env.VITE_LOCAL_INTEGRATION_TEST === '1' &&
   ['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname);
 

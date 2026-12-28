@@ -5,6 +5,8 @@ import WebsiteStatus from './oomniah/WebsiteStatus';
 import React, { lazy, Suspense, useEffect, useState, useRef, type ReactNode } from 'react';
 import {pinnedCinematicRelease} from '../theme-runtime/cinematicReleases';
 const CinematicGift=lazy(()=>import('../theme-runtime/CinematicGift'));
+const FirstWish=lazy(()=>import('../theme-runtime/first-wish/FirstWish'));
+import {FIRST_WISH_RELEASE,FIRST_WISH_SLUG} from '../theme-management/firstWish';
 import {isHelloKittyCinematic,usesHelloKittyV4} from '../theme-runtime/helloKittyRelease';
 const HelloKittyV4=lazy(()=>import('../theme-runtime/HelloKittyV4'));
 const noKittyPhotos:readonly GiftImage[]=[];
@@ -151,6 +153,14 @@ function RecipientViewer({images,afterOpen,themeSlug,shortId,initialGift}:{image
   if(error==='not_found'||error==='unexpected')return <WebsiteStatus issue="missing"/>;
 
   if(!orderData||!rendererSlug||!recipientMode)return loading;
+  if(rendererSlug===FIRST_WISH_SLUG){
+   if(orderData.themeRuntimeRelease!==FIRST_WISH_RELEASE||!orderData.themeRuntimeVersion)return <WebsiteStatus issue="missing"/>;
+   return <Suspense fallback={loading}>
+    <FirstWish gift={orderData} shortId={orderData.short_id} issuedAt={orderData.issuedAt} mode={recipientMode}
+     photos={images??orderData.images??noKittyPhotos}/>
+    {isOpened&&afterOpen}
+   </Suspense>;
+  }
   const story=pinnedCinematicRelease(rendererSlug,orderData.themeRuntimeVersion,orderData.themeRuntimeRelease);
   if(story)return <Suspense fallback={loading}>
     <CinematicGift slug={story} gift={orderData} shortId={orderData.short_id} version={orderData.themeRuntimeVersion} release={orderData.themeRuntimeRelease}

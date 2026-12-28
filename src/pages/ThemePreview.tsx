@@ -1,11 +1,13 @@
 import {ARROW_SLUG,ARROW_V2_RELEASE,ARROW_V2_REVIEW_PATH, approvedThemeRelease, launchTheme, KUROMI_SLUG, STARS_SLUG, STARS_V2_RELEASE, STARS_V2_REVIEW_PATH, BIRTHDAY_SLUG, BIRTHDAY_V2_RELEASE, BIRTHDAY_V2_REVIEW_PATH, RAIN_SLUG, RAIN_V5_RELEASE, RAIN_V5_REVIEW_PATH, LOVE_ME_SLUG, themeDisplayName} from '../theme-management/displayNames';
 import {pinnedCinematicRelease, isCinematicSlug, localCinematicPreview} from '../theme-runtime/cinematicReleases';
 import {RED_SCARF_SLUG,RED_SCARF_V3_RELEASE,RED_SCARF_V3_REVIEW_PATH,themePolishRelease,themePost05Release} from '../theme-management/displayNames';
+import {FIRST_WISH_RELEASE,FIRST_WISH_SLUG} from '../theme-management/firstWish';
 import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import {hasHelloKittyV4Release,usesHelloKittyV4,isHelloKittyV4Review} from '../theme-runtime/helloKittyRelease';
 import {isKittyBoxV61,isKittyBoxV61Review} from '../theme-runtime/kittyBoxRelease';
 const HelloKittyV4=lazy(()=>import('../theme-runtime/HelloKittyV4'));
 const CinematicGift=lazy(()=>import('../theme-runtime/CinematicGift'));
+const FirstWish=lazy(()=>import('../theme-runtime/first-wish/FirstWish'));
 import PreparedThemeFrame, { type ThemeBridge } from '../theme-runtime/PreparedThemeFrame';
 import type { GiftImage } from '../theme-runtime/media/types';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
@@ -55,10 +57,11 @@ const syntheticTrack = "/tests/task20a/synthetic.mp3";
 
 export default function ThemePreview(props:Parameters<typeof ThemePreviewContent>[0]){
  const location=useLocation(),navigate=useNavigate();
+ const {themeSlug}=useParams();
  const fromLanding=location.state?.landingPreview===true;
  return <>
   <ThemePreviewContent {...props}/>
-  {fromLanding&&<button type="button" className="gift-preview-back" onClick={()=>navigate(-1)}>العودة إلى الهدايا</button>}
+  {fromLanding&&(props.draftSlug??themeSlug)!==FIRST_WISH_SLUG&&<button type="button" className="gift-preview-back" onClick={()=>navigate(-1)}>العودة إلى الهدايا</button>}
  </>;
 }
 
@@ -79,6 +82,11 @@ function ThemePreviewContent({images,draftSlug,draftGift,draftAssets,onRetry,new
     setFallback(false);setAttempt(value=>value+1);
   },[onRetry]);
   const embedded = !draftGift && !!draft && runtimeId.test(draft) && window.parent !== window;
+  const firstWish=themeSlug===FIRST_WISH_SLUG;
+  const firstWishReview=firstWish&&!draftGift&&!embedded&&(
+    import.meta.env.MODE==='first-wish-review'||
+    import.meta.env.DEV&&import.meta.env.VITE_LOCAL_INTEGRATION_TEST==='1'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname)
+  );
   const [resolved,setResolved]=useState<{key:string;assets:RuntimeAssets;version?:string;release?:string;error?:boolean}>();
   const key = themeSlug+'/'+(embedded?draft:'catalog')+'/'+attempt;
   const reviewV4=isHelloKittyV4Review(themeSlug)&&(samplePreview||embedded);
@@ -111,6 +119,7 @@ function ThemePreviewContent({images,draftSlug,draftGift,draftAssets,onRetry,new
   const box=reviewBox||isKittyBoxV61(themeSlug,storyVersion,release);
   useEffect(()=>{
     if(!themeSlug)return;
+    if(firstWishReview)return;
     if(draftAssets){setResolved({key,assets:draftAssets});return;}
     if(embedded){
       const timeout=setTimeout(()=>setFallback(true),10000);
@@ -139,7 +148,26 @@ function ThemePreviewContent({images,draftSlug,draftGift,draftAssets,onRetry,new
       .catch(()=>{if(!controller.signal.aborted)setResolved({key,assets:{},error:true});})
       .finally(()=>clearTimeout(timeout));
     return()=>{controller.abort();clearTimeout(timeout);};
-  },[themeSlug,draft,embedded,key,draftAssets]);
+  },[themeSlug,draft,embedded,key,draftAssets,firstWishReview]);
+  if(firstWish&&(firstWishReview||release===FIRST_WISH_RELEASE&&!!storyVersion||draftGift&&!newOrder&&!runtimeRelease||embedded&&published)){
+    const male=firstWishReview&&query.get('voice')==='male';
+    const message='بعد سنين، من ترجع لهالهدية، أتمنى تتذكر شكد فرحت وياك.\n\nكل عام وإنت بخير، وكل سنة والضحكة ما تفاركك. 🤍';
+    const example:GiftDraft={
+      sender_name:'نور',recipient_name:male?'علي':'سارة',recipient_gender:male?'male':'female',
+      message:firstWishReview&&query.get('lines')==='50'?Array.from({length:50},(_,line)=>line%7===0&&line<49?'':`${line+1} · بعض اللحظات تبقى بذاكرتنا حتى لو مرّت سنين. 🤍`).join('\n'):message,
+      song_url:'',song_start_seconds:0,
+    };
+    const gift=draftGift??example;
+    const count=draftGift||embedded?0:firstWishReview&&query.get('photos')==='0'?0:firstWishReview&&query.get('photos')==='1'?1:3;
+    const demo=Array.from({length:count},(_,index)=>({
+      id:'first-wish-demo-'+index,order:index,url:`/official/first-wish/v1/wide/${['01-winter-door','02-wish-tree','04-midnight-globe'][index]}.webp`,
+    }));
+    return <Suspense fallback={<RecipientOpening slug={FIRST_WISH_SLUG} phase="loading"/>}>
+      <FirstWish gift={gift} photos={images??demo}
+        mode={{recipient:gift.recipient_name,gender:gift.recipient_gender,activate:async()=>{}}}/>
+    </Suspense>;
+  }
+  if(firstWish)return published?<WebsiteStatus issue="load" retry={retry}/>:<RecipientOpening slug={FIRST_WISH_SLUG} phase="loading"/>;
   if(resolved?.key!==key&&(!(reviewV4||reviewBox||localStory||editionReview)||embedded)){
     if(isCinematicSlug(themeSlug)&&!embedded)return <RecipientOpening slug={themeSlug}/>;
     return <ThemeOpeningScreen theme={themeSlug??''} error={embedded&&fallback?'تعذّر استلام إعدادات المسودة من لوحة الإدارة.':undefined} onOpen={()=>{}} onRetry={retry}/>;

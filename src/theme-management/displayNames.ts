@@ -1,3 +1,5 @@
+import {FIRST_WISH_NAME,FIRST_WISH_RELEASE,FIRST_WISH_SLUG} from './firstWish.ts';
+
 export const ARROW_SLUG = 'them-10-arrow-letter';
 export const LAUNCH_THEMES = {
   'them-1-hello-kitty': {name:'وردة كيتي', release:'v4'},
@@ -9,6 +11,7 @@ export const LAUNCH_THEMES = {
   'them-5-stars': {name:'بين النجوم', release:'original-upgrade'},
   'them-4-kromi': {name:'مقياس الحب', release:'final-handoff'},
   [ARROW_SLUG]: {name:'سهم الرسالة', release:'v1'},
+  [FIRST_WISH_SLUG]: {name:FIRST_WISH_NAME,release:FIRST_WISH_RELEASE},
 } as const;
 
 export function launchTheme(slug?:string|null){

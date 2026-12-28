@@ -85,7 +85,7 @@ test('Cloudflare sharing, indexing, and first response',async t=>{
   assert.ok(asset.length<300_000);
   return image;
  }));
- assert.equal(new Set(images).size,5);
+ assert.equal(new Set(images).size,Object.keys(previewSlugs).length);
 
  for(const path of ['/'+alias,'/g/'+giftId,'/'+previewSlugs.rain+'/'+giftId]){
   const response=await get(path);

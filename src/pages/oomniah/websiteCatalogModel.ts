@@ -4,6 +4,7 @@ import {launchSeo} from '../../website-cms/launchSeo.ts';
 import {launchTheme,themeDisplayName} from '../../theme-management/displayNames.ts';
 import type {CatalogTheme,Plan} from '../../pricing/catalog';
 import {giftThemeCapabilities} from '../../theme-management/definitions.ts';
+import {FIRST_WISH_SLUG} from '../../theme-management/firstWish.ts';
 
 export function publicPlanName(plan:Pick<Plan,'label'|'capture'|'unlimited'|'days'|'months'>){
  if(plan.capture)return '5 دقائق';
@@ -18,7 +19,7 @@ export function publicPlanName(plan:Pick<Plan,'label'|'capture'|'unlimited'|'day
 export const publicThemePath=(slug:string)=>'/themes/'+encodeURIComponent(slug);
 export {previewPath as publicPreviewPath} from '../../theme-management/previewPaths';
 
-export const officialGiftSlugs=['them-9-wenter-wendow-final','them-3-mekasa','them-5-stars','them-10-arrow-letter','them-6-happy-birthday'] as const;
+export const officialGiftSlugs=['them-9-wenter-wendow-final','them-3-mekasa','them-5-stars','them-10-arrow-letter','them-6-happy-birthday',FIRST_WISH_SLUG] as const;
 const officialGifts=new Set<string>(officialGiftSlugs);
 
 export function publicGiftThemes(themes:CatalogTheme[]){
