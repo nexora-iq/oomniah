@@ -33,20 +33,23 @@ export function MusicPlayer({track,start=0,playFrom}:{track:Track;start?:number;
  </div>;
 }
 
-function TrackEditor({track,start,setStart}:{track:Track;start:number;setStart:(time:number)=>void}){
+export function TrackEditor({track,start,setStart,loadPreview=previewMusic}:{
+ track:Pick<Track,'id'|'duration_ms'>;start:number;setStart:(time:number)=>void;loadPreview?:(track:Pick<Track,'id'>,signal:AbortSignal)=>Promise<Blob>;
+}){
  const audio=useRef<HTMLAudioElement>(null);
  const [source,setSource]=useState(''),[error,setError]=useState(''),[retry,setRetry]=useState(0);
  const [time,setTime]=useState(0),[playing,setPlaying]=useState(false);
+ const trackId=track.id;
  const duration=track.duration_ms/1000,maxStart=Math.max(0,Math.ceil(duration)-1);
  useEffect(()=>{
   const abort=new AbortController();let url='';
   setSource('');setError('');setTime(0);setPlaying(false);
-  void previewMusic(track,abort.signal).then(async blob=>{
+  void loadPreview({id:trackId},abort.signal).then(async blob=>{
    if(abort.signal.aborted)return;
    url=URL.createObjectURL(blob);setSource(url);
   }).catch((failure:Error)=>{if(!abort.signal.aborted)setError(failure.message);});
   return()=>{abort.abort();if(url)URL.revokeObjectURL(url);};
- },[track.id,retry]);
+ },[trackId,retry,loadPreview]);
  function play(at?:number){
   const element=audio.current;if(!element)return;
   if(at!==undefined)element.currentTime=at;

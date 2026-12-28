@@ -24,12 +24,30 @@ import SalesHome from './SalesHome';
 import SalesLinks from './SalesLinks';
 import DraftWorkspace from '../issuance/DraftWorkspace';import{salesRead,type SalesData,type SalesKind}from'./api';
 import {weddingReview} from '../wedding/release';
+import {fillEnabled} from '../customer-fill/protocol';
+import FillManagerEntry from '../customer-fill/FillManagerEntry';
+import {salesRpc} from './api';
 
 const WeddingOperator=lazy(()=>import('../wedding/WeddingPages').then(module=>({default:module.WeddingOperator})));
 import'../pages/pos/workspace.css';import'../operations/operations.css';import'./sales.css';
 const salesBase='/workspace/sales/';
 const kinds:SalesKind[]=['paid','free','studio'];
-const salesTitle:Record<string,string>={links:'إدارة الروابط',gifts:'إدارة الروابط',create:'إنشاء هدية',paid:'إنشاء هدية',free:'إنشاء هدية',studio:'إنشاء هدية',drafts:'المسودات',orders:'الطلبات',customers:'الزبائن',audit:'سجل المبيعات',weddings:'الدعوات'};
+const salesTitle:Record<string,string>={links:'إدارة الروابط',gifts:'إدارة الروابط',fill:'إنشاء رابط تعبئة',create:'إنشاء هدية',paid:'إنشاء هدية',free:'إنشاء هدية',studio:'إنشاء هدية',drafts:'المسودات',orders:'الطلبات',customers:'الزبائن',audit:'سجل المبيعات',weddings:'الدعوات'};
+
+function SalesFill({revision,reservation,requests}:{revision:string;reservation?:string;requests:boolean}){
+ const [account,setAccount]=useState<string>(),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+ useEffect(()=>{
+  let live=true;
+  setError('');
+  void salesRpc<{account_id?:string;ready:boolean}>('oomniah_admin_selling_account_v1',{p_revision:revision,p_prepare:false})
+   .then(value=>{if(live){if(value.ready&&value.account_id)setAccount(value.account_id);else setError('حساب المبيعات غير جاهز لإنشاء روابط التعبئة.');}})
+   .catch((failure:Error)=>{if(live)setError(failure.message);});
+  return()=>{live=false;};
+ },[revision,retry]);
+ if(error)return <ErrorState message={error} retry={()=>setRetry(value=>value+1)}/>;
+ if(!account)return <Loading/>;
+ return <FillManagerEntry account={account} expanded workspace reservation={reservation} requests={requests}/>;
+}
 export default function SalesWorkspace(){
  const a=useAuthoritySession()!,{section='overview'}=useParams(),rev=a.revision??'';
  const [params]=useSearchParams(),navigate=useNavigate();
@@ -54,7 +72,8 @@ export default function SalesWorkspace(){
    <h1>{salesTitle[section]??'مبيعات أمنية'}</h1>
    {section==='create'&&weddingReview&&hasAdminWorkspace(a)&&<Link className="sales-breadcrumb" to={salesBase+'weddings'}>إدارة الدعوات <ArrowUpLeft size={15}/></Link>}
   </section>}
-  {section==='drafts'&&a.owner?<DraftWorkspace access={{revision:rev}} onOpen={id=>navigate(salesBase+'create?draft='+id)}/>:links&&a.owner?<SalesLinks revision={rev}/>:links?<RecordsWorkspace area="sales" section="gifts"/>:
+  {section==='fill'?(a.owner&&fillEnabled?<SalesFill revision={rev} reservation={params.get('reservation')??undefined} requests={params.get('view')==='requests'}/>:<p role="alert">لا تملك صلاحية إدارة روابط التعبئة.</p>):
+   section==='drafts'&&a.owner?<DraftWorkspace access={{revision:rev}} onOpen={id=>navigate(salesBase+'create?draft='+id)}/>:links&&a.owner?<><Link className="aw-button aw-secondary" to={salesBase+'fill?view=requests'}>إدارة روابط التعبئة</Link><SalesLinks revision={rev}/></>:links?<RecordsWorkspace area="sales" section="gifts"/>:
    activeWedding?<WeddingOperator/>:records?<RecordsWorkspace key={section} area="sales" section={section as Section}/>:editor?
    hasAdminWorkspace(a)?<SalesEditor key={section+':'+(draftId??'')} kind={section==='free'||section==='studio'?section:'paid'} draftId={draftId} onChanged={refresh}/>:<p role="alert">لا تملك صلاحية إصدار الهدايا.</p>:
   showsReport&&<>{error&&<ErrorState message={error} retry={()=>setRetry(v=>v+1)}/>} {!data&&!error&&<Loading/>}

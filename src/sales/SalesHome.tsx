@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {ArrowLeft,FileDown,FileText,Gift,Link2,Printer,ReceiptText} from 'lucide-react';
+import {ArrowLeft,ClipboardList,FileDown,FileText,Gift,Link2,Printer,ReceiptText} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import {Button,ErrorState,Loading} from '../admin-experience/ui';
 import {supabase} from '../supabase';
@@ -10,6 +10,7 @@ import {salesRpc} from './api';
 import PeriodPicker from '../admin-experience/PeriodPicker';
 import {usePeriod} from '../admin-experience/period';
 import {Table} from '../admin-experience/ui';
+import {fillEnabled} from '../customer-fill/protocol';
 
 type Day={summary:{official_sales_count:number;sales_iqd:string;links:number;free:number;studio:number}};
 type SourceTotal={source:string;confirmed:number;customers:number;links:number;net_iqd:string;received_iqd:string};
@@ -88,6 +89,7 @@ export default function SalesHome({owner,revision}:{owner:boolean;revision:strin
   </div>}
   <div className="om-sales-home-grid">
    <Link className="om-sales-home-create" to="/workspace/sales/create"><span><Gift size={28}/></span><div><h2>إنشاء هدية جديدة</h2><p>اختر الثيم وجهّز هديتك في خطوة واحدة.</p></div><ArrowLeft size={22}/></Link>
+   {owner&&fillEnabled&&<Link to="/workspace/sales/fill"><span><ClipboardList size={26}/></span><div><h2>إنشاء رابط تعبئة</h2><p>خلّي الزبون يعبّي تفاصيل هديته بنفسه.</p></div><ArrowLeft size={20}/></Link>}
    <Link to="/workspace/sales/links"><span><Link2 size={26}/></span><div><h2>إدارة الروابط</h2><p>ابحث عن هدية، تابع صلاحيتها أو جدّدها.</p></div><ArrowLeft size={20}/></Link>
    {owner&&<Link to="/workspace/sales/drafts"><span><FileText size={25}/></span><div><h2>المسودات</h2><p>{drafts===undefined?'المسودات المحفوظة':number(drafts)+' مسودة محفوظة'}</p></div><ArrowLeft size={20}/></Link>}
   </div>

@@ -15,9 +15,8 @@ import {SectionMedia,SiteMetadata,WebsiteCta} from '../../website-cms/presentati
 import {CatalogState,ThemeArt} from './storefront';
 import {catalogCaptions} from './catalogCaptions';
 import {useOfficialCatalog} from './officialCatalog';
-import {giftPageMetadata,giftStartingPrice,officialGiftSlugs,themesBySlug} from './websiteCatalogModel';
+import {giftPageMetadata,giftStartingPrice,officialGiftSlugs,publicThemePath,themesBySlug} from './websiteCatalogModel';
 import CustomerReviews from './CustomerReviews';
-import {giftGuide,siteIntro} from '../../website-cms/launchSeo';
 import {PartnerRail} from './WebsiteExtras';
 import {CollectionArt} from './CollectionArt';
 import {FaqList,OfficialAccountButtons} from './ExperiencePanels';
@@ -90,16 +89,13 @@ function GiftShelf({themes,plans,heading='اكتشف الهدايا',onExpand,sh
    {themes.map((theme,index)=>{
     const price=giftStartingPrice(plans,theme),caption=catalogCaptions[theme.slug as keyof typeof catalogCaptions]??giftDescription(theme.description);
     return <article key={theme.id} className="omh-gift">
-     <button type="button" className="omh-gift-art" onClick={()=>show('details',theme.slug)} aria-label={'تفاصيل '+theme.name}><Cover theme={theme} eager={index<2}/></button>
+     <Link className="omh-gift-art" to={publicThemePath(theme.slug)} aria-label={'تفاصيل '+theme.name}><Cover theme={theme} eager={index<2}/></Link>
      <div className="omh-gift-copy"><h3>{theme.name}</h3>{caption&&<p>{caption}</p>}
       {price!==null&&<strong>من <Dinars value={price}/></strong>}
       <div className="omh-gift-actions">
        <button type="button" className="omh-button" onClick={()=>show('preview',theme.slug)}><Play aria-hidden size={15} fill="currentColor"/>جرّب الهدية</button>
-       <button type="button" className="omh-button omh-outline" data-site-measure={expanded?'order_open':undefined} onClick={()=>show(expanded?'order':'details',theme.slug)}>
-        {expanded?'اطلب هديتك':'التفاصيل'} <ArrowLeft aria-hidden size={16}/>
-       </button>
+       <Link to={publicThemePath(theme.slug)} className="omh-button omh-outline">التفاصيل <ArrowLeft aria-hidden size={16}/></Link>
       </div>
-      <Link to={'/themes/'+theme.slug} className="omh-text-link">عن الهدية</Link>
      </div>
     </article>;
    })}
@@ -341,7 +337,6 @@ export default function WhiteHome({directTheme,allGifts=false}:{directTheme?:str
   {showGifts&&<section className="omh-section omh-wrap" id="themes-section" data-home-board="02">
    <GiftShelf themes={featured} plans={plans} onExpand={()=>expand('gifts','')} show={show}/>
    <CatalogState shop={shop} word="الهدايا"/>{extras('themes-section','/themes')}
-   <div className="om-gift-guide"><p>{siteIntro}</p><p>{giftGuide}</p></div>
   </section>}
 
   {showGifts&&section('occasions-section')&&moments.length>0&&<section className="omh-section omh-wrap" id="occasions-section" data-home-board="03">

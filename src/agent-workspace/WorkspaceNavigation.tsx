@@ -1,6 +1,6 @@
 import type {ReactNode,Ref} from 'react';
 import {Link} from 'react-router-dom';
-import {ArrowLeft,BriefcaseBusiness,Plus} from 'lucide-react';
+import {ArrowLeft,BriefcaseBusiness,Link2,Plus} from 'lucide-react';
 import BrandLogo from '../brand/BrandLogo';
 
 export function WorkspaceHeader({home,onHome,logoRef,children}:{
@@ -14,9 +14,10 @@ export function WorkspaceHeader({home,onHome,logoRef,children}:{
 }
 
 type HomeAction={description:string;target?:string;run?:()=>void;disabled?:boolean};
-export function WorkspaceHomeCards({create,business}:{create:HomeAction;business:HomeAction}){
+export function WorkspaceHomeCards({create,business,fill}:{create:HomeAction;business:HomeAction;fill?:HomeAction}){
  return <div className="aw-home-cards">{[
   {action:create,title:'إنشاء طلب جديد',Icon:Plus,primary:true},
+  ...(fill?[{action:fill,title:'إنشاء رابط تعبئة',Icon:Link2,primary:false}]:[]),
   {action:business,title:'إدارة أعمالي',Icon:BriefcaseBusiness,primary:false},
  ].map(({action,title,Icon,primary})=>{
   const className='aw-home-card'+(primary?' aw-create-card':'');

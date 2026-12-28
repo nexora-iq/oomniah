@@ -3,6 +3,7 @@ import {MAX_MP3_BYTES} from '../../src/theme-runtime/media/validateMp3.ts';
 import {isGiftPublicToken,isIssuedGiftToken} from '../../src/issuance/giftToken.ts';
 import {inspectMp3} from './mp3.ts';
 import {mediaStore,type Env,type MediaObject} from './storage.ts';
+import {themePreviewPhoto} from './themePreviewPhotos.ts';
 
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow, noarchive','Referrer-Policy':'no-referrer'};
@@ -19,9 +20,10 @@ export function createMusicHandler(env:Env){
   const reply=(error:string,status:number)=>Response.json({error},{status,headers:{...headers,...cors}});
   if(!url||!anon||!serviceKey)return reply('MUSIC_UNAVAILABLE',503);
   if(request.method==='OPTIONS'&&origin===appOrigin){
-   return new Response(null,{status:204,headers:new Headers({...cors,'Access-Control-Allow-Methods':'GET, HEAD, POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type, range, x-music-meta','Access-Control-Max-Age':'600'})});
+   return new Response(null,{status:204,headers:new Headers({...cors,'Access-Control-Allow-Methods':'GET, HEAD, POST, OPTIONS','Access-Control-Allow-Headers':'authorization, content-type, range, x-music-meta, x-theme-id, x-authority-revision','Access-Control-Max-Age':'600'})});
   }
   if(origin&&origin!==appOrigin)return reply('MUSIC_FORBIDDEN',403);
+  if(operation==='theme-preview.png')return themePreviewPhoto(request,env,url,anon,serviceKey);
   const service=createClient(url,serviceKey,settings);
   const store=mediaStore(env);
   async function asset(action:string,p_input:Record<string,unknown>):Promise<(MediaObject&{id:string})|null>{
@@ -31,10 +33,27 @@ export function createMusicHandler(env:Env){
   }
   let selected:MediaObject|null;
   try{
-   if(operation==='gift.mp3'&&['GET','HEAD'].includes(request.method)){
+   if((operation==='fill-tracks'||operation==='fill-track.mp3')&&['GET','HEAD'].includes(request.method)){
+    const fill=request.headers.get('Authorization')?.match(/^Fill ([a-f0-9-]{36})\.([a-f0-9]{64})$/);
+    const track=route.searchParams.get('id')??'';
+    const listing=operation==='fill-tracks';
+    if(!fill||!uuid.test(fill[1])||!listing&&!uuid.test(track))return reply('MUSIC_NOT_FOUND',404);
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(fill[2]))),byte=>byte.toString(16).padStart(2,'0')).join('');
+    const result=await service.rpc('oomniah_fill_music_v1',{p_id:fill[1],p_hash:hash,p_action:listing?'choices':'play',p_track:listing?null:track});
+    if(result.error)throw Error('MUSIC_UNAVAILABLE');
+    if(!result.data)return reply('MUSIC_NOT_FOUND',404);
+    if(listing)return Response.json(result.data,{headers:{...headers,...cors}});
+    selected=result.data;
+   }else if(operation==='gift.mp3'&&['GET','HEAD'].includes(request.method)){
     const short=route.searchParams.get('short')??'';
     if(!isGiftPublicToken(short)||!isIssuedGiftToken(short))return reply('MUSIC_NOT_FOUND',404);
     selected=await asset('gift',{short});
+   }else if(operation==='theme-preview.mp3'&&['GET','HEAD'].includes(request.method)){
+    const theme=route.searchParams.get('theme')??'',track=route.searchParams.get('track')??'';
+    if(!/^them-[a-z0-9-]{1,60}$/.test(theme)||!uuid.test(track)||[...route.searchParams].length!==2)return reply('MUSIC_NOT_FOUND',404);
+    const published=await service.rpc('oomniah_theme_preview_asset_v1',{p_action:'music',p_slug:theme,p_ref:track});
+    if(published.error)throw Error('MUSIC_UNAVAILABLE');
+    selected=published.data;
    }else if(operation==='website.mp3'&&['GET','HEAD'].includes(request.method)){
     const revision=route.searchParams.get('v')??'';
     if(!/^\d{1,18}$/.test(revision)||[...route.searchParams].length!==1)return reply('MUSIC_NOT_FOUND',404);

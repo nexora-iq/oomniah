@@ -54,14 +54,14 @@
 
 /* 02 & 03 */
 .omh-gift-track{display:grid;gap:18px}
-.omh-gift-carousel{grid-auto-flow:column;grid-auto-columns:calc((100% - 36px) / 3);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.omh-gift-carousel{grid-auto-flow:column;grid-auto-columns:calc((100% - 36px) / 3);align-items:start;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .omh-gift-carousel::-webkit-scrollbar{display:none}
 .omh-gift-carousel>.omh-gift{scroll-snap-align:start}
 .omh-gift{min-inline-size:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #ddd9d7;border-radius:17px;background:#fff;box-shadow:0 4px 9px #17171712}
 .omh-gift-art{display:block;aspect-ratio:1.06;overflow:hidden;border-radius:16px}
 .omh-gift-art :is(img,.of-theme-art){inline-size:100%;block-size:100%;display:block;object-fit:cover;border-radius:0}
 .omh-gift-art:focus-visible{outline-offset:-3px}
-.omh-gift-copy{flex:1;display:grid;grid-template-rows:auto minmax(1.5em,1fr) auto auto;text-align:center;gap:8px;padding:14px 13px 16px}
+.omh-gift-copy{display:grid;align-content:start;text-align:center;gap:8px;padding:14px 13px 16px}
 .omh-gift-copy strong{color:#c8102e;font-size:clamp(21px,2.4vw,32px);line-height:1.25;font-weight:850;white-space:nowrap;margin:.2rem 0 .4rem}
 .omh-gift-actions{display:grid;grid-template-columns:1.07fr 1fr;gap:9px}
 .omh-gift-actions .omh-button{padding-inline:.25em;min-inline-size:0}
@@ -197,7 +197,7 @@ html:has(.omh-idea-dialog[open]){overflow:hidden}
  .om-white-hero[data-home-final] .om-white-scene img{aspect-ratio:1220/887;max-block-size:300px}
  .om-white-hero[data-home-final] .om-white-hero-actions{grid-template-columns:minmax(0,1fr);width:100%;gap:10px;justify-self:center;margin:0}
  .om-white-hero[data-home-final] .om-white-hero-actions .of-button{min-block-size:46px}
- .omh-gift-carousel{grid-auto-columns:86%;gap:12px;margin-inline-end:-20px;padding-block:3px 10px}
+ .omh-gift-carousel{grid-auto-columns:clamp(15rem,68%,22rem);gap:12px;padding-block:3px 10px}
  .omh-gift-carousel>.omh-gift:last-child{scroll-snap-align:end}
  .omh-gift-copy{padding:11px 9px 13px;gap:6px}
  .omh-gift-copy p{font-size:14px}
@@ -263,7 +263,6 @@ html:has(.omh-idea-dialog[open]){overflow:hidden}
 }
 @media(max-width:359px){
  .omh-wrap,.of-site.of-cinematic[data-public-appearance] .om-white-nav .of-nav-row,.of-site.of-cinematic[data-public-appearance] .om-white-hero[data-home-final] .om-white-hero-frame{width:calc(100% - 32px)}
- .omh-gift-carousel{margin-inline-end:-16px}
  .omh-occasion>div,.omh-help-grid article>div{padding:8px}
  .omh-occasion .omh-text-link{font-size:13px}
  .omh-footer-columns>*{padding-inline:8px}

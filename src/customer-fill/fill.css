@@ -21,3 +21,7 @@
 .fill-manager article { border-block-start:1px solid #edd4dc; padding-block:.55rem; }
 .fill-manager code { overflow-wrap:anywhere; }
 [data-testid="fill-operations"] bdi { overflow-wrap:anywhere; }
+
+.aw-fill-review-message{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.aw-fill-photo-drag{touch-action:none;cursor:grab;min-block-size:44px}

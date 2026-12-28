@@ -1,3 +1,5 @@
+import {isCurrentGiftTheme} from '../theme-management/displayNames.ts';
+
 export const adminRootPath = '/control/platform';
 export const signInPath = '/auth/sign-in';
 export const agentOverviewPath = '/workspace/agent/overview';
@@ -71,6 +73,8 @@ export function adminLink(section: AdminSection, params: URLSearchParams, view?:
   if(section==='agents'&&agentTab&&['finance','performance','gifts','applications','invites','recoveries'].includes(agentTab))safe.set('tab',agentTab);
   if(section==='suggestions'&&params.get('tab')==='account-reports')safe.set('tab','account-reports');
   if(section==='website'&&params.get('tab')==='reviews')safe.set('tab','reviews');
+  const preview=params.get('preview');
+  if(section==='themes'&&preview&&isCurrentGiftTheme(preview))safe.set('preview',preview);
   if(section==='settings'&&params.get('tab')==='security')safe.set('tab','security');
   if(section==='notifications'&&params.get('settings')==='1')safe.set('settings','1');
   const extra=section==='agents'?['recovery','agentProfile']:section==='orders'?['reservation']:section==='communications'?['campaign']:section==='notifications'?['notice']:section==='suggestions'?['suggestion']:
@@ -80,7 +84,7 @@ export function adminLink(section: AdminSection, params: URLSearchParams, view?:
 }
 export function agentWorkspaceParams(search:string,area:'account'|'notifications'|'finance'|'pos'){
   const params=new URLSearchParams(search),safe=new URLSearchParams();
-  const views=area==='account'?['business','links','performance','account','drafts']:area==='finance'?['sales','settlements','withdrawals']:area==='pos'?['fill','method','themes']:[];
+  const views=area==='account'?['business','links','performance','account','drafts','fill']:area==='finance'?['sales','settlements','withdrawals']:area==='pos'?['fill','method','themes']:[];
   const view=params.get('view');if(view&&views.includes(view))safe.set('view',view);
   const keys=area==='pos'?['reservation']:area==='finance'?['financeOrder','settlement','withdrawal']:[];
   for(const key of keys){const id=adminFilter(params,key);if(id){safe.set(key,id);break;}}

@@ -32,9 +32,10 @@ export function applyWebsiteMetadata(html:string,site:EditorialMetadata,pageUrl:
   };
   if(privateGift)fields.robots='noindex, nofollow, noarchive';
   else{fields['og:url']=pageUrl;fields['twitter:url']=pageUrl;if(site.indexable!==undefined)fields.robots=site.indexable?'index, follow':'noindex, follow';}
-  if(site.shareUrl)fields['og:url']=site.shareUrl;
+  if(site.shareUrl){fields['og:url']=site.shareUrl;fields['twitter:url']=site.shareUrl;}
   if(site.image){
    fields['og:image']=site.image;fields['og:image:secure_url']=site.image;fields['og:image:type']=site.imageType??'image/png';fields['twitter:image']=site.image;
+   fields['twitter:card']='summary_large_image';
    if(site.imageWidth&&site.imageHeight){
     fields['og:image:width']=String(site.imageWidth);fields['og:image:height']=String(site.imageHeight);
    }

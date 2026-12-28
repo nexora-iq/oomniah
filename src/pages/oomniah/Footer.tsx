@@ -6,6 +6,7 @@ import {useOfficialAccounts} from '../../website-cms/publicSite';
 import {brandTagline} from '../../website-cms/publicBrand';
 import {useWhiteLanding} from './landingNavigation';
 import {contactText} from './landingState';
+import {AnalyticsPrivacyControls} from '../../website-cms/WebsiteAnalytics';
 
 const ribbon='/brand/v1/website/home-final/satin.webp';
 const policies=[
@@ -29,7 +30,7 @@ export default function Footer(){
    </div>
    <div className="omh-footer-columns">
     <nav aria-label="استكشف أمنية"><h2>استكشف أمنية</h2>{landing.links.filter(([id])=>id!=='join-us-section').map(([id,label])=><Link key={id} to={landing.to(id)} state={{landingScroll:true}}>{id==='verified-pages-section'?'الحسابات الرسمية':label}</Link>)}</nav>
-    <nav aria-label="الشروط والسياسات"><h2>الشروط والسياسات</h2>{policies.map(([path,label])=><Link key={path} to={path}>{label}</Link>)}</nav>
+    <nav aria-label="الشروط والسياسات"><h2>الشروط والسياسات</h2>{policies.map(([path,label])=><Link key={path} to={path}>{label}</Link>)}<AnalyticsPrivacyControls/></nav>
     <nav className="omh-footer-help" aria-label="المساعدة"><h2>المساعدة</h2>
      {landing.allowed('faq-section')&&<Link to={landing.to('faq-section')} state={{landingScroll:true}}>الأسئلة الشائعة</Link>}
      {landing.allowed('join-us-section')&&<Link to="/agents" state={{programFrom:landing.to('join-us-section')}} onClick={event=>{

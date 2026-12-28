@@ -5,9 +5,9 @@ import {money} from '../agent-workspace/format';
 import type {DirectPhoto} from '../operations/DirectPhotos';
 
 export type DraftPhoto = DirectPhoto & {file?: File};
-type Props = {media: {photos: DirectPhoto[];progress:number;apply:(next:DraftPhoto[])=>Promise<void>}; limit: number; unit?: number; onClose: () => void};
+type Props = {media: {photos: DirectPhoto[];progress:number;apply:(next:DraftPhoto[])=>Promise<void>}; limit: number; unit?: number; purpose?:'preview'; onClose: () => void};
 
-export default function SalesPhotoDialog({media, limit, unit, onClose}: Props) {
+export default function SalesPhotoDialog({media, limit, unit, purpose, onClose}: Props) {
   const [pictures, setPictures] = useState<DraftPhoto[]>(media.photos);
   const [preview, setPreview] = useState<DraftPhoto>();
   const [applying, setApplying] = useState(false);
@@ -63,10 +63,10 @@ export default function SalesPhotoDialog({media, limit, unit, onClose}: Props) {
   }
 
   return <>
-    <Modal title="صور الهدية" wide center className="om-photo-dialog" onClose={onClose} closeDisabled={applying}
-      footer={() => <div className="om-photo-footer">{unit===undefined?<div><strong>{pictures.length} من {limit}</strong><small>تظهر رسوم الإضافات في مراجعة التعديل</small></div>:<div><small>تكلفة الصور</small><strong>{money(pictures.length * unit)}</strong></div>}<Button busy={applying} onClick={() => void apply()}><Check size={18}/>{unit===undefined?'اعتماد ترتيب الصور':'إضافة الصور'}</Button></div>}>
+    <Modal title={purpose==='preview'?'صور المعاينة — 5 صور':'صور الهدية'} wide center className="om-photo-dialog" onClose={onClose} closeDisabled={applying}
+      footer={() => <div className="om-photo-footer">{unit===undefined?<div><strong>{pictures.length} من {limit}</strong>{purpose!=='preview'&&<small>تظهر رسوم الإضافات في مراجعة التعديل</small>}</div>:<div><small>تكلفة الصور</small><strong>{money(pictures.length * unit)}</strong></div>}<Button busy={applying} onClick={() => void apply()}><Check size={18}/>{unit===undefined?'اعتماد ترتيب الصور':'إضافة الصور'}</Button></div>}>
       <label className="om-photo-drop" onDragOver={event => event.preventDefault()} onDrop={event => {event.preventDefault(); add(Array.from(event.dataTransfer.files));}}>
-        <ImagePlus size={27}/><strong>اختر صور الهدية</strong><small>JPEG أو PNG · حتى 5 ميغابايت للصورة</small>
+        <ImagePlus size={27}/><strong>{purpose==='preview'?'اختر صوراً مخصصة للعرض العام':'اختر صور الهدية'}</strong><small>JPEG أو PNG · حتى 5 ميغابايت للصورة</small>
         <span className="om-photo-picker-label" aria-hidden="true">اختيار الصور</span><input aria-label="اختيار الصور" type="file" accept="image/jpeg,image/png" multiple disabled={applying || pictures.length >= limit} onChange={event => {add(Array.from(event.target.files ?? [])); event.target.value = '';}}/>
       </label>
       <header className="om-photo-list-header"><strong>ترتيب الصور</strong><span>{pictures.length} من {limit} صورة</span></header>

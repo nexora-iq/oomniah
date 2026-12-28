@@ -1,9 +1,11 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {useLocation} from 'react-router-dom';
 import {analyticsRoute} from './analyticsScope';
 import {cloudflareAnalyticsOrigin,cloudflareSiteOrigin} from '../routing/production';
 
 const consentKey='oomnia:public-analytics:v1';
+const consentChange='oomnia-analytics-consent';
+let sessionConsent='';
 const makeId=(value:unknown)=>typeof value==='string'&&/^G-[A-Z0-9]+$/.test(value)?value:'';
 function approvedId(){
  if(import.meta.env.DEV||import.meta.env.VITE_GA4_ENABLED!=='true')return '';
@@ -14,7 +16,30 @@ function approvedId(){
  }catch{return '';}
 }
 function consent(){
- try{return localStorage.getItem(consentKey)??'';}catch{return '';}
+ try{return localStorage.getItem(consentKey)??sessionConsent;}catch{return sessionConsent;}
+}
+function subscribeConsent(notify:()=>void){
+ window.addEventListener(consentChange,notify);
+ window.addEventListener('storage',notify);
+ return ()=>{window.removeEventListener(consentChange,notify);window.removeEventListener('storage',notify);};
+}
+function setConsent(value:'accepted'|'declined'){
+ sessionConsent=value;
+ try{localStorage.setItem(consentKey,value);}catch{/* Session choice remains in memory. */}
+ window.dispatchEvent(new Event(consentChange));
+}
+export function AnalyticsPrivacyControls(){
+ const {pathname}=useLocation(),choice=useSyncExternalStore(subscribeConsent,consent),[open,setOpen]=useState(false);
+ if(!approvedId()||!analyticsRoute(pathname))return null;
+ const decide=(value:'accepted'|'declined')=>{setConsent(value);setOpen(false);};
+ return <div className="om-analytics-privacy">
+  <button type="button" className="om-analytics-option" aria-expanded={open} aria-controls="oomnia-analytics-preferences" onClick={()=>setOpen(!open)}>خصوصية الإحصاءات</button>
+  {open&&<section className="om-analytics-choice" id="oomnia-analytics-preferences" aria-label="خصوصية الإحصاءات">
+   <p>إحصاءات الاستخدام اختيارية. {choice==='accepted'?'الإحصاءات مسموحة حالياً.':choice==='declined'?'الإحصاءات متوقفة حالياً.':''}</p>
+   <div><button type="button" onClick={()=>decide('accepted')}>السماح بالإحصاءات</button>
+    <button type="button" onClick={()=>decide('declined')}>رفض</button></div>
+  </section>}
+ </div>;
 }
 export default function WebsiteAnalytics(){
  const id=approvedId(),{pathname}=useLocation(),route=analyticsRoute(pathname);
@@ -26,15 +51,10 @@ function PublicMeasurement({id,route}:{id:string;route:NonNullable<ReturnType<ty
  const frameOrigin=isolated?cloudflareAnalyticsOrigin:'null';
  const targetOrigin=isolated?cloudflareAnalyticsOrigin:'*';
  const previewEvents=useRef(new Set<string>());
- const [choice,choose]=useState(consent),[options,setOptions]=useState(false),[ready,setReady]=useState(false);
+ const choice=useSyncExternalStore(subscribeConsent,consent),[ready,setReady]=useState(false);
  const allowed=choice==='accepted';
- function decide(value:string){
-  try{localStorage.setItem(consentKey,value);}catch{/* Session choice remains in memory. */}
-  choose(value);setOptions(false);
-  if(value!=='accepted'){setReady(false);last.current='';previewEvents.current.clear();}
- }
  useLayoutEffect(()=>{
-  if(!allowed)return;
+  if(!allowed){setReady(false);last.current='';previewEvents.current.clear();return;}
   const receive=(event:MessageEvent)=>{
    if(event.origin===frameOrigin&&event.source===frame.current?.contentWindow&&event.data?.type==='oomnia-analytics-ready')setReady(true);
   };
@@ -75,13 +95,6 @@ function PublicMeasurement({id,route}:{id:string;route:NonNullable<ReturnType<ty
   window.addEventListener('oomnia-public-preview',lifecycle);
   return()=>window.removeEventListener('oomnia-public-preview',lifecycle);
  },[allowed,id,ready,route.path,route.preview,route.theme,targetOrigin]);
- return <>
-  {allowed&&<iframe ref={frame} src={(isolated?cloudflareAnalyticsOrigin:'')+'/website-analytics.html'} hidden
-   sandbox={isolated?'allow-scripts allow-same-origin':'allow-scripts'} title="إحصاءات الموقع" referrerPolicy="no-referrer"/>}
-  {(!choice||options)?<aside className="om-analytics-choice" aria-label="خصوصية إحصاءات الموقع">
-   <p>تساعدنا إحصاءات الاستخدام الاختيارية في تحسين الموقع. يمكنك تغيير اختيارك في أي وقت.</p>
-   <div><button type="button" onClick={()=>decide('accepted')}>السماح بالإحصاءات</button>
-    <button type="button" onClick={()=>decide('declined')}>رفض</button></div>
-  </aside>:<button className="om-analytics-option" type="button" onClick={()=>setOptions(true)}>خيارات الإحصاءات</button>}
- </>;
+ return allowed?<iframe ref={frame} src={(isolated?cloudflareAnalyticsOrigin:'')+'/website-analytics.html'} hidden
+   sandbox={isolated?'allow-scripts allow-same-origin':'allow-scripts'} title="إحصاءات الموقع" referrerPolicy="no-referrer"/>:null;
 }

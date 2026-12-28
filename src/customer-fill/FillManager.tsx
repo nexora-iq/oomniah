@@ -1,4 +1,4 @@
-import {recipientSiteOrigin} from '../routing/production';
+import {cloudflareOrigin,recipientSiteOrigin} from '../routing/production';
 import AdminSelect from '../admin-experience/AdminSelect';
 import MusicPicker from '../music/MusicPicker';
 import {musicInput,type MusicSelection} from '../music/api';
@@ -16,7 +16,8 @@ import FillWorkspace from './FillWorkspace';
 import type {Context as Catalog} from '../pages/pos/workspaceModel';
 import {agentCopy} from '../agent-workspace/format';
 
-export type FillRow={id:string;state:string;quote:Quote;created_at:string;consumed_at:string|null;result:Receipt|null;payment_status?:string;customer_name?:string;customer_contact?:string};
+export type FillRow={id:string;state:string;quote:Quote;created_at:string;consumed_at:string|null;submitted_at?:string|null;result:Receipt|null;payment_status?:string;customer_name?:string;customer_contact?:string};
+export type FillReview={id:string;created_at:string;submitted_at:string|null;fields?:{sender_name?:string;recipient_name?:string;recipient_gender?:string;message?:string;song_start_seconds?:number};photo_count:number;result?:Receipt};
 import type { Addons, Plan } from '../pricing/catalog';
 
 import {giftThemeCapabilities} from '../theme-management/definitions';
@@ -28,7 +29,7 @@ const states:Record<string,string>={ready:'رابط التعبئة جاهز لل
 const errors:Record<string,string>={AGENT_THEME_BLOCKED:'لا يمكنك إنشاء روابط من هذا الثيم',SALES_USE_FREE_PERMISSION:'الخصم يجعل الإجمالي صفراً. استخدم مسار هدية مجانية مخولاً بدلاً من حجز مدفوع.',ACCOUNTING_DISCOUNT_INVALID:'الكوبون غير متاح أو انتهت صلاحيته أو اكتمل استخدامه.',AGENT_PENDING_LIMIT:'وصلت إلى الحد الأقصى المشترك للطلبات وروابط التعبئة قيد مراجعة الدفع.',ORDER_CHANNELS_INVALID:'راجع اسم المصدر وطريقة الدفع.',FILL_QUOTE_CHANGED:'تغير السعر. اعرض السعر من جديد.',NEW_CANCELLATIONS_DISABLED:'إلغاء طلبات التعبئة متوقف حالياً.',FILL_NOT_CANCELLABLE:'انتهت إمكانية الإلغاء. حدّث القائمة.',AUTHORITY_AAL2_REQUIRED:'يلزم التحقق الثنائي لإدارة الطلبات.',FILL_PREPAYMENT_REQUIRED:'هذا الحجز غير متاح للتعبئة. حدّث حالته أو راجع الإدارة.',FILL_DRAFT_IN_PROGRESS:'بدأ الزبون رفع الملفات على الرابط الحالي. اطلب منه متابعة التعبئة من الرابط الذي استلمه.'};
 const start={theme_id:'',duration_type:'',photo_limit:0,with_barcode:false,customer_name:'',customer_contact:'',discount_code:'',...defaultChannels};
 
-export default function FillManager({account,canManage,canCreate,canCancel:_canCancel,reservation,workspace=false,catalog,onDirect}:{account:string;canManage:boolean;canCreate:boolean;canCancel:boolean;reservation?:string;workspace?:boolean;catalog?:Catalog;onDirect?:()=>void}){
+export default function FillManager({account,canManage,canCreate,canCancel:_canCancel,reservation,requests=false,workspace=false,catalog,onDirect}:{account:string;canManage:boolean;canCreate:boolean;canCancel:boolean;reservation?:string;requests?:boolean;workspace?:boolean;catalog?:Catalog;onDirect?:()=>void}){
  const [context,setContext]=useState<FillContext>(),[terms,setTerms]=useState<Terms>(start),[quote,setQuote]=useState<Quote>();
  const [offset,setOffset]=useState(0);
  const [filter,setFilter]=useState({search:reservation??'',status:''});
@@ -111,6 +112,14 @@ export default function FillManager({account,canManage,canCreate,canCancel:_canC
  }
  async function prepareLink(id:string){
   return await run(async()=>{
+   if(cloudflareOrigin(location.origin)||import.meta.env.DEV){
+    const delivery=await rpc<{state:string;token:string}>('delivery',id);
+    if(delivery.state!=='ready'||!/^[a-f0-9]{64}$/.test(delivery.token))throw Error('تعذّر تجهيز رابط التعبئة.');
+    setLink(recipientSiteOrigin(location.origin)+fillPath+'#'+id+'.'+delivery.token);
+    setMessage('الرابط جاهز للنسخ.');
+    await load();
+    return;
+   }
    const intent=shareAttempt.current?.id===id?shareAttempt.current:{id,token:hex(crypto.getRandomValues(new Uint8Array(32)))};
    shareAttempt.current=intent;
    const hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(intent.token))));
@@ -133,13 +142,19 @@ export default function FillManager({account,canManage,canCreate,canCancel:_canC
   try{await navigator.clipboard.writeText(link);setMessage('نُسخ رابط التعبئة.');}
   catch{setMessage('حدد الرابط وانسخه يدوياً.');}
  }
- if(workspace)return <FillWorkspace context={context} catalog={catalog} terms={terms} quote={quote} busy={busy} error={agentCopy(error)} message={agentCopy(message)} link={link} recoverable={recoverable} canManage={canManage} canCreate={canCreate} offset={offset} filter={filter} reservation={reservation}
+ if(workspace)return <FillWorkspace context={context} catalog={catalog} terms={terms} quote={quote} busy={busy} error={agentCopy(error)} message={agentCopy(message)} link={link} recoverable={recoverable} canManage={canManage} canCreate={canCreate} offset={offset} filter={filter} reservation={reservation} requests={requests}
   change={patch=>{setTerms(t=>({...t,...patch}));setQuote(undefined);setError('');}}
   onQuote={()=>run(async()=>{if(!canCreate)throw Error('الطلبات الجديدة غير متاحة لحسابك حالياً.');if(!attempt.current)setQuote(await rpc<Quote>('quote',undefined,undefined,orderTerms()));})}
-  onApprove={()=>run(async()=>{if(!canCreate)throw Error('الطلبات الجديدة غير متاحة لحسابك حالياً.');if(!quote||attempt.current)throw Error('استعد الطلب السابق أولاً.');await confirmApproval({id:crypto.randomUUID(),token:hex(crypto.getRandomValues(new Uint8Array(32))),input:{...orderTerms(),acknowledged:true,expected_iqd:quote.total_iqd,quote_revision:quote.pricing_revision,expected_mode:quote.collection_mode}});})}
+  onApprove={()=>run(async()=>{if(!canCreate)throw Error('الطلبات الجديدة غير متاحة لحسابك حالياً.');if(!quote||attempt.current)throw Error('استعد الطلب السابق أولاً.');await confirmApproval({id:crypto.randomUUID(),token:hex(crypto.getRandomValues(new Uint8Array(32))),input:{...orderTerms(),acknowledged:true,expected_iqd:quote.total_iqd,quote_revision:quote.pricing_revision,expected_mode:quote.collection_mode,...(cloudflareOrigin(location.origin)||import.meta.env.DEV?{review_required:true}:{})}});})}
   onRecover={()=>void run(async()=>{if(attempt.current)await resumeApproval();})}
   onRefresh={(page=offset,selection=filter)=>{setFilter(selection);void run(()=>load(page,selection));}}
-  onCopy={()=>void copy()} onCopyGift={value=>void run(async()=>{await navigator.clipboard.writeText(value);setMessage('نُسخ رابط الهدية الصادر.');})} onHide={()=>setLink('')} onPrepare={prepareLink} onDirect={onDirect}/>;
+  onCopy={()=>void copy()} onCopyGift={value=>void run(async()=>{await navigator.clipboard.writeText(value);setMessage('نُسخ رابط الهدية الصادر.');})} onHide={()=>setLink('')} onPrepare={prepareLink}
+  onReview={id=>rpc<FillReview>('review',id)} onIssue={async id=>{
+   const result=await rpc<Receipt>('issue',id);
+   if(result.state!=='issued')throw Error('تعذّر إصدار الهدية. راجع أهلية الحساب وحالة الطلب.');
+   void run(()=>load());
+   return result;
+  }} onDirect={onDirect}/>;
  return <section className="fill-card fill-manager" dir="rtl" data-testid="fill-manager">
   <h2>طلبات تعبئة الهدايا</h2>
   <button disabled={busy} onClick={()=>void run(async()=>{await load();setFinanceRevision(value=>value+1);})}>تحديث الطلبات</button>

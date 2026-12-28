@@ -1,13 +1,14 @@
-import {recipientSiteOrigin} from '../routing/production';
+import {cloudflareOrigin,recipientSiteOrigin} from '../routing/production';
 import {giftPath,isIssuedGiftToken} from '../issuance/giftToken.ts';
 export const fillEnabled=import.meta.env?.VITE_CUSTOMER_FILL_V1==='true';
 export const fillFinanceEnabled=fillEnabled&&import.meta.env?.VITE_CUSTOMER_FILL_FINANCE_V1==='true';
 export const fillPath='/gift-fill';
+export const fillReviewEnabled=()=>cloudflareOrigin(location.origin)||import.meta.env?.DEV===true;
 export const durationNames:Record<string,string>={daily:'يوم',weekly:'أسبوع',monthly:'شهر',two_months:'شهران',three_months:'ثلاثة أشهر',permanent:'دائم'};
 export type Quote={theme_id:string;theme_slug:string;theme_name:string;runtime_version?:string|null;runtime_release?:string|null;duration_type:string;photo_limit:number;with_barcode:boolean;total_iqd:string;gross_iqd?:string;discount_iqd?:string;discount?:{code?:string;discount_iqd:string};pricing_revision?:string;plan_label?:string;breakdown?:Partial<Record<'package'|'theme'|'photos'|'qr',number>>;collection_mode?:string};
 export type Draft={id:string;kind:'photo'|'song'};
 export type Receipt={state:'issued';short_id:string;theme_slug:string;delivery?:boolean;gift_state?:string};
-export type FillReply=Receipt|{state:string;quote?:Quote;drafts?:Draft[];fields?:{sender_name?:string;recipient_name?:string;recipient_gender?:string;message?:string;song_url?:string;song_start_seconds?:number};version?:number;id?:string;base64?:string};
+export type FillReply=Receipt|{state:string;submitted?:boolean;quote?:Quote;drafts?:Draft[];fields?:{sender_name?:string;recipient_name?:string;recipient_gender?:string;message?:string;song_url?:string;song_start_seconds?:number};version?:number;id?:string;base64?:string};
 const tokenPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.[a-f0-9]{64}$/;
 const sessionKey='oomniah:fill-capability',deliveryKey='oomniah:fill-delivery';
 let inMemoryCapability='';
@@ -36,7 +37,7 @@ export async function fillRequest(token:string,operation:string,input?:Record<st
  const receipt=operation==='recover'?recoverySecret(token):'';
  if(operation==='recover'&&!receipt)return{state:'expired'};
  const headers:Record<string,string>={Authorization:operation==='delivery'?'Delivery '+token:operation==='recover'?'Receipt '+token.split('.')[0]+'.'+receipt:'Fill '+token};
- if(operation==='publish')input={...input,_delivery_receipt:recoverySecret(token,true)};
+ if(operation==='publish'&&!input?._submit_for_review)input={...input,_delivery_receipt:recoverySecret(token,true)};
  let body:BodyInit|undefined;
  if(media){
   headers['Content-Type']=media.draft.kind==='photo'?'image/png':'audio/mpeg';

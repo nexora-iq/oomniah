@@ -347,7 +347,10 @@
 [data-scene=box][data-action] :is(.fw-ribbon-loops,.fw-ribbon-tail,.fw-ribbon-front,.fw-sender-tag) {animation:fw-drop-ribbon .72s ease-out both}
 [data-scene=box][data-action] .fw-box-glow {animation:fw-reveal-glow 1.85s .29s ease both}
 [data-scene=box][data-action] .fw-plate {animation:fw-box-camera 2.8s var(--fw-ease) both}
-.fw-hit-globe {inset:var(--fw-glass,25% 13% 36% 13%);touch-action:none;border-radius:49%}
+.fw-hit-globe {
+ inset:var(--fw-glass,25% 13% 36% 13%);touch-action:none;border-radius:49%;
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;
+}
 .fw-clock {
  position:absolute;
  left:var(--fw-clock-x,58.1%);top:var(--fw-clock-y,36.7%);translate:-50% -50%;

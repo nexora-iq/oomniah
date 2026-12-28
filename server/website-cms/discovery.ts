@@ -11,6 +11,7 @@ import {isGiftPublicToken,isShortGiftToken} from '../../src/issuance/giftToken.t
 import {previewPath,previewSlug} from '../../src/theme-management/previewPaths.ts';
 import {publicReviews,reviewsHeading} from '../../src/website-cms/reviews.ts';
 import {collectionMetadata} from './metadata.ts';
+import {cloudflareAgentOrigin,cloudflareSiteOrigin} from '../../src/routing/production.ts';
 
 type PublishedTheme={id:string;slug:string;name:string;available:boolean;enabled:boolean;fee_iqd?:number};
 type WebsiteData={content?:{editorial?:{collections?:Collection[]};seo?:{pages?:Record<string,{indexable?:boolean}>}};maintenance?:{enabled?:boolean}};
@@ -20,13 +21,26 @@ const publicFixed=new Set(siteMetadataRoutes);
 const candidateTheme=(path:string)=>/^\/themes\/([a-z0-9][a-z0-9_-]{0,99})$/.exec(path)?.[1];
 export const routePath=(path:string)=>path.replace(/\/$/,'')||'/';
 const privateFallback={title:'أمنية | OOMNIA',description:'افتح الرابط للتحقق من إتاحته.',shareUrl:undefined as string|undefined};
+const approvedShareCover=(origin:string)=>({
+ image:new URL(origin===cloudflareSiteOrigin?'/brand/v1/share.jpg':brandShare.path,origin).href,
+ imageType:origin===cloudflareSiteOrigin?'image/jpeg':brandShare.type,
+ imageWidth:brandShare.width,imageHeight:brandShare.height,imageAlt:brandShare.alt,
+});
 export async function privateWebsiteMetadata(path:string,origin:string,source?:{origin:string;key:string}){
  const clean=routePath(path);
+ if(origin===cloudflareSiteOrigin&&clean==='/gift-fill')return {
+  title:'تعبئة هدية | أمنية',description:'أضف تفاصيل هديتك في مساحة التعبئة الخاصة من أمنية.',
+  shareUrl:origin+clean,...approvedShareCover(origin),
+ };
+ if(origin===cloudflareSiteOrigin&&clean==='/agent/join')return {
+  title:'دعوة انضمام | أمنية',description:'رابط للانضمام إلى برنامج وكلاء أمنية.',
+  shareUrl:cloudflareAgentOrigin+clean,...approvedShareCover(origin),
+ };
  const preview=/^\/preview\/([a-z0-9_-]+)$/.exec(clean)?.[1]??previewSlug(/^\/p\/([a-z]+)$/.exec(clean)?.[1]);
  if(preview&&source){
   const catalog=await readWebsiteRpc(source.origin,source.key)('oomniah_website_showcase_v1');
   const artwork=previewShareArtwork(preview,origin);
-  if(artwork&&websiteThemes(catalog).some(theme=>theme.slug===preview))return {...artwork,shareUrl:new URL(previewPath(preview),origin).href};
+  if(artwork&&(catalog===undefined&&origin===cloudflareSiteOrigin||websiteThemes(catalog).some(theme=>theme.slug===preview)))return {...artwork,shareUrl:new URL(previewPath(preview),origin).href};
  }
  const route=/^\/([a-z0-9][a-z0-9_-]{0,99})\/([A-Za-z0-9_-]{1,128})$/.exec(clean);
  const alias=isShortGiftToken(clean.slice(1));
@@ -139,7 +153,7 @@ export async function discoveryDocument(requestUrl:URL,read?:WebsiteRead){
 export const websiteAssetPath=(path:string)=>/\.(?:png|webp|svg|jpe?g|gif|ico|mp[34]|webm|woff2?|ttf|css|m?js|json|xml|txt|webmanifest|map|pdf|zip)(?:$|\/)/i.test(path);
 export function websiteDocument(path:string,site:unknown,catalog:unknown,origin:string,assetOrigin?:string){
  const route=routePath(path),slug=candidateTheme(route),collection=matchCollectionRoute(route);
- const defaults={image:new URL(brandShare.path,origin).href,imageType:brandShare.type,imageWidth:brandShare.width,imageHeight:brandShare.height,imageAlt:brandShare.alt};
+ const defaults=approvedShareCover(origin);
  const result=publicWebsitePageMetadata(route,site,catalog,origin,assetOrigin);
  if(!result)return null;
  const cms=site as WebsiteData|undefined;

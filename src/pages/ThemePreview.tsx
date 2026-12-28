@@ -1,6 +1,6 @@
 import {ARROW_SLUG,ARROW_V2_RELEASE,ARROW_V2_REVIEW_PATH, approvedThemeRelease, launchTheme, KUROMI_SLUG, STARS_SLUG, STARS_V2_RELEASE, STARS_V2_REVIEW_PATH, BIRTHDAY_SLUG, BIRTHDAY_V2_RELEASE, BIRTHDAY_V2_REVIEW_PATH, RAIN_SLUG, RAIN_V5_RELEASE, RAIN_V5_REVIEW_PATH, LOVE_ME_SLUG, themeDisplayName} from '../theme-management/displayNames';
 import {pinnedCinematicRelease, isCinematicSlug, localCinematicPreview} from '../theme-runtime/cinematicReleases';
-import {RED_SCARF_SLUG,RED_SCARF_V3_RELEASE,RED_SCARF_V3_REVIEW_PATH,themePolishRelease,themePost05Release} from '../theme-management/displayNames';
+import {isCurrentGiftTheme,RED_SCARF_SLUG,RED_SCARF_V3_RELEASE,RED_SCARF_V3_REVIEW_PATH,themePolishRelease,themePost05Release} from '../theme-management/displayNames';
 import {FIRST_WISH_RELEASE,FIRST_WISH_SLUG} from '../theme-management/firstWish';
 import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import {hasHelloKittyV4Release,usesHelloKittyV4,isHelloKittyV4Review} from '../theme-runtime/helloKittyRelease';
@@ -19,6 +19,8 @@ const KittyGift=lazy(()=>import('../theme-runtime/KittyGift'));
 import {runtimeAssetUrls} from '../theme-management/assets';
 import {runtimeId, runtimeSlots, runtimeExtension, slotsForTheme, type RuntimeAssets} from '../theme-management/runtimeSlots';
 import { KITTY_THEME, PREPARED_THEMES, type GiftDraft } from '../theme-runtime/policy';
+import {usePublishedPreviewMedia} from '../theme-management/previewMediaSettings';
+import {analyticsRoute} from '../website-cms/analyticsScope';
 
 const ThemeOneSoul=lazy(()=>import('./them-mul-player/ThemeOneSoul/ThemeOneSoul'));
 const ThemeVoiceGift=lazy(()=>import('./them-mul-player/ThemeVoiceGift1'));
@@ -104,6 +106,11 @@ function ThemePreviewContent({images,draftSlug,draftGift,draftAssets,onRetry,new
     pathname==='/preview/'+themeSlug&&query.get('revision')==='polish';
   const post05Review=!!post05&&localCinematicPreview(themeSlug)&&!draftGift&&!embedded&&pathname==='/preview/'+themeSlug&&query.get('revision')==='post05';
   const editionReview=post05Review||polishReview||starsReview||birthdayReview||arrowReview||rainReview||scarfReview;
+  const publicRoute=analyticsRoute(pathname);
+  const publishedMedia=usePublishedPreviewMedia(!draftGift&&!embedded&&!samplePreview&&!editionReview&&
+   import.meta.env.MODE!=='first-wish-review'&&publicRoute?.preview&&publicRoute.theme===themeSlug&&
+   isCurrentGiftTheme(themeSlug)?themeSlug:undefined);
+  const media=publishedMedia.config;
   const reviewRelease=post05Review?post05:query.get('revision')==='polish'&&editionReview?polish:starsReview?STARS_V2_RELEASE:birthdayReview?BIRTHDAY_V2_RELEASE:arrowReview?ARROW_V2_RELEASE:rainReview?RAIN_V5_RELEASE:scarfReview?RED_SCARF_V3_RELEASE:undefined;
   const release=reviewRelease??runtimeRelease??(usesPublishedRelease?published?.release:undefined);
   const localStory=localCinematicPreview(themeSlug)&&!storyVersion&&!release&&samplePreview;
@@ -149,13 +156,14 @@ function ThemePreviewContent({images,draftSlug,draftGift,draftAssets,onRetry,new
       .finally(()=>clearTimeout(timeout));
     return()=>{controller.abort();clearTimeout(timeout);};
   },[themeSlug,draft,embedded,key,draftAssets,firstWishReview]);
+  if(!publishedMedia.ready)return <RecipientOpening slug={themeSlug} phase="loading"/>;
   if(firstWish&&(firstWishReview||release===FIRST_WISH_RELEASE&&!!storyVersion||draftGift&&!newOrder&&!runtimeRelease||embedded&&published)){
     const male=firstWishReview&&query.get('voice')==='male';
     const message='بعد سنين، من ترجع لهالهدية، أتمنى تتذكر شكد فرحت وياك.\n\nكل عام وإنت بخير، وكل سنة والضحكة ما تفاركك. 🤍';
     const example:GiftDraft={
       sender_name:'نور',recipient_name:male?'علي':'سارة',recipient_gender:male?'male':'female',
       message:firstWishReview&&query.get('lines')==='50'?Array.from({length:50},(_,line)=>line%7===0&&line<49?'':`${line+1} · بعض اللحظات تبقى بذاكرتنا حتى لو مرّت سنين. 🤍`).join('\n'):message,
-      song_url:'',song_start_seconds:0,
+      song_url:media?.music??'',song_start_seconds:media?.start??0,
     };
     const gift=draftGift??example;
     const count=draftGift||embedded?0:firstWishReview&&query.get('photos')==='0'?0:firstWishReview&&query.get('photos')==='1'?1:3;
@@ -163,7 +171,7 @@ function ThemePreviewContent({images,draftSlug,draftGift,draftAssets,onRetry,new
       id:'first-wish-demo-'+index,order:index,url:`/official/first-wish/v1/wide/${['01-winter-door','02-wish-tree','04-midnight-globe'][index]}.webp`,
     }));
     return <Suspense fallback={<RecipientOpening slug={FIRST_WISH_SLUG} phase="loading"/>}>
-      <FirstWish gift={gift} photos={images??demo}
+      <FirstWish gift={gift} photos={images??media?.photos??demo}
         mode={{recipient:gift.recipient_name,gender:gift.recipient_gender,activate:async()=>{}}}/>
     </Suspense>;
   }
@@ -205,7 +213,7 @@ function ThemePreviewContent({images,draftSlug,draftGift,draftAssets,onRetry,new
         ?Array.from({length:Number(query.get('lines'))},(_,i)=>i%5===0?'':(i+1)+' — ذِكرى  🌧️  OOMNIA').join('\n')
         :birthdayReview?(male?'كل عام وإنتَ بخير يا أحلى صدفة بحياتي. أتمنى كل أيامك تكون فرح، وكل أمنياتك تتحقق.':'كل عام وإنتِ بخير يا أحلى صدفة بحياتي. أتمنى كل أيامج تكون فرح، وكل أمنياتج تتحقق.')
         :birthday?'كل عام وأنت بخير، أتمنى هالسنة تحمل لك فرحة تليق بيك. 🎈':rainV5?'بعض اللحظات تبقى ببالنا،\nمهما صار بيناتنا ومهما مرّ وقت.\nكل ما ينزل المطر أتذكّرك،\nوأتمنى لو كنت هسّه يمي.':'بعض اللحظات تبقى ببالنا، مهما صار بينّا وبينها وقت. ❤️',
-      song_url:demo&&query.get('track')==='mp3'?(editionReview?'/tests/task20a/stars-review.mp3':syntheticTrack):'',song_start_seconds:demo&&query.get('track')==='mp3'?1:0,
+      song_url:media?.music??(demo&&query.get('track')==='mp3'?(editionReview?'/tests/task20a/stars-review.mp3':syntheticTrack):''),song_start_seconds:media?.start??(demo&&query.get('track')==='mp3'?1:0),
     };
     const reviewShareUrl=(arrow||kuromi)&&demo?new URL('/preview/'+slug,location.origin).href:undefined;
     const count=demo&&(editionReview?['1','2','3','5','12','20']:['1','2','20']).includes(query.get('photos')??'')?Number(query.get('photos')):0;
@@ -215,7 +223,7 @@ function ThemePreviewContent({images,draftSlug,draftGift,draftAssets,onRetry,new
     return <Suspense fallback={<RecipientOpening slug={slug} phase="loading"/>}>
       <CinematicGift slug={slug} version={localStory?undefined:storyVersion} release={release} gift={draftGift??example}
         reviewShareUrl={reviewShareUrl} recipientMode={reception}
-        photos={images??Array.from({length:count},(_,i)=>({...samplePhotos[i%samplePhotos.length],id:'story-'+i,order:i}))}/>
+        photos={images??media?.photos??Array.from({length:count},(_,i)=>({...samplePhotos[i%samplePhotos.length],id:'story-'+i,order:i}))}/>
       {editionReview&&!polishReview&&!rainReview&&!scarfReview&&<button type="button" className="gift-preview-back" style={birthdayReview||arrowReview?{zIndex:2147482001}:undefined} onClick={()=>navigate('/themes/'+slug)}>العودة إلى الهدايا</button>}
     </Suspense>;
   }

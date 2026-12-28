@@ -27,11 +27,20 @@ async function assetVersion(assets:Binding){
  return buildVersion;
 }
 
-function versionArtwork<T extends {image?:string}>(metadata:T,version?:string):T{
- if(!metadata.image||!version)return metadata;
+const artworkVersions=new Map<string,string>();
+async function versionArtwork<T extends {image?:string}>(metadata:T,assets:Binding):Promise<T>{
+ if(!metadata.image)return metadata;
  const url=new URL(metadata.image);
  if(url.origin!==cloudflareSiteOrigin||!/^\/(brand|official)\//.test(url.pathname))return metadata;
- url.searchParams.set('v',version);
+ let version=artworkVersions.get(url.pathname);
+ if(!version){
+  try{
+   const asset=await assets.fetch(new Request(url.origin+url.pathname,{method:'HEAD'}));
+   version=asset.ok?asset.headers.get('etag')?.match(/^"([a-f0-9]{16,64})"$/i)?.[1]:undefined;
+   if(version)artworkVersions.set(url.pathname,version);
+  }catch{/* The approved image URL remains usable without the asset tag. */}
+ }
+ if(version)url.searchParams.set('v',version);
  return {...metadata,image:url.href};
 }
 
@@ -79,6 +88,9 @@ async function gateway(request:Request,url:URL,env:Env){
   const outgoing=new Headers(upstream.headers);
   for(const name of ['set-cookie','server','location','content-length','content-encoding','access-control-allow-origin'])outgoing.delete(name);
   for(const [name,value] of Object.entries(noCache))outgoing.set(name,value);
+  if(url.pathname==='/functions/v1/music-library/theme-preview.png'&&upstream.ok&&
+    !request.headers.has('authorization')&&!url.searchParams.has('draft')&&upstream.headers.get('Cache-Control')==='public, max-age=86400')
+   outgoing.set('Cache-Control','public, max-age=86400');
   return new Response(upstream.body,{status:upstream.status,headers:outgoing});
  }catch{return unavailable(502);}
 }
@@ -139,7 +151,7 @@ export default {async fetch(request:Request,env:Env){
  if(url.origin!==cloudflareSiteOrigin||isPrivateWebsitePage(path)||continuityDocument(path)){
   setPrivateWebsiteHeaders(headers);
   const metadata=head?null:await privateWebsiteMetadata(path,cloudflareSiteOrigin,source);
-  return new Response(metadata?applyWebsiteMetadata(body,versionArtwork(metadata,version),'',true):null,{headers});
+  return new Response(metadata?applyWebsiteMetadata(body,await versionArtwork(metadata,env.ASSETS),'',true):null,{headers});
  }
  if(!isPublicWebsitePage(path)){
   setPrivateWebsiteHeaders(headers);
@@ -153,6 +165,6 @@ export default {async fetch(request:Request,env:Env){
  if(noindex)headers.set('X-Robots-Tag','noindex, follow');
  headers.set('Cache-Control','no-store');
  if(page.status===503)headers.set('Retry-After','60');
- const metadata=versionArtwork(noindex?{...page.metadata,indexable:false,structured:[]}:page.metadata,version);
+ const metadata=head?page.metadata:await versionArtwork(noindex?{...page.metadata,indexable:false,structured:[]}:page.metadata,env.ASSETS);
  return new Response(head?null:withPublishedWebsite(applyWebsiteMetadata(body,metadata,page.canonical,false,page.copy),site),{status:page.status,headers});
 }};

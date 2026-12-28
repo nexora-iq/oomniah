@@ -8,6 +8,7 @@ import {analyticsRoute} from '../src/website-cms/analyticsScope.ts';
 
 const origin='https://oomniah.com';
 const build='abcdef0123456789abcdef01';
+const imageTag='bcedef0123456789abcdef01bcedef01';
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const catalog={themes:Object.values(previewSlugs).map(slug=>({id:slug,slug,name:slug,available:true,enabled:true,fee_iqd:0})),
  plans:[{code:'permanent',amount_iqd:17000}]};
@@ -42,6 +43,8 @@ test('Cloudflare sharing, indexing, and first response',async t=>{
    const path=new URL(request.url).pathname;
    if(path==='/pwa/version.json')return Response.json({build});
    if(path==='/index.html')return new Response(html);
+   if(request.method==='HEAD'&&/^\/(brand|official)\/.+\.(png|jpg)$/.test(path))
+    return new Response(null,{headers:{ETag:'"'+imageTag+'"'}});
    if(path==='/website-analytics.html'||path==='/website-analytics.js')return new Response('analytics fixture');
    return new Response(null,{status:404});
   }},
@@ -54,7 +57,8 @@ test('Cloudflare sharing, indexing, and first response',async t=>{
  assert.equal((await get('/themes?q=gift','https://www.oomniah.com')).headers.get('Location'),origin+'/themes?q=gift');
  const meta=(body,name)=>body.match(new RegExp('<meta (?:name|property)="'+name+'" content="([^"]*)"'))?.[1];
  const home=await (await get('/')).text();
- assert.equal(meta(home,'og:image'),origin+'/brand/v1/share.png?v='+build);
+ assert.equal(meta(home,'og:image'),origin+'/brand/v1/share.jpg?v='+imageTag);
+ assert.equal(meta(home,'og:image:type'),'image/jpeg');
  assert.match(home,/html:has\(#root:not\(\[data-mounted\]\)\)\{background:#101c31/);
  assert.match(home,/"appearance":"christmas"/);
  assert.match(home,/<blockquote>نص اختبار ظاهر &lt;script&gt; &amp;<\/blockquote>/);
@@ -68,6 +72,18 @@ test('Cloudflare sharing, indexing, and first response',async t=>{
  assert.doesNotMatch(sitemap,/\/preview\/|\/p\/|\/control\/|\/account\//);
  const prices=await (await get('/prices')).text();
  assert.match(prices,/17,000 دينار عراقي/);
+
+ for(const [path,host] of [['/gift-fill',origin],['/agent/join','https://agent.oomniah.com']]){
+  const response=await get(path+'?token=PRIVATE-MARKER',host);
+  const body=await response.text();
+  assert.equal(response.headers.get('Cache-Control'),'no-store');
+  assert.match(response.headers.get('X-Robots-Tag'),/noindex/);
+  assert.equal(meta(body,'og:image'),origin+'/brand/v1/share.jpg?v='+imageTag);
+  assert.equal(meta(body,'og:url'),host+path);
+  assert.equal(meta(body,'og:image:secure_url'),meta(body,'og:image'));
+  assert.equal(meta(body,'twitter:card'),'summary_large_image');
+  assert.doesNotMatch(body,/PRIVATE-MARKER/);
+ }
 
  const images=await Promise.all(Object.entries(previewSlugs).map(async ([name,slug])=>{
   const preview=await (await get('/p/'+name)).text();

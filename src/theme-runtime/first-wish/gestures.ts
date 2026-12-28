@@ -20,7 +20,7 @@ export function useWishHold(enabled:boolean,finish:()=>void){
   if(allowComplete&&total>=holdMillis)finishRef.current();
  }
  function begin(input:number|'keyboard'){
-  if(!enabled||owner.current!==undefined||accumulated.current>=holdMillis)return;
+  if(!enabled||document.hidden||owner.current!==undefined||accumulated.current>=holdMillis)return;
   owner.current=input;
   start.current=performance.now();
   function tick(now:number){
@@ -36,20 +36,32 @@ export function useWishHold(enabled:boolean,finish:()=>void){
  useEffect(()=>{
   const pause=()=>stop();
   const visibility=()=>{if(document.hidden)pause();};
+  const release=(event:globalThis.PointerEvent)=>{if(owner.current===event.pointerId)stop(performance.now(),!document.hidden);};
+  const cancel=(event:globalThis.PointerEvent)=>{if(owner.current===event.pointerId)stop();};
   window.addEventListener('blur',pause);
+  window.addEventListener('pagehide',pause);
+  window.addEventListener('pointerup',release,true);
+  window.addEventListener('pointercancel',cancel,true);
   document.addEventListener('visibilitychange',visibility);
   return()=>{
    cancelAnimationFrame(frame.current);
    window.removeEventListener('blur',pause);
+   window.removeEventListener('pagehide',pause);
+   window.removeEventListener('pointerup',release,true);
+   window.removeEventListener('pointercancel',cancel,true);
    document.removeEventListener('visibilitychange',visibility);
   };
  },[]);
+ useEffect(()=>{if(!enabled)stop();},[enabled]);
  return {elapsed,control:{
   onPointerDown(event:PointerEvent<HTMLButtonElement>){
-   if(!enabled||event.button!==0||owner.current!==undefined)return;
-   event.currentTarget.setPointerCapture(event.pointerId);
+   if(!enabled||!event.isPrimary||event.button!==0||owner.current!==undefined)return;
+   event.preventDefault();
+   try{event.currentTarget.setPointerCapture(event.pointerId);}catch{/* Window-level release still stops the hold. */}
    begin(event.pointerId);
   },
+  onContextMenu(event:MouseEvent){event.preventDefault();},
+  onDragStart(event:MouseEvent){event.preventDefault();},
   onPointerUp(event:PointerEvent){if(owner.current===event.pointerId)stop(performance.now(),!document.hidden);},
   onPointerCancel(event:PointerEvent){if(owner.current===event.pointerId)stop();},
   onLostPointerCapture(event:PointerEvent){if(owner.current===event.pointerId)stop();},

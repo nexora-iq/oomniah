@@ -6,7 +6,7 @@ import {ArrowLeft,ArrowUpLeft,Eye,Gift,Image as ImageIcon,MessageCircle,Music2,P
 import {iqd,type Catalog,type CatalogTheme} from '../../pricing/catalog';
 import {themeCoverUrl} from '../../theme-management/assets';
 import {brandShare} from '../../brand/assets';
-import {launchArtwork} from '../../theme-management/launchArtwork';
+import {approvedCover,launchArtwork} from '../../theme-management/launchArtwork';
 import {giftThemeCapabilities} from '../../theme-management/definitions';
 import {ARROW_ART,ARROW_SLUG} from '../../theme-management/displayNames';
 import {usePublicSite,useSiteSection} from '../../website-cms/publicSite';
@@ -55,7 +55,7 @@ export function ThemeArt({theme,eager=false}:{theme:CatalogTheme;eager?:boolean}
  const artwork=launchArtwork(theme.slug);
  const candidates=artwork?[artwork.cover,brandShare.path]:[themeCoverUrl(theme),localCovers[theme.slug],brandShare.path];
  const src=candidates.find(path=>path&&!failed.includes(path));
- return <div className="of-theme-art" data-art={theme.slug} data-approved-cover={src?.startsWith('/official/final-02/catalog/')||undefined} data-brand-fallback={src===brandShare.path||undefined} data-has-image={!!src}>{src?<img key={src} src={src} alt={src===brandShare.path?'أمنية':'غلاف '+theme.name} loading={eager?'eager':'lazy'} fetchPriority={eager?'high':undefined} decoding="async" draggable={false}
+ return <div className="of-theme-art" data-art={theme.slug} data-approved-cover={!!src&&src===approvedCover(theme.slug)||undefined} data-brand-fallback={src===brandShare.path||undefined} data-has-image={!!src}>{src?<img key={src} src={src} alt={src===brandShare.path?'أمنية':'غلاف '+theme.name} loading={eager?'eager':'lazy'} fetchPriority={eager?'high':undefined} decoding="async" draggable={false}
   onError={()=>setFailed(paths=>[...paths,src])}/>:<Fallback aria-hidden="true" size={48} strokeWidth={1.15}/>}</div>;
 }
 export function ThemeCards({themes,plans}:{themes:CatalogTheme[];plans:Catalog['plans']}){
