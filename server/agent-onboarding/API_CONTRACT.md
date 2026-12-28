@@ -1,3 +1,12 @@
+# AGENTS-FINAL-03 — Independent guardian consent
+
+- Scoped reviewers with current AAL2 send a 24-hour link to an independently verified mailbox via `POST /admin/guardian/electronic`. A replacement supersedes the previous link. Successful provider acceptance and submission are separate states in the application. The call-writing endpoint is retired.
+- `/guardian/challenge` sends a second code to the verified mailbox. `/guardian/verify` exchanges the link and its current code for a short guardian session. Applicant-session authority cannot stand in for guardian verification. Open, private evidence upload and decision submission require the separate guardian session. A repeated identical submission may recover its receipt.
+- Accepted proof can be kept when the authorized reviewer requests a correction to another item. The consent retains the exact agreement, terms, privacy, financial contract, guardian identity, plan, share, timestamp and evidence digests. The case reviewers use the existing scoped media gateway for the video and the guardian evidence endpoints for documents.
+- Migration 368 contains no legal approval for minors. The readiness contract requires the recorded legal procedure and age range, the agency agreement, required evidence, independent identity and consent review, and the existing account, authorization and financial guards. Only plan B is available to minors.
+
+---
+
 # HOTFIX-04 — Agent review and continuation
 
 - The operations queue lists drafts that contain current documents. The scoped reviewer may view, accept or request a correction for a current document while the application remains a draft. The decision requires the application revision and document version. Replaying the request ID returns the original result.

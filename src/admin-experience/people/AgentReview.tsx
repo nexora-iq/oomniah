@@ -7,7 +7,7 @@ import {Button,Card,Contacts,Empty,ErrorState,Loading,Modal,Table} from '../ui';
 import {baghdadTime} from '../model';
 import {call,command} from './api';
 import {ApplicantSummary,ReviewDocument,ReviewRequirements} from './AgentReviewLayout';
-import GuardianElectronicRequest from './GuardianElectronicRequest';
+import GuardianElectronicRequest,{type GuardianCase} from './GuardianElectronicRequest';
 import PreaccountApproval from './PreaccountApproval';
 import PreaccountResumeAction from './PreaccountResumeAction';
 import AdminSelect from '../AdminSelect';
@@ -17,7 +17,7 @@ export type Application={
  id:string;user_id:string|null;full_name:string;age:number;dob:string;phone:string;state:string;
  review_revision:string;branch_id:string|null;plan:string;agent_percent:string;can_review:boolean;can_approve:boolean;
  email_verified_at?:string;manual_identity_state:string;guardian_manual_identity_state:string;guardian_manual_consent_state:string;
- status_only?:boolean;minor_mechanism?:{approved:boolean};guardian_electronic_available?:boolean;guardian_electronic_accepted?:boolean;fixed_plan?:'A'|'B'|null;guardian_name?:string;guardian_phone?:string;guardian_relationship?:string;
+ guardian_case?:GuardianCase|null;status_only?:boolean;minor_mechanism?:{approved:boolean};guardian_electronic_available?:boolean;guardian_electronic_accepted?:boolean;fixed_plan?:'A'|'B'|null;guardian_name?:string;guardian_phone?:string;guardian_relationship?:string;
  activation_blockers:string[];documents:Doc[];history:{kind:string;decision:string;created_at:string;actor_name?:string}[];
 };
 type ReviewAction={action:string;extra:Record<string,unknown>;title:string;message?:boolean};
@@ -30,7 +30,7 @@ const blockers:Record<string,string>={
  GUARDIAN_IDENTITY_INCOMPLETE:'اعتماد هوية ولي الأمر',
  MINOR_LEGAL_MECHANISM_NOT_APPROVED:'اعتماد آلية الموافقة المستقلة لولي الأمر في اتفاقية الوكالة',
  LEGAL_CONSENT_POLICY_NOT_APPROVED:'توثيق واعتماد إجراءات الموافقة المستقلة لولي الأمر',
- GUARDIAN_ELECTRONIC_CONSENT_REQUIRED:'تأكيد موافقة ولي الأمر عبر الرابط المستقل',
+ GUARDIAN_ELECTRONIC_CONSENT_REQUIRED:'استلام موافقة ولي الأمر واعتماد الفيديو والأدلة المطلوبة',
  GUARDIAN_INDEPENDENT_CONSENT_MISSING:'إثبات موافقة ولي الأمر المستقلة واعتماد مستندها',
  ADULT_RECONSENT_REQUIRED:'تسجيل موافقة جديدة للوكيل بعد بلوغ سن الرشد',
 };
@@ -115,6 +115,9 @@ export default function AgentReview({application,onChanged,compact=false,mode='a
  const consentReady=data&&minors&&data.minor_mechanism?.approved
   &&!data.activation_blockers.some(item=>['MINOR_LEGAL_MECHANISM_NOT_APPROVED','LEGAL_CONSENT_POLICY_NOT_APPROVED'].includes(item));
  const current=data?.documents.filter(currentDoc)??[];
+ const guardianVideo=current.find(doc=>doc.kind==='guardian_consent_video');
+ const guardianIdentityReady=['guardian_identity_front','guardian_identity_back'].every(kind=>current.some(doc=>doc.kind===kind&&acceptedDoc(doc)));
+ const refreshReview=()=>{setRetry(value=>value+1);onChanged?.();};
  const agentKinds=['agent_identity_front','agent_identity_back',...(data?.plan==='A'?['agent_additional_proof']:[])];
  const identityDocsAccepted=agentKinds.every(kind=>current.some(doc=>doc.kind===kind&&acceptedDoc(doc)));
  const canPrepare=data?.can_approve&&data.state==='pending_admin_approval'&&!data.user_id
@@ -152,13 +155,17 @@ export default function AgentReview({application,onChanged,compact=false,mode='a
       onClick={()=>select({action:'guardian_identity_review',extra:{decision:'approved'},title:'اعتماد هوية ولي الأمر'})}>اعتماد هوية ولي الأمر</Button>}
     </div>}
     {minors&&<Card>
-     <h3>ولي الأمر والموافقة المستقلة</h3>
+     <h3>موافقة ولي الأمر</h3>
      <p>{data.guardian_name??'لم يُسجل الاسم'} · {data.guardian_relationship??'لم تُسجل الصفة'}</p>
      <Contacts phone={data.guardian_phone}/>
-     {data.can_review&&data.guardian_electronic_available&&data.state==='pending_admin_approval'&&
-      data.guardian_manual_identity_state==='approved'&&!data.guardian_electronic_accepted&&
-      current.some(doc=>doc.kind==='guardian_consent_video'&&acceptedDoc(doc))&&
-      <GuardianElectronicRequest application={application} revision={data.review_revision}/>}
+     {data.can_review&&<GuardianElectronicRequest application={application} revision={data.review_revision}
+      record={data.guardian_case} eligible={data.guardian_electronic_available===true} approved={data.guardian_manual_consent_state==='approved'}
+      canSend={data.guardian_electronic_available===true&&!!pending&&data.guardian_manual_identity_state==='approved'&&guardianIdentityReady}
+      canReview={!!pending} videoNeedsReplacement={guardianVideo?.replacement_required===true} onChanged={refreshReview}/>}
+     {data.guardian_case?.video_id&&guardianVideo?.id===data.guardian_case.video_id&&<div className="ap-actions">
+      <span>فيديو ولي الأمر {acceptedDoc(guardianVideo)?'مقبول':guardianVideo.replacement_required?'مطلوب التصحيح':'بانتظار الاعتماد'}</span>
+      {data.can_review&&<Button kind="quiet" disabled={busy} onClick={()=>void view(guardianVideo)}>معاينة الفيديو</Button>}
+     </div>}
      {data.can_review&&consentReady&&data.guardian_electronic_accepted&&data.guardian_manual_consent_state!=='approved'&&<Button kind="quiet"
       disabled={busy||!pending||data.guardian_manual_identity_state!=='approved'
        ||!current.some(doc=>doc.kind==='guardian_consent_video'&&acceptedDoc(doc))}
@@ -168,11 +175,11 @@ export default function AgentReview({application,onChanged,compact=false,mode='a
    {showAgreement&&!data.user_id&&data.can_review&&['provisioning','reupload_requested'].includes(data.state)&&
     <PreaccountResumeAction application={data.id}/>}
    {showAgreement&&canPrepare&&
-    <PreaccountApproval application={data.id} revision={data.review_revision} plan={data.plan} percent={data.agent_percent} fixedPlan={data.fixed_plan}
+    <PreaccountApproval application={data.id} revision={data.review_revision} plan={data.plan} percent={data.agent_percent} fixedPlan={minors?'B':data.fixed_plan}
      onChanged={()=>{setRetry(n=>n+1);onChanged?.();}}/>}
    {showAgreement&&pending&&<Card>
     <h3>قرار طلب الانضمام</h3>
-    {data.user_id&&!data.fixed_plan&&data.can_approve&&(authority.owner||authority.permissions.some(p=>p.permission==='finance.adjustments'))&&
+    {data.user_id&&!minors&&!data.fixed_plan&&data.can_approve&&(authority.owner||authority.permissions.some(p=>p.permission==='finance.adjustments'))&&
      <form className="ap-form" onSubmit={async event=>{
       event.preventDefault();setBusy(true);setError('');
       const form=new FormData(event.currentTarget);
@@ -190,7 +197,7 @@ export default function AgentReview({application,onChanged,compact=false,mode='a
       onClick={()=>select({action:'approve',extra:{},title:'اعتماد وتفعيل الوكيل'})}>تفعيل الوكيل</Button>}
      {data.can_approve&&<Button kind="danger" disabled={busy}
       onClick={()=>select({action:'application_reject',extra:{},title:'رفض طلب الانضمام',message:true})}>رفض الطلب</Button>}
-     {data.can_review&&data.user_id&&<Button kind="quiet" disabled={busy}
+     {data.can_review&&!minors&&data.user_id&&<Button kind="quiet" disabled={busy}
       onClick={()=>select({action:'application_resubmit',extra:{},title:'طلب استكمال الطلب',message:true})}>طلب استكمال</Button>}
     </div>
    </Card>}

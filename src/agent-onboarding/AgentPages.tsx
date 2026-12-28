@@ -1,7 +1,8 @@
 import AdminSelect from '../admin-experience/AdminSelect';
 import {iraqiPhoneFields,latinDigits} from '../shared/contactValidation';
 import {storeSocialHandle} from '../website-cms/social';
-import PreaccountJoin,{GuardianConsent,PreaccountSetup,PreaccountResume}from'./PreaccountJoin';
+import PreaccountJoin,{PreaccountSetup,PreaccountResume}from'./PreaccountJoin';
+import GuardianConsent from './GuardianConsent';
 import {lazy,Suspense,useCallback,useEffect,useState,type ReactNode} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
 import {agentApi,documentLabels,prepareDocument,type AgentApi} from './api';

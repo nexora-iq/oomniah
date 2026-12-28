@@ -16,6 +16,7 @@ export interface Dependencies {
     recoveryHash(userId:string):Promise<string>;reset(hash:string,password:string,expectedUserId:string,recoveryId:string):Promise<string>};
   storage:{upload(path:string,bytes:Uint8Array,mime?:string):Promise<void>;remove(path:string):Promise<void>;sign(path:string,seconds:number):Promise<string>};
   mailLink?(email:string,link:string,kind:'setup'|'guardian'):Promise<void>;
+  mailGuardianCode?(email:string,code:string):Promise<void>;
   captcha(token:string,action:string):Promise<boolean>;identity:IdentityAdapter;
 }
 const genericRecovery={message:'تم إرسال طلبك للإدارة والدعم الفني، وسيتم التواصل معك قريباً'};
@@ -117,7 +118,9 @@ export function createAgentHandler(d:Dependencies) {
    }
    if(path==='/preaccount/documents'&&request.method==='POST'){
     const cap=request.headers.get('x-application-token')||'',kind=request.headers.get('x-document-kind')||'',mime=(request.headers.get('content-type')||'').split(';')[0];if(!/^[a-f0-9]{64}$/.test(cap))throw Error('APPLICATION_UPLOAD_UNAVAILABLE');await rate('invite','pre-doc:'+cap);
-    const auth=await rpc('pre_document_prepare',null,{hash:await digest(cap),kind,mime}),bytes=kind==='guardian_consent_video'?validateGuardianVideo(await readBounded(request,MAX_GUARDIAN_VIDEO_BYTES),mime):await validateDocument(await readBounded(request,MAX_DOCUMENT_BYTES),mime),id=crypto.randomUUID(),objectPath=auth.application_id+'/'+id+auth.extension;
+    if(!kind||kind==='guardian_consent_video')throw Error('GUARDIAN_VERIFICATION_REQUIRED');
+    const auth=await rpc('pre_document_prepare',null,{hash:await digest(cap),kind,mime});
+    const bytes=await validateDocument(await readBounded(request,MAX_DOCUMENT_BYTES),mime),id=crypto.randomUUID(),objectPath=auth.application_id+'/'+id+auth.extension;
     await d.storage.upload(objectPath,bytes,mime);const r=await rpc('pre_document_commit',null,{hash:await digest(cap),id,kind,mime,path:objectPath,size:bytes.length,sha256:await digest(bytes)});return reply(r,201);
    }
    if(path==='/preaccount/resume'&&request.method==='POST'){const b=await json();if(!/^[a-f0-9]{64}$/.test(b.capability||''))throw Error('APPLICATION_UPLOAD_UNAVAILABLE');await rate('invite',b.capability);return reply(await rpc('pre_resume',null,{hash:await digest(b.capability)}));}
@@ -152,25 +155,72 @@ export function createAgentHandler(d:Dependencies) {
     await d.auth.resend(claim.email);
     return reply({sent:true});
    }
-   if(path==='/guardian/open'||path==='/guardian/respond'){
+   if(path.startsWith('/guardian/')){
     if(request.method!=='POST')return reply({error:'METHOD_NOT_ALLOWED'},405);
+    if(request.headers.has('Authorization'))throw Error('GUARDIAN_VERIFICATION_REQUIRED');
+    if(path==='/guardian/evidence'){
+     const session=request.headers.get('x-application-token')||'';
+     if(!/^[a-f0-9]{64}$/.test(session))throw Error('GUARDIAN_VERIFICATION_REQUIRED');
+     await rate('invite','guardian-session:'+session);
+     const kind=request.headers.get('x-document-kind'),mime=(request.headers.get('content-type')||'').split(';')[0];
+     const input={session:await digest(session),kind,mime,id:crypto.randomUUID()};
+     const {path:objectPath}=await rpc('guardian03_prepare',null,input);
+     const video=kind==='guardian_consent_video';
+     let bytes=await readBounded(request,video?MAX_GUARDIAN_VIDEO_BYTES:MAX_DOCUMENT_BYTES);
+     if(video)validateGuardianVideo(bytes,mime);
+     else if(mime==='application/pdf'){
+      const decoder=new TextDecoder();
+      if(!/^%PDF-[12]\.\d/.test(decoder.decode(bytes.subarray(0,12)))
+       ||!/%%EOF\s*$/.test(decoder.decode(bytes.subarray(-2048))))throw Error('INVALID_GUARDIAN_PDF');
+     }else bytes=await validateDocument(bytes,mime);
+     await d.storage.upload(objectPath,bytes,mime);
+     return reply(await rpc('guardian03_commit',null,{...input,path:objectPath,size:bytes.length,sha256:await digest(bytes)}),201);
+    }
     const b=await json();
-    if(!/^[a-f0-9]{64}$/.test(b.token||''))throw Error('GUARDIAN_LINK_UNAVAILABLE');
-    await rate('invite','guardian:'+b.token);
-    return reply(await rpc(path==='/guardian/open'?'guardian_preview':'guardian_respond',null,
-     {hash:await digest(b.token),version:b.version,decision:b.decision}));
+    if(path==='/guardian/challenge'||path==='/guardian/verify'){
+     if(typeof b.token!=='string'||!/^[a-f0-9]{64}$/.test(b.token))throw Error('GUARDIAN_LINK_UNAVAILABLE');
+     await rate('invite','guardian-link:'+b.token);
+     const hash=await digest(b.token);
+     if(path==='/guardian/verify'){
+      const code=latinDigits(String(b.code??'')).trim(),session=token();
+      if(!/^\d{6}$/.test(code))throw Error('GUARDIAN_CODE_INVALID');
+      const verified=await rpc('guardian03_verify',null,{hash,code_hash:await keyedHash(d.rateKey,'guardian-code:'+hash+':'+code),session:await digest(session)});
+      if(verified.verified!==true)throw Error('GUARDIAN_CODE_INVALID');
+      return reply({session});
+     }
+     if(!d.mailGuardianCode)throw Error('CONFIRMATION_DELIVERY_UNAVAILABLE');
+     const random=new Uint32Array(1);
+     do{crypto.getRandomValues(random);}while(random[0]>=4294000000);
+     const code=String(random[0]%1000000).padStart(6,'0');
+     const code_hash=await keyedHash(d.rateKey,'guardian-code:'+hash+':'+code);
+     const challenge=await rpc('guardian03_challenge',null,{hash,code_hash});
+     try{await d.mailGuardianCode(challenge.email,code);}
+     catch(error){await rpc('guardian03_invalidate_challenge',null,{hash,code_hash}).catch(()=>{});throw error;}
+     return reply({sent:true});
+    }
+    if(path!=='/guardian/open'&&path!=='/guardian/respond')return reply({error:'NOT_FOUND'},404);
+    if(typeof b.session!=='string'||!/^[a-f0-9]{64}$/.test(b.session))throw Error('GUARDIAN_VERIFICATION_REQUIRED');
+    await rate('invite','guardian-session:'+b.session);
+    return reply(await rpc(path==='/guardian/open'?'guardian03_open':'guardian03_respond',null,
+     {session:await digest(b.session),version:b.version,decision:b.decision,confirmed:b.confirmed}));
    }
    if(path==='/admin/guardian/electronic'&&request.method==='POST'){
     const b=await json(),id=String(b.request_id??'');
     if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id))throw Error('INVALID_REVIEW_INPUT');
     await rate('invite','guardian-delivery:'+actor!.id);
     if(!d.mailLink)throw Error('CONFIRMATION_DELIVERY_UNAVAILABLE');
-    const raw=await keyedHash(d.rateKey,'agent-guardian:v1:'+actor!.id+':'+id.toLowerCase());
-    const result=await human('guardian_electronic_issue',{revision:b.revision,application_id:b.application_id,
-     expected_revision:b.expected_revision,email:b.email,verification_reference:b.verification_reference,verified:b.verified,hash:await digest(raw)});
-    await d.mailLink(result.email,agentOrigin+'/agent/join#guardian='+raw,'guardian');
+    const raw=await keyedHash(d.rateKey,'agent-guardian:v2:'+actor!.id+':'+id.toLowerCase());
+    const hash=await digest(raw),scope={revision:b.revision,application_id:b.application_id};
+    const result=await human('guardian03_issue',{...scope,expected_revision:b.expected_revision,email:b.email,
+     verification_reference:b.verification_reference,verified:b.verified,evidence:b.evidence,hash});
+    if(!result.already_sent){
+     try{await d.mailLink(result.email,agentOrigin+'/agent/join#guardian='+raw,'guardian');}
+     catch(error){await human('guardian03_delivery',{...scope,hash,sent:false}).catch(()=>{});throw error;}
+     await human('guardian03_delivery',{...scope,hash,sent:true});
+    }
     return reply({sent:true});
    }
+   if(path==='/admin/guardian/evidence/review'&&request.method==='POST')return reply(await human('guardian03_evidence_review',await json()));
    if(path==='/preaccount/setup'&&request.method==='POST'){
     const b=await json();if(!/^[a-f0-9]{64}$/.test(b.token||''))throw Error('INVALID_REGISTRATION');if(!validAccountPassword(b.password)||b.password!==b.confirm_password)throw Error('AUTH_PASSWORD_INVALID');await rate('registration',b.token);if(!await d.captcha(b.captcha,'agent_registration'))throw Error('CHALLENGE_REQUIRED');
     const hash=await digest(b.token);let claim=await rpc('pre_setup_claim',null,{hash,request:b.request_id});if(claim.completed)return reply({state:'pending_admin_approval',recovered:true});let uid=claim.user_id;
@@ -219,7 +269,9 @@ export function createAgentHandler(d:Dependencies) {
    }
    if(path==='/documents'&&request.method==='POST'){
     if(!actor||!actor.emailVerified)return reply({error:'CONFIRMED_EMAIL_REQUIRED'},403);
-    const kind=request.headers.get('x-document-kind');if(kind==='guardian_consent_video'){const mime=(request.headers.get('content-type')||'').split(';')[0],authorization=await rpc('guardian_video_prepare',actor.id,{mime}),bytes=validateGuardianVideo(await readBounded(request,MAX_GUARDIAN_VIDEO_BYTES),mime),id=crypto.randomUUID(),objectPath=authorization.application_id+'/'+id+authorization.extension;await d.storage.upload(objectPath,bytes,mime);return reply(await rpc('guardian_video_commit',actor.id,{id,mime,path:objectPath,size:bytes.length,sha256:await digest(bytes)}),201);}const authorization=await rpc('document_prepare',actor.id,{kind});
+    const kind=request.headers.get('x-document-kind');
+    if(kind==='guardian_consent_video')throw Error('GUARDIAN_VERIFICATION_REQUIRED');
+    const authorization=await rpc('document_prepare',actor.id,{kind});
     const bytes=await validateDocument(await readBounded(request,MAX_DOCUMENT_BYTES),request.headers.get('Content-Type')||'');
     const id=crypto.randomUUID(),objectPath=authorization.application_id+'/'+id+'.png';
     await d.storage.upload(objectPath,bytes);
@@ -277,23 +329,24 @@ export function createAgentHandler(d:Dependencies) {
     const b=await json();const action=b.decision==='approve'?'approve':b.decision==='reject'?'application_reject':b.decision==='resubmit'?'application_resubmit':null;
     if(!action)throw new Error('INVALID_REVIEW_DECISION');return reply(await human(action,b));
    }
-   if(path==='/admin/guardian/call'&&request.method==='POST')return reply(await human('guardian_call',await json()));
    if(path==='/admin/lifecycle'&&request.method==='POST')return reply(await human('lifecycle',await json()));
    if(path==='/admin/identity/review'&&request.method==='POST')return reply(await human('identity_review',await json()));
    if(path==='/admin/guardian/identity'&&request.method==='POST')return reply(await human('guardian_identity_review',await json()));
    if(path==='/admin/guardian/consent'&&request.method==='POST')return reply(await human('guardian_consent_review',await json()));
    if(path==='/admin/documents/review'&&request.method==='POST')return reply(await human('document_review',await json()));
-   if(path==='/admin/documents/view'&&request.method==='POST'){
-    const b=await json();const doc=await human('document_view',b);
+   if((path==='/admin/documents/view'||path==='/admin/guardian/evidence/view')&&request.method==='POST'){
+    const b=await json();const doc=await human(path==='/admin/documents/view'?'document_view':'guardian03_evidence_view',b);
     const url=await d.storage.sign(doc.path,30);
     if(request.headers.get('Accept')!=='application/octet-stream')return reply({url,expires_in:30});
     const asset=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
     const mime=asset.headers.get('Content-Type')?.split(';')[0]||'';
-    if(!asset.ok||!asset.body||!['image/png','image/jpeg','video/mp4','video/webm'].includes(mime)){
+    const pdf=path==='/admin/guardian/evidence/view'&&mime==='application/pdf';
+    if(!asset.ok||!asset.body||(!pdf&&!['image/png','image/jpeg','video/mp4','video/webm'].includes(mime))){
      await asset.body?.cancel();
      throw Error('PRIVATE_VIEW_FAILED');
     }
-    return new Response(asset.body,{headers:{...headers,'Content-Type':mime,'X-Content-Type-Options':'nosniff','Vary':'Origin, Accept'}});
+    return new Response(asset.body,{headers:{...headers,'Content-Type':mime,'X-Content-Type-Options':'nosniff','Vary':'Origin, Accept',
+     ...(pdf?{'Content-Disposition':'attachment; filename="oomniah-guardian-document.pdf"'}:{})}});
    }
    if(path==='/admin/recoveries/details'&&request.method==='GET'){
     const params=new URL(request.url).searchParams;

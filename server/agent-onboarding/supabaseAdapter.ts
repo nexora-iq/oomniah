@@ -29,6 +29,9 @@ export function supabaseDependencies(env:Env):Dependencies {
    const expires=kind==='guardian'?'24 ساعة':'15 دقيقة من تجهيزه';
    await send(email,{subject,textContent:subject+'\n\n'+link+'\n\nالرابط خاص بك وصالح لمدة '+expires+'.\nأمنية | OOMNIA'},['oomniah-agent',kind]);
   },
+  async mailGuardianCode(email,code){
+   await send(email,{subject:'رمز التحقق لموافقة ولي الأمر',textContent:'رمز التحقق الخاص بك '+code+'\nينتهي خلال 10 دقائق. أدخله في صفحة موافقة ولي الأمر.\nأمنية | OOMNIA'},['oomniah-agent','guardian-verification']);
+  },
   async actor(request):Promise<Actor|null>{
    const bearer=request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];if(!bearer)return null;
    const result=await client(anon).auth.getUser(bearer);if(result.error||!result.data.user)throw new Error('LOGIN_REQUIRED');const user=result.data.user;
@@ -45,12 +48,11 @@ export function supabaseDependencies(env:Env):Dependencies {
    if(action==='staff_document')return call('/rest/v1/rpc/oomniah_staff_document_v1',{p_revision:data.revision,p_target:data.target,p_invite:data.invite,p_action:data.action,p_input:data.input},bearer);
    if(action==='staff_invite'){const b=data as {revision:string;request_id:string;action:string;input:unknown};return call('/rest/v1/rpc/oomniah_staff_invite_v1',{p_revision:b.revision,p_request:b.request_id,p_action:b.action,p_input:b.input},bearer);}
    if(action.startsWith('preaccount_'))return call('/rest/v1/rpc/oomniah_agent_preaccount_review_v1',{p_revision:data.revision,p_action:action.slice(11),p_data:Object.fromEntries(Object.entries(data).filter(([k])=>k!=='revision'))},bearer);
-   if(action==='guardian_electronic_issue')return call('/rest/v1/rpc/oomniah_agent_guardian_issue_v1',{p_revision:data.revision,p_data:Object.fromEntries(Object.entries(data).filter(([k])=>k!=='revision'))},bearer);
-   if(action==='guardian_call')return call('/rest/v1/rpc/oomniah_guardian_call_v2',{p_data:data},bearer);
+   if(action.startsWith('guardian03_'))return call('/rest/v1/rpc/oomniah_agent_guardian_admin_v2',{p_revision:data.revision,p_action:action.slice(11),p_data:Object.fromEntries(Object.entries(data).filter(([k])=>k!=='revision'))},bearer);
    if(action==='lifecycle')return call('/rest/v1/rpc/oomniah_agent_lifecycle_v2',{p_data:data},bearer);
    return call('/rest/v1/rpc/oomniah_agent_review_v2',{p_action:action,p_data:data},bearer);
   },
-  rpc:(action,actor,data={},request)=>{const verifiedSession=request&&verifiedSessions.get(request);if(action.startsWith('staff_'))return call('/rest/v1/rpc/oomniah_staff_registration_v1',{p_action:action.slice(6),p_hash:data.hash,p_request:data.request_id??null,p_user:data.user_id??null});if(actor&&verifiedSession?.user!==actor)throw new Error('AUTH_SESSION_REQUIRED');return call('/rest/v1/rpc/oomniah_agent_service_v1',{p_action:action,p_actor:actor,p_data:actor?{...data,_verified_session:verifiedSession!.id}:data});},
+  rpc:(action,actor,data={},request)=>{const verifiedSession=request&&verifiedSessions.get(request);if(action.startsWith('guardian03_'))return call('/rest/v1/rpc/oomniah_agent_guardian_service_v2',{p_action:action.slice(11),p_data:data});if(action.startsWith('staff_'))return call('/rest/v1/rpc/oomniah_staff_registration_v1',{p_action:action.slice(6),p_hash:data.hash,p_request:data.request_id??null,p_user:data.user_id??null});if(actor&&verifiedSession?.user!==actor)throw new Error('AUTH_SESSION_REQUIRED');return call('/rest/v1/rpc/oomniah_agent_service_v1',{p_action:action,p_actor:actor,p_data:actor?{...data,_verified_session:verifiedSession!.id}:data});},
   auth:{
    async create(email,password,registrationId,kind){const r=await client(service).auth.admin.createUser({email,password,email_confirm:false,app_metadata:kind==='staff'?{oomniah_staff_registration_id:registrationId,...(env('AUTH_ENVIRONMENT')==='isolated-local'&&email.endsWith('@oomniah.test')?{oomniah_environment:'isolated-local'}:{})}:{oomniah_registration_id:registrationId,...(env('AUTH_ENVIRONMENT')==='isolated-local'&&email.endsWith('@oomniah.test')?{oomniah_environment:'isolated-local'}:{})}});if(r.error||!r.data.user)throw new Error('AUTH_ACCOUNT_UNCONFIRMED');return r.data.user.id;},
    async resend(email,kind){

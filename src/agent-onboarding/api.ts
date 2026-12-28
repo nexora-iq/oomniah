@@ -21,8 +21,18 @@ const messages:Record<string,string>={INVALID_IRAQI_PHONE:invalidIraqiPhone,DUPL
  INVITE_TERMS_MISMATCH:'النظام المالي والنسبة والبريد مقترنة بالدعوة.',
  GUARDIAN_LINK_UNAVAILABLE:'رابط موافقة ولي الأمر منتهٍ أو غير صالح. اطلب رابطًا من إدارة أمنية.',
  GUARDIAN_PROCEDURE_UNAPPROVED:'إجراء موافقة ولي الأمر بانتظار الاعتماد.',
+ GUARDIAN_VERIFICATION_REQUIRED:'أكّد بريد ولي الأمر برمز التحقق. إذا انتهت الجلسة، افتح الرابط مرة أخرى.',
+ GUARDIAN_CODE_INVALID:'الرمز غير صحيح أو انتهت صلاحيته. تحقّق منه أو اطلب رمزًا جديدًا.',
+ GUARDIAN_CODE_COOLDOWN:'أُرسل رمز مؤخرًا. انتظر دقيقة قبل طلب رمز جديد.',
+ GUARDIAN_APPROVAL_REQUIRED:'تحتاج موافقة ولي الأمر وأدلتها إلى اعتماد الإدارة قبل إعداد الحساب.',
+ GUARDIAN_IDENTITY_INCOMPLETE:'اعتمد هوية ولي الأمر ووجهي مستمسكه الحاليين أولًا.',
+ GUARDIAN_CONSENT_ALREADY_RECORDED:'سُجّلت موافقة ولي الأمر على هذه النسخة. يمكنك مراجعة أدلتها من الطلب.',
+ GUARDIAN_CONSENT_DECLINED:'رفض ولي الأمر الطلب. يبقى التفعيل متوقفًا.',
+ GUARDIAN_EVIDENCE_PRESENT:'هذا الدليل محفوظ. أعد فتح جلسة التحقق لعرض حالته.',
+ GUARDIAN_DECISION_REQUIRED:'أكّد قرارك بعد مراجعة الاتفاقية الحالية.',
+ MINOR_PLAN_B_REQUIRED:'تسجيل القاصر متاح بالنظام B فقط. اطلب من الإدارة دعوة بالنظام B.',
  GUARDIAN_CHANNEL_REQUIRED:'أكمل التحقق من صفة ولي الأمر وأدخل بريده المستقل ومرجع التحقق.',
- GUARDIAN_EVIDENCE_REQUIRED:'اعتمد دليل الموافقة الحالي أولًا.',
+ GUARDIAN_EVIDENCE_REQUIRED:'أكمل الأدلة المطلوبة وراجع حالة كل مستمسك.',
  AUTH_MAIL_UNAVAILABLE:'تعذّر إرسال البريد. يمكنك إعادة المحاولة بعد قليل.',
  CONFIRMATION_DELIVERY_UNAVAILABLE:'تعذّر إرسال البريد. يمكنك إعادة المحاولة بعد قليل.',
  MINOR_INDEPENDENT_CONSENT_REQUIRED:'يلزم إجراء قانوني معتمد وإثبات مستقل لموافقة ولي الأمر.',
@@ -45,6 +55,7 @@ const messages:Record<string,string>={INVALID_IRAQI_PHONE:invalidIraqiPhone,DUPL
  RATE_LIMITED:'طلبات كثيرة خلال فترة قصيرة. حاول لاحقاً.',CHALLENGE_REQUIRED:'أكمل فحص مكافحة الإساءة ثم أعد المحاولة.',
  CONFIRMED_EMAIL_REQUIRED:'أكّد بريدك وسجّل الدخول قبل رفع المستمسكات.',LOGIN_REQUIRED:'سجّل الدخول بحسابك أولاً.',
  INVALID_DOCUMENT:'الملف غير صالح. اختر صورة واضحة، بحجم أقصى 5 MiB.',
+ INVALID_GUARDIAN_PDF:'ملف PDF غير صالح. اختر نسخة PDF مكتملة بحجم أقصى 5 MiB.',
  UNSUPPORTED_DOCUMENT_IMAGE:'الصورة غير مدعومة أو كبيرة الأبعاد. اختر صورة أصغر وواضحة.',
  RECOVERY_LINK_UNAVAILABLE:'رابط الاسترجاع منتهٍ أو استُخدم. اطلب رابطاً جديداً من الدعم.',
  REGISTRATION_REQUIRES_SUPPORT:'تعذر تأكيد إنشاء الحساب. لا تكرر التسجيل ببريد آخر؛ تواصل مع الإدارة.',
@@ -55,8 +66,11 @@ export const agentApi:AgentApi={async call(path,data,options){
  if(endpoint.username||endpoint.password||endpoint.search||endpoint.hash||endpoint.pathname!=='/functions/v1/agent-onboarding'||
   (endpoint.origin!==location.origin&&(endpoint.protocol!=='https:'||!/^([a-z]{20})\.supabase\.co$/.test(endpoint.hostname)||endpoint.hostname==='oqrjziudqmjkvgxydwwc.supabase.co')))
   throw new AgentApiError(messages.ONBOARDING_NOT_CONFIGURED);
- const {data:{session}}=await supabase.auth.getSession();
- const headers:Record<string,string>={};if(session&&!['/invite/open','/preaccount/','/guardian/'].some(route=>path.startsWith(route)))headers.Authorization='Bearer '+session.access_token;
+ const headers:Record<string,string>={};
+ if(!['/invite/open','/preaccount/','/guardian/'].some(route=>path.startsWith(route))){
+  const {data:{session}}=await supabase.auth.getSession();
+  if(session)headers.Authorization='Bearer '+session.access_token;
+ }
  if(options?.body){headers['Content-Type']=options.mime||'image/png';headers['x-document-kind']=options.kind||'';if(options.capability)headers['x-application-token']=options.capability;}else headers['Content-Type']='application/json';
  if(options?.response==='blob')headers.Accept='application/octet-stream';
  const response=await fetch(endpoint.href+path,{method:data!==undefined||options?.body?'POST':'GET',headers,
@@ -66,6 +80,8 @@ export const agentApi:AgentApi={async call(path,data,options){
  if(!response.ok)throw new AgentApiError(messages[result.error]||'تعذر إكمال الطلب بأمان. تحقق من البيانات والصلاحية ثم حاول مجدداً.',result.error);return result;
 }};
 export const documentLabels:Record<string,string>={agent_identity_front:'هوية الوكيل — الوجه الأمامي',agent_identity_back:'هوية الوكيل — الوجه الخلفي',agent_additional_proof:'مستمسك إضافي للنظام A',guardian_identity_front:'هوية ولي الأمر — الوجه الأمامي',guardian_identity_back:'هوية ولي الأمر — الوجه الخلفي',guardian_consent_video:'فيديو موافقة ولي الأمر'};
+export const guardianEvidenceLabels={relationship_proof:'دليل الولاية أو الوصاية',official_permission:'الإذن الرسمي المطلوب',formal_signature:'المحرر أو التوقيع المطلوب قانونيًا'};
+export type GuardianEvidenceKind=keyof typeof guardianEvidenceLabels;
 /** Normalize camera JPEG/PNG to a bounded PNG. Nothing persists on the device.
  * The backend independently validates the PNG; this is not a security boundary. */
 export async function prepareDocument(file:File):Promise<Blob>{
