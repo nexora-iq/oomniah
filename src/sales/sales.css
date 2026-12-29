@@ -43,6 +43,7 @@
 .sales-workspace .ap-button:not(.aw-button){border:1px solid var(--ap-line);background:#fff;color:var(--ap-ink);padding:.53rem .82rem;border-radius:10px;text-decoration:none}
 
 .sales-section-intro{display:grid;justify-items:start;gap:8px}
+.om-draft-version{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
 .sales-section-intro h1,.sales-section-intro p{margin:0}
 .sales-section-intro p{color:var(--ap-muted)}
 .sales-breadcrumb{display:inline-flex;align-items:center;gap:5px;color:var(--ap-red);font-size:.87rem;font-weight:650;text-decoration:none}

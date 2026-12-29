@@ -32,7 +32,6 @@
 .om-sale-feedback p,.om-sale-feedback ul {margin:0}
 .om-sale-feedback ul {padding-inline-start:1.2rem}
 .om-sale-feedback [role="status"],.om-sale-feedback[role="status"] {color:#31543f}
-.om-draft-version {display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap}
 .om-create-toolbar .ap-button {white-space: normal}
 dialog .sales-order.om-create-page {padding-block-end:0}
 dialog .om-create-toolbar {position:static;padding-inline:0}

@@ -16,7 +16,7 @@ import {Link} from 'react-router-dom';
 import {number as money} from '../agent-workspace/format';
 import GiftDraftPreview from '../theme-runtime/GiftDraftPreview';
 import SalesPhotoDialog from './SalesPhotoDialog';
-import './one-page.css';
+import editorStyles from './one-page.css?inline';
 import {channelsPayload,channelsValid,defaultChannels} from '../operations/channels';
 import {issuanceQuote} from '../issuance/quote';
 import {intentStore} from '../issuance/intentStore';
@@ -239,7 +239,7 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
    {!themes.length&&<p role="status">لا توجد ثيمات مطابقة.</p>}</section>;
  const url=success?giftUrl({slug:success.theme_slug},success.short_id,recipientSiteOrigin(location.origin)):null;
  const awaitsQr=!!success?.with_barcode&&isShortGiftToken(success.short_id)&&!qrSaved;
- return <>{editing&&<h2>تعديل الهدية</h2>}
+ return <><style>{editorStyles}</style>{editing&&<h2>تعديل الهدية</h2>}
   {success&&error&&<p className="om-sale-feedback" role="alert">{error}</p>}
   {success&&notice&&<p className="om-sale-feedback" role="status">{notice}</p>}
   {success&&url?<section className="post02-delivery"><div className="aw-card sales-result"><h3>{awaitsQr?'جارٍ تجهيز التسليم':<><CheckCircle2 size={24}/> تم إنشاء الهدية</>}</h3>
