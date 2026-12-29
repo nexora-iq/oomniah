@@ -10,6 +10,11 @@
       #oomnia-page-loader img{display:block;width:92px;height:50px;object-fit:contain}
       #oomnia-page-loader[data-handoff]{visibility:visible;pointer-events:none;transition:background .34s ease;background:#ffffff00}
       body[data-brand-boot-done] #oomnia-page-loader:not([data-handoff]){visibility:hidden;pointer-events:none}
+      #oomnia-sales-start,#oomnia-sales-start [data-start-delay]{display:none}
+      html[data-sales-start] #oomnia-sales-start{position:fixed;inset:0;z-index:10001;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;background:#fff;color:#171717;font:500 1rem system-ui,sans-serif}
+      html[data-sales-start="slow"] #oomnia-sales-start [data-start-wait]{display:none}
+      html[data-sales-start="slow"] #oomnia-sales-start [data-start-delay]{display:block}
+      #oomnia-sales-start a{color:#b41932}
       @media(prefers-reduced-motion:reduce){#oomnia-page-loader[data-handoff]{transition:none}}
     </style>
     <noscript><style>#oomnia-page-loader{display:none}</style></noscript>
@@ -60,7 +65,22 @@
       <picture><source media="(prefers-reduced-motion: no-preference)" srcset="/brand/v1/mark-loader-red.svg">
         <img src="/brand/v1/mark-red.svg" alt="" width="92" height="50"></picture>
     </div>
+    <div id="oomnia-sales-start" role="status">
+      <span data-start-wait>جارٍ تشغيل مساحة المبيعات…</span>
+      <div data-start-delay>تأخر تشغيل مساحة المبيعات. <code dir="ltr">SLS-BOOT</code></div>
+      <a data-start-delay href="">إعادة المحاولة</a>
+    </div>
     <div id="root"><!-- oomniaseo --></div>
+    <script>
+      if (/^\/workspace\/sales(?:\/|$)/.test(location.pathname)) {
+        document.documentElement.setAttribute('data-sales-start', 'loading');
+        setTimeout(function () {
+          if (document.documentElement.getAttribute('data-sales-start') === 'loading') {
+            document.documentElement.setAttribute('data-sales-start', 'slow');
+          }
+        }, 12000);
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

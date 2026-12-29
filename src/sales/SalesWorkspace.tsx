@@ -12,25 +12,28 @@ import '../agent-workspace/experience.css';
 import '../agent-workspace/final-review.css';
 import '../agent-workspace/restored.css';
 import '../agent-workspace/contrast.css';
-import {lazy,useCallback,useEffect,useState}from'react';
+import {lazy,Suspense,useCallback,useEffect,useState}from'react';
 import{Link,Navigate,useNavigate,useParams,useSearchParams}from'react-router-dom';
 import{hasAdminWorkspace,useAuthoritySession}from'../authority/client';
 import{number,date}from'../agent-workspace/format';
 import{auditKinds}from'../superadmin-v2/audit';
-import{Snapshot}from'../superadmin-v2/SystemAudit';import type{AuditValues}from'../superadmin-v2/data';
-import RecordsWorkspace from'../records/RecordsWorkspace';import{type Section}from'../records/api';
-import SalesEditor from'./SalesEditor';
+import type{AuditValues}from'../superadmin-v2/data';
+import type{Section}from'../records/api';
 import SalesDraftVersions from './SalesDraftVersions';
 import SalesHome from './SalesHome';
-import SalesLinks from './SalesLinks';
 import DraftWorkspace from '../issuance/DraftWorkspace';import{salesRead,type SalesData,type SalesKind}from'./api';
 import {weddingReview} from '../wedding/release';
 import {fillEnabled} from '../customer-fill/protocol';
-import FillManagerEntry from '../customer-fill/FillManagerEntry';
 import {salesRpc} from './api';
-
-const WeddingOperator=lazy(()=>import('../wedding/WeddingPages').then(module=>({default:module.WeddingOperator})));
+import {loadSalesModule} from './load';
 import'../pages/pos/workspace.css';import'../operations/operations.css';import'./sales.css';
+
+const RecordsWorkspace=lazy(()=>loadSalesModule(()=>import('../records/RecordsWorkspace')));
+const SalesEditor=lazy(()=>loadSalesModule(()=>import('./SalesEditor')));
+const SalesLinks=lazy(()=>loadSalesModule(()=>import('./SalesLinks')));
+const FillManagerEntry=lazy(()=>loadSalesModule(()=>import('../customer-fill/FillManagerEntry')));
+const Snapshot=lazy(()=>loadSalesModule(()=>import('../superadmin-v2/SystemAudit').then(module=>({default:module.Snapshot}))));
+const WeddingOperator=lazy(()=>loadSalesModule(()=>import('../wedding/WeddingPages').then(module=>({default:module.WeddingOperator}))));
 const salesBase='/workspace/sales/';
 const kinds:SalesKind[]=['paid','free','studio'];
 const salesTitle:Record<string,string>={links:'إدارة الروابط',gifts:'إدارة الروابط',fill:'إنشاء رابط تعبئة',create:'إنشاء هدية',paid:'إنشاء هدية',free:'إنشاء هدية',studio:'إنشاء هدية',drafts:'المسودات',orders:'الطلبات',customers:'الزبائن',audit:'سجل المبيعات',weddings:'الدعوات'};
@@ -74,6 +77,7 @@ export default function SalesWorkspace(){
    <h1>{salesTitle[section]??'مبيعات أمنية'}</h1>
    {section==='create'&&weddingReview&&hasAdminWorkspace(a)&&<Link className="sales-breadcrumb" to={salesBase+'weddings'}>إدارة الدعوات <ArrowUpLeft size={15}/></Link>}
   </section>}
+  <Suspense fallback={<Loading/>}>
   {section==='fill'?(a.owner&&fillEnabled?<SalesFill revision={rev} reservation={params.get('reservation')??undefined} requests={params.get('view')==='requests'}/>:<p role="alert">لا تملك صلاحية إدارة روابط التعبئة.</p>):
    section==='drafts'&&a.owner?<DraftWorkspace access={{revision:rev}} onOpen={openDraft} history={row=><SalesDraftVersions row={row} revision={rev} onOpen={openDraft}/>}/>:links&&a.owner?<><Link className="aw-button aw-secondary" to={salesBase+'fill?view=requests'}>إدارة روابط التعبئة</Link><SalesLinks revision={rev}/></>:links?<RecordsWorkspace area="sales" section="gifts"/>:
    activeWedding?<WeddingOperator/>:records?<RecordsWorkspace key={section} area="sales" section={section as Section}/>:editor?
@@ -81,5 +85,6 @@ export default function SalesWorkspace(){
   showsReport&&<>{error&&<ErrorState message={error} retry={()=>setRetry(v=>v+1)}/>} {!data&&!error&&<Loading/>}
  {section==='audit'&&<><form className="sales-filters" onSubmit={e=>{e.preventDefault();setOffset(0);setQuery({p_search:search,...(from?{p_from:from+'T00:00:00+03:00'}:{}),...(to?{p_to:new Date(+new Date(to+'T00:00:00+03:00')+86400000).toISOString()}:{})});}}><label>بحث في السجل<input value={search} onChange={e=>setSearch(e.target.value)}/></label><label>من تاريخ<DateField type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>إلى تاريخ<DateField type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label><Button type="submit">عرض النتائج</Button></form><section className="sales-list">{data?.rows.slice(0,50).map(r=>{const e=r as unknown as{event:string;occurred_at:string;before_values:AuditValues|null;after_values:AuditValues|null};return <article className="pw-card" key={r.id}><h3>{auditKinds[e.event]??'عملية موثقة'}</h3><p>{r.actor_name} · {date(e.occurred_at)}</p><details><summary>تفاصيل العملية</summary><Snapshot label="قبل العملية" data={e.before_values}/><Snapshot label="بعد العملية" data={e.after_values}/></details></article>;})}</section>{data&&!data.rows.length&&<Empty>لا توجد سجلات مطابقة.</Empty>}<nav className="sales-actions"><button disabled={!offset} onClick={()=>setOffset(n=>n-50)}>السابق</button><span>صفحة {number(offset/50+1)}</span><button disabled={!data?.has_more} onClick={()=>setOffset(n=>n+50)}>التالي</button></nav></>}
  </>}
+ </Suspense>
  </main></div></AgentWorkspaceVisualContext.Provider></AdminAppearance.Provider>;
 }

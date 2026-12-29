@@ -20,13 +20,14 @@ import {fillEnabled,fillPath} from './customer-fill/protocol';
 import {isGiftPublicToken,isShortGiftToken} from './issuance/giftToken';
 import {previewSlug} from './theme-management/previewPaths';
 import {readRecipientGift,type GiftOutcome,type PublicGift} from './security/publicData';
+import {loadSalesModule} from './sales/load';
 
 // System Views
 const POS = lazy(() => import('./pages/pos/POS'));
 const IssuancePOS = lazy(() => import('./pages/pos/IssuancePOS'));
 const SecurityCenter=lazy(()=>import('./authentication/SecurityCenter'));
 
-const SalesAccess=lazy(()=>import('./authentication/SalesAccess'));
+const SalesAccess=lazy(()=>loadSalesModule(()=>import('./authentication/SalesAccess')));
 const Login = lazy(() => import('./pages/Login'));
 const WebsiteAnalytics=lazy(()=>import('./website-cms/WebsiteAnalytics'));
 const OfficialCampaigns=lazy(()=>import('./communications/PublicCampaigns'));

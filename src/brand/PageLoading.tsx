@@ -14,6 +14,12 @@ function surface(path:string){
 
 export default function PageLoading(){
  const {pathname}=useLocation();
+ if(/^\/workspace\/sales(?:\/|$)/.test(pathname)){
+  return <div className="om-page-loading" role="status" dir="rtl">
+   <BrandLogo kind="mark" width={92} height={50}/>
+   <span>جارٍ تحميل مساحة المبيعات…</span>
+  </div>;
+ }
  return <div data-page-loading="" className="om-page-loading" role="status" aria-label={'جارٍ تحميل '+surface(pathname)}/>;
 }
 
@@ -23,6 +29,7 @@ type LoadBoundaryState={path:string;failed:boolean;diagnostic?:string};
 function salesLoadDiagnostic(error:unknown){
  if(!(error instanceof Error))return 'SLS-RUNTIME';
  const {message,name}=error;
+ if(name==='TimeoutError')return 'SLS-TIMEOUT';
  const asset=message.match(/\/assets\/([\w-]{1,100}\.(?:m?js|css))\b/i)?.[1];
  if(/dynamically imported|importing a module|Loading chunk|preload|module script/i.test(message))return asset?'SLS-ASSET '+asset:'SLS-ASSET';
  if(name==='RangeError'&&/date|time/i.test(message))return 'SLS-DATE';

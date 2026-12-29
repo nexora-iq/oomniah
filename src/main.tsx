@@ -25,7 +25,10 @@ if (!localIntegrationTest) DisableDevtool({
 const root = document.getElementById('root')!;
 keepInitialBrandLoader(root);
 function MountedApp(){
-  useLayoutEffect(()=>{root.dataset.mounted='true';},[]);
+  useLayoutEffect(()=>{
+    root.dataset.mounted='true';
+    document.documentElement.removeAttribute('data-sales-start');
+  },[]);
   return <App/>;
 }
 
