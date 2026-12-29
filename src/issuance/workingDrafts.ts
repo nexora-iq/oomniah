@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {supabase,supabaseRpcRequest} from '../supabase';
 import type {DirectPhoto} from '../operations/DirectPhotos';
 
-export type DraftRow={id:string;name:string;version:number;created_at:string;updated_at:string;theme_id?:string};
+export type DraftRow={id:string;name:string;version:number;created_at:string;updated_at:string;theme_id?:string;issued_request_id?:string|null};
 export type Draft<T>=DraftRow&{content:T;photo_ids:string[]};
 type Media={photo_batch?:string;photo_ids?:string[]};
 function draftJson(content:unknown,media:Media){
@@ -39,6 +39,8 @@ const messages:Record<string,string>={
  DRAFT_MEDIA_LIMIT:'تعذّر تجهيز صور المسودة. وصل الحساب إلى حد الصور المؤقتة.',
  DRAFT_LIMIT:'وصلت إلى حد 50 مسودة. احذف مسودة غير لازمة أولاً.',
  DRAFT_NOT_FOUND:'هذه المسودة لم تعد متاحة لحسابك.',
+ DRAFT_ALREADY_ISSUED:'صدرت هدية لهذه المسودة. افتحها من القائمة لاستعادة الرابط.',
+ DRAFT_SALES_RETAINED:'مسودات المبيعات محفوظة في سجل المسودات.',
 };
 
 function draftFailure(code:string,status?:number){
@@ -80,7 +82,7 @@ const temporarySaveError=(failure:unknown)=>{
   ['PGRST000','PGRST001','PGRST002','PGRST003'].includes(code??'');
 };
 
-type Autosave={scope:string;edited:boolean;name:string};
+type Autosave={scope:string;edited:boolean;name:string;remember?:boolean};
 
 export function useWorkingDraft<T>(access:DraftAccess,content:T,media:Media,paused:boolean,autosave:Autosave){
  const [active,setActive]=useState<DraftRow>(),[busy,setBusy]=useState(false),[error,setError]=useState(''),[completed,setCompleted]=useState(0);
@@ -107,7 +109,7 @@ export function useWorkingDraft<T>(access:DraftAccess,content:T,media:Media,paus
   const id=previous?.id??(createId.current||=crypto.randomUUID());
   const fields=JSON.parse(snapshot) as {content:T;batch?:string;photos:string[]};
   const draftName=name??previous?.name??mode.name;
-  rememberDraft(mode.scope,id);
+  if(mode.remember!==false)rememberDraft(mode.scope,id);
   const operation=(async()=>{
    if(!leaving){setBusy(true);setError('');}
    for(let attempt=0;;attempt++){
@@ -163,13 +165,19 @@ export function useWorkingDraft<T>(access:DraftAccess,content:T,media:Media,paus
  function bind(row:DraftRow,snapshot:T,initialMedia:Media){
   generation.current++;finalized.current=false;conflict.current=false;createId.current='';current.current=row;
   last.current=draftJson(snapshot,initialMedia);
-  rememberDraft(autosave.scope,row.id);setActive(row);setBusy(false);setError('');
+  if(autosave.remember!==false)rememberDraft(autosave.scope,row.id);
+  setActive(row);setBusy(false);setError('');
  }
  function detach(){
   const id=current.current?.id??createId.current;
-  if(id)forgetWorkingDraft(autosave.scope,id);
+  if(id&&autosave.remember!==false)forgetWorkingDraft(autosave.scope,id);
+  latest.current={...latest.current,paused:true};
   generation.current++;finalized.current=false;conflict.current=false;createId.current='';current.current=undefined;last.current='';
   setActive(undefined);setError('');setBusy(false);
+ }
+ async function flush(){
+  await save();
+  return !conflict.current&&last.current===latest.current.value?current.current:undefined;
  }
  async function finish(){
   finalized.current=true;
@@ -178,5 +186,5 @@ export function useWorkingDraft<T>(access:DraftAccess,content:T,media:Media,paus
   detach();finalized.current=true;
   if(draft)await workingDraft(latest.current.access,'delete',{id:draft.id,version:draft.version}).catch(()=>{});
  }
- return {active,busy,error,dirty:!finalized.current&&(autosave.edited||!!active)&&value!==last.current,save,bind,detach,finish};
+ return {active,busy,error,dirty:!finalized.current&&(autosave.edited||!!active)&&value!==last.current,save,flush,bind,detach,finish};
 }

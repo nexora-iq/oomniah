@@ -20,6 +20,7 @@ import{auditKinds}from'../superadmin-v2/audit';
 import{Snapshot}from'../superadmin-v2/SystemAudit';import type{AuditValues}from'../superadmin-v2/data';
 import RecordsWorkspace from'../records/RecordsWorkspace';import{type Section}from'../records/api';
 import SalesEditor from'./SalesEditor';
+import SalesDraftVersions from './SalesDraftVersions';
 import SalesHome from './SalesHome';
 import SalesLinks from './SalesLinks';
 import DraftWorkspace from '../issuance/DraftWorkspace';import{salesRead,type SalesData,type SalesKind}from'./api';
@@ -60,6 +61,7 @@ export default function SalesWorkspace(){
  useEffect(()=>{if(!showsReport)return;let live=true;void salesRead(rev,'audit',{...query,p_offset:offset}).then(value=>{if(live){setData(value);setError('');}}).catch((failure:Error)=>{if(live)setError(failure.message);});return()=>{live=false;};},[rev,showsReport,retry,offset,query]);
  const refresh=useCallback(()=>setRetry(v=>v+1),[]);
  const draftId=params.get('draft')??undefined;
+ const openDraft=(id:string)=>navigate(salesBase+'create?draft='+id);
  if(section==='business')return <Navigate to={salesBase+'overview'} replace/>;
  return <AdminAppearance.Provider value="light"><AgentWorkspaceVisualContext.Provider value={true}><div className="aw-preview aw-operational aw-agent-restored sales-workspace" data-agent-theme="light" dir="rtl">
   <WorkspaceHeader home={salesBase+'overview'}>
@@ -73,9 +75,9 @@ export default function SalesWorkspace(){
    {section==='create'&&weddingReview&&hasAdminWorkspace(a)&&<Link className="sales-breadcrumb" to={salesBase+'weddings'}>إدارة الدعوات <ArrowUpLeft size={15}/></Link>}
   </section>}
   {section==='fill'?(a.owner&&fillEnabled?<SalesFill revision={rev} reservation={params.get('reservation')??undefined} requests={params.get('view')==='requests'}/>:<p role="alert">لا تملك صلاحية إدارة روابط التعبئة.</p>):
-   section==='drafts'&&a.owner?<DraftWorkspace access={{revision:rev}} onOpen={id=>navigate(salesBase+'create?draft='+id)}/>:links&&a.owner?<><Link className="aw-button aw-secondary" to={salesBase+'fill?view=requests'}>إدارة روابط التعبئة</Link><SalesLinks revision={rev}/></>:links?<RecordsWorkspace area="sales" section="gifts"/>:
+   section==='drafts'&&a.owner?<DraftWorkspace access={{revision:rev}} onOpen={openDraft} history={row=><SalesDraftVersions row={row} revision={rev} onOpen={openDraft}/>}/>:links&&a.owner?<><Link className="aw-button aw-secondary" to={salesBase+'fill?view=requests'}>إدارة روابط التعبئة</Link><SalesLinks revision={rev}/></>:links?<RecordsWorkspace area="sales" section="gifts"/>:
    activeWedding?<WeddingOperator/>:records?<RecordsWorkspace key={section} area="sales" section={section as Section}/>:editor?
-   hasAdminWorkspace(a)?<SalesEditor key={section+':'+(draftId??'')} kind={section==='free'||section==='studio'?section:'paid'} draftId={draftId} onChanged={refresh}/>:<p role="alert">لا تملك صلاحية إصدار الهدايا.</p>:
+   hasAdminWorkspace(a)?<SalesEditor key={section+':'+(draftId??'')} kind={section==='free'||section==='studio'?section:'paid'} draftId={draftId} onChanged={refresh} onNew={()=>navigate(salesBase+section,{replace:true})}/>:<p role="alert">لا تملك صلاحية إصدار الهدايا.</p>:
   showsReport&&<>{error&&<ErrorState message={error} retry={()=>setRetry(v=>v+1)}/>} {!data&&!error&&<Loading/>}
  {section==='audit'&&<><form className="sales-filters" onSubmit={e=>{e.preventDefault();setOffset(0);setQuery({p_search:search,...(from?{p_from:from+'T00:00:00+03:00'}:{}),...(to?{p_to:new Date(+new Date(to+'T00:00:00+03:00')+86400000).toISOString()}:{})});}}><label>بحث في السجل<input value={search} onChange={e=>setSearch(e.target.value)}/></label><label>من تاريخ<DateField type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>إلى تاريخ<DateField type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label><Button type="submit">عرض النتائج</Button></form><section className="sales-list">{data?.rows.slice(0,50).map(r=>{const e=r as unknown as{event:string;occurred_at:string;before_values:AuditValues|null;after_values:AuditValues|null};return <article className="pw-card" key={r.id}><h3>{auditKinds[e.event]??'عملية موثقة'}</h3><p>{r.actor_name} · {date(e.occurred_at)}</p><details><summary>تفاصيل العملية</summary><Snapshot label="قبل العملية" data={e.before_values}/><Snapshot label="بعد العملية" data={e.after_values}/></details></article>;})}</section>{data&&!data.rows.length&&<Empty>لا توجد سجلات مطابقة.</Empty>}<nav className="sales-actions"><button disabled={!offset} onClick={()=>setOffset(n=>n-50)}>السابق</button><span>صفحة {number(offset/50+1)}</span><button disabled={!data?.has_more} onClick={()=>setOffset(n=>n+50)}>التالي</button></nav></>}
  </>}

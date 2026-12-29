@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type FormEvent} from 'react';
+import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {FileText,Pencil,Search,Trash2} from 'lucide-react';
 import {Button,Empty,ErrorState,Loading,Modal} from '../admin-experience/ui';
 import {FloatingField} from './GiftFormControls';
@@ -10,18 +10,18 @@ export function DraftButton({draft,disabled=false}:{draft:{active?:DraftRow;save
  const [saving,setSaving]=useState(false);
  useEffect(()=>{if(open&&saving&&!draft.busy&&(draft.error||draft.active)){setSaving(false);if(!draft.error&&draft.active){setOpen(false);setName('');}}},[open,saving,draft.busy,draft.error,draft.active]);
  return <section className="om-draft-bar">
-  <button type="button" className="aw-button aw-secondary" disabled={disabled||draft.busy} onClick={()=>{if(draft.active)void draft.save();else setOpen(true);}}><FileText size={17}/>{draft.active?'حفظ الآن':'حفظ كمسودة'}</button>
+  <button type="button" className="aw-button aw-secondary" disabled={disabled||draft.busy} onClick={()=>{if(draft.active)void draft.save();else setOpen(true);}}><FileText size={17}/>{draft.busy?'جارٍ الحفظ…':draft.active?'حفظ الآن':'حفظ كمسودة'}</button>
   {(draft.active||draft.dirty||draft.busy)&&<small role="status">{draft.busy?'جارٍ حفظ المسودة…':draft.error?'لم تُحفظ التعديلات الأخيرة':draft.dirty?'بانتظار الحفظ التلقائي…':'حُفظت المسودة · '+date(draft.active?.updated_at)}</small>}
   {!open&&draft.error&&<small role="alert">{draft.error}</small>}
   {open&&<Modal dismissOnBackdrop title="حفظ مسودة" sheet closeDisabled={draft.busy} onClose={()=>setOpen(false)}><div className="om-draft-form">
    <FloatingField label="اسم المسودة" value={name} onChange={setName} maxLength={120}/>
    {draft.error&&<p role="alert">{draft.error}</p>}
-   <Button busy={draft.busy} disabled={!name.trim()||disabled} onClick={()=>{setSaving(true);void draft.save(name.trim());}}>حفظ المسودة</Button>
+   <Button busy={draft.busy} disabled={!name.trim()||disabled} onClick={()=>{setSaving(true);void draft.save(name.trim());}}>{draft.busy?'جارٍ حفظ المسودة…':'حفظ المسودة'}</Button>
   </div></Modal>}
  </section>;
 }
 
-export default function DraftWorkspace({access,onOpen}:{access:DraftAccess;onOpen:(id:string)=>void}){
+export default function DraftWorkspace({access,onOpen,history}:{access:DraftAccess;onOpen:(id:string)=>void;history?:(row:DraftRow)=>ReactNode}){
  const {revision,account,accessToken}=access;
  const [search,setSearch]=useState(''),[offset,setOffset]=useState(0),[retry,setRetry]=useState(0);
  const [data,setData]=useState<{rows:DraftRow[];total:number}>(),[error,setError]=useState('');
@@ -49,9 +49,10 @@ export default function DraftWorkspace({access,onOpen}:{access:DraftAccess;onOpe
   {!data&&!error&&<Loading/>}
   {data&&!data.rows.length&&<Empty>{search?'لا توجد مسودات مطابقة.':'لا توجد مسودات محفوظة.'}</Empty>}
   <div className="om-draft-grid">{data?.rows.slice(0,20).map(row=><article className="aw-card" key={row.id}><FileText size={21}/><h3>{row.name}</h3><p>آخر حفظ · {date(row.updated_at)}</p><div>
-   <button type="button" className="aw-button" onClick={()=>onOpen(row.id)}>استكمال</button>
+   <button type="button" className="aw-button" onClick={()=>onOpen(row.id)}>{row.issued_request_id?'رابط الهدية':'استكمال'}</button>
+   {history?.(row)}
    <button type="button" className="aw-icon" aria-label={'تسمية '+row.name} onClick={()=>{setAction({row,kind:'rename'});setActionError('');setName(row.name);}}><Pencil size={17}/></button>
-   <button type="button" className="aw-icon" aria-label={'حذف '+row.name} onClick={()=>{setAction({row,kind:'delete'});setActionError('');}}><Trash2 size={17}/></button>
+   {!history&&<button type="button" className="aw-icon" aria-label={'حذف '+row.name} onClick={()=>{setAction({row,kind:'delete'});setActionError('');}}><Trash2 size={17}/></button>}
   </div></article>)}</div>
   {data&&(offset>0||data.rows.length>20)&&<nav className="sales-actions"><Button kind="quiet" disabled={!offset} onClick={()=>setOffset(n=>n-20)}>السابق</Button><Button kind="quiet" disabled={data.rows.length<=20} onClick={()=>setOffset(n=>n+20)}>التالي</Button></nav>}
   {action&&<Modal title={action.kind==='delete'?'حذف المسودة':'تعديل اسم المسودة'} sheet closeDisabled={busy} onClose={()=>setAction(undefined)}>
