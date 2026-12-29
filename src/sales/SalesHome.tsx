@@ -9,45 +9,31 @@ import {number,money} from '../agent-workspace/format';
 import {salesRpc} from './api';
 import PeriodPicker from '../admin-experience/PeriodPicker';
 import {usePeriod} from '../admin-experience/period';
-import {Table} from '../admin-experience/ui';
+import OrderSources from '../reports/OrderSources';
 import {fillEnabled} from '../customer-fill/protocol';
 
-type Day={summary:{official_sales_count:number;sales_iqd:string;links:number;free:number;studio:number}};
-type SourceTotal={source:string;confirmed:number;customers:number;links:number;net_iqd:string;received_iqd:string};
-const sourceNames:Record<string,string>={instagram:'إنستغرام',tiktok:'تيك توك',other:'أخرى',unclassified:'غير مصنّف'};
-
-function OrderSources({revision}:{revision:string}){
- const period=usePeriod(),{from,to}=period.range;
- const [rows,setRows]=useState<SourceTotal[]>(),[failed,setFailed]=useState(false),[retry,setRetry]=useState(0);
- useEffect(()=>{
-  let live=true;
-  setRows(undefined);setFailed(false);
-  void salesRpc<SourceTotal[]>('oomniah_order_source_report_v1',{p_revision:revision,p_from:from,p_to:to})
-   .then(value=>{if(live)setRows(value);},()=>{if(live)setFailed(true);});
-  return()=>{live=false;};
- },[revision,from,to,retry]);
- return <section className="aw-card" aria-label="مصادر الطلبات">
-  <div className="ap-section-heading"><h2>مصادر الطلبات</h2><PeriodPicker state={period} options={['today','month','custom']}/></div>
-  {failed?<ErrorState message="تعذّر تحميل إحصائيات مصادر الطلبات." retry={()=>setRetry(n=>n+1)}/>:rows?
-   <Table headings={['المصدر','الطلبات المؤكدة','الزبائن','الروابط المبيوعة','صافي المبيعات','المحصّل المسجّل']}
-    rows={rows.map(row=>[sourceNames[row.source]??row.source,number(row.confirmed),number(row.customers),number(row.links),money(row.net_iqd),money(row.received_iqd)])}/>:
-   <p role="status">جارٍ تحميل مصادر الطلبات…</p>}
- </section>;
-}
+type SalePeriod={summary:{official_sales_count:number;sales_iqd:string;received_iqd:string;links:number;free:number;studio:number}};
 export default function SalesHome({owner,revision}:{owner:boolean;revision:string}){
- const day=baghdadDay(),end=addDays(day,1);
- const [data,setData]=useState<Day>(),[drafts,setDrafts]=useState<number>(),[error,setError]=useState(''),[reportError,setReportError]=useState(''),[retry,setRetry]=useState(0);
+ const day=baghdadDay(),end=addDays(day,1),period=usePeriod();
+ const {from,to}=period.range,key=JSON.stringify([revision,from,to]);
+ const [data,setData]=useState<{key:string;value:SalePeriod}>(),[drafts,setDrafts]=useState<number>(),[error,setError]=useState(''),[reportError,setReportError]=useState(''),[retry,setRetry]=useState(0);
  const [busy,setBusy]=useState<'pdf'|'print'>();
  useEffect(()=>{
   if(!owner)return;
   let live=true;
   const controller=new AbortController();
   setError('');
-  void salesRpc<Day>('oomniah_admin_reports_v2',{p_revision:revision,p_from:day,p_to:end,p_kind:'general',p_query:{view:'sales_day'}})
-   .then(value=>{if(live)setData(value);}).catch((failure:Error)=>{if(live)setError(failure.message);});
+  void salesRpc<SalePeriod>('oomniah_admin_reports_v2',{p_revision:revision,p_from:from,p_to:to,p_kind:'general',p_query:{view:'sales_period'}})
+   .then(value=>{if(live)setData({key,value});}).catch(()=>{if(live)setError('تعذّر تحميل إحصائيات المبيعات. تحقق من الاتصال والصلاحية.');});
   void workingDraft<{total:number}>({revision},'list',{},controller.signal).then(result=>{if(live)setDrafts(result.total);}).catch(()=>{});
   return()=>{live=false;controller.abort();};
- },[owner,revision,day,end,retry]);
+ },[owner,revision,from,to,key,retry]);
+ useEffect(()=>{
+  const refresh=()=>setRetry(value=>value+1);
+  window.addEventListener('oomniah:records-changed',refresh);
+  window.addEventListener('focus',refresh);
+  return()=>{window.removeEventListener('oomniah:records-changed',refresh);window.removeEventListener('focus',refresh);};
+ },[]);
  async function output(format:'pdf'|'print'){
   if(busy)return;
   setBusy(format);setReportError('');
@@ -75,15 +61,16 @@ export default function SalesHome({owner,revision}:{owner:boolean;revision:strin
   }catch{frame?.remove();setReportError('تعذّر تجهيز ملخص اليوم. حاول مرة أخرى.');}
   finally{setBusy(undefined);}
  }
- const stats=data?.summary;
+ const stats=data?.key===key?data.value.summary:undefined;
  return <section className="om-sales-home" aria-label="مبيعات أمنية">
   <header className="om-sales-mast"><div><span>مساحة المبيعات الرسمية</span><h1>مبيعات أمنية</h1><p>أنشئ هدية، تابع روابطك، واستكمل ما بدأت.</p></div>
    {owner&&<div className="om-sales-today"><ReceiptText size={22}/><div><b>نشاط اليوم</b><time dateTime={day}>{new Intl.DateTimeFormat('ar-IQ',{dateStyle:'long',timeZone:'Asia/Baghdad'}).format(new Date(day+'T12:00:00Z'))}</time></div></div>}
   </header>
   {owner&&<div className="om-sales-insights">
-   {error&&<ErrorState message={error} retry={()=>setRetry(n=>n+1)}/>}
+   <PeriodPicker state={period} options={['today','this_week','month','custom']}/>
+   {error&&<ErrorState message={stats?'تعذّر التحديث. هذه آخر أرقام للفترة المختارة.':error} retry={()=>setRetry(n=>n+1)}/>}
    {!stats&&!error&&<Loading/>}
-   {stats&&<div className="om-sales-stats">{[['مبيعات اليوم',number(stats.official_sales_count)],['قيمة المبيعات',money(stats.sales_iqd)],['روابط اليوم',number(stats.links)]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong></article>)}</div>}
+   {stats&&<div className="om-sales-stats">{[['عدد المبيعات',number(stats.official_sales_count)],['صافي المبيعات',money(stats.sales_iqd)],['المحصّل المسجّل',money(stats.received_iqd)],['روابط الهدايا',number(stats.links)]].map(([label,value])=><article key={label}><span>{label}</span><strong>{value}</strong></article>)}</div>}
    {stats&&<div className="sales-actions"><Button kind="quiet" busy={busy==='print'} disabled={!!busy} onClick={()=>void output('print')}><Printer size={17}/> طباعة ملخص اليوم</Button><Button kind="quiet" busy={busy==='pdf'} disabled={!!busy} onClick={()=>void output('pdf')}><FileDown size={17}/> تنزيل PDF</Button></div>}
    {reportError&&<p role="alert">{reportError}</p>}
   </div>}
@@ -93,6 +80,6 @@ export default function SalesHome({owner,revision}:{owner:boolean;revision:strin
    <Link to="/workspace/sales/links"><span><Link2 size={26}/></span><div><h2>إدارة الروابط</h2><p>ابحث عن هدية، تابع صلاحيتها أو جدّدها.</p></div><ArrowLeft size={20}/></Link>
    {owner&&<Link to="/workspace/sales/drafts"><span><FileText size={25}/></span><div><h2>المسودات</h2><p>{drafts===undefined?'المسودات المحفوظة':number(drafts)+' مسودة محفوظة'}</p></div><ArrowLeft size={20}/></Link>}
   </div>
-  {owner&&<OrderSources revision={revision}/>}
+  {owner&&<OrderSources scope="official"/>}
  </section>;
 }

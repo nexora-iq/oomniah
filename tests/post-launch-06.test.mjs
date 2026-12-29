@@ -27,14 +27,13 @@ test('Cloudflare sharing, indexing, and first response',async t=>{
   const rpc=new URL(request).pathname.split('/').at(-1);
   if(rpc==='oomniah_website_public_v2')return Response.json(published);
   if(rpc==='oomniah_website_showcase_v1')return Response.json(catalog);
-  if(rpc==='oomniah_read_gift_v2'){
-   const {p_short_id:id}=JSON.parse(options.body);
-   if(id==='historical')return Response.json({outcome:'ok',gift:{short_id:id,theme_slug:null,lifecycle_policy:'legacy'}});
-   if(id!==giftId&&id!==alias)return Response.json({outcome:'expired'});
-   return Response.json({outcome:'ok',link_alias:alias,gift:{
-    short_id:giftId,theme_slug:previewSlugs.rain,lifecycle_policy:'first_open_v1',
+  if(rpc==='oomniah_gift_share_v1'){
+   const {p_short_id:id,p_route:route}=JSON.parse(options.body);
+   if(id==='historical')return Response.json({available:true,theme_slug:route});
+   if(id!==giftId&&id!==alias)return Response.json(null);
+   return Response.json({available:true,theme_slug:previewSlugs.rain,
     recipient_name:'RECIPIENT-MARKER',sender_name:'SENDER-MARKER',message:'MESSAGE-MARKER',images:['IMAGE-MARKER'],
-   }});
+   });
   }
   assert.fail('Unexpected RPC '+rpc);
  });
@@ -110,7 +109,8 @@ test('Cloudflare sharing, indexing, and first response',async t=>{
   const body=await response.text();
   assert.equal(meta(body,'og:image'),images[0]);
   assert.doesNotMatch(body,/RECIPIENT-MARKER|SENDER-MARKER|MESSAGE-MARKER|IMAGE-MARKER|oomniah-published-website/);
-  assert.ok(!body.includes(path));
+  assert.equal(meta(body,'og:url'),origin+path);
+  assert.doesNotMatch(body,/<link rel="canonical"/);
  }
  const expired=await get('/g/expired');
  assert.match(expired.headers.get('X-Robots-Tag'),/noindex/);
@@ -123,6 +123,25 @@ test('Cloudflare sharing, indexing, and first response',async t=>{
  assert.match(await (await get('/')).text(),/"appearance":"red"/);
  assert.match((await get('/reviews')).headers.get('X-Robots-Tag'),/noindex/);
  assert.doesNotMatch(await (await get('/sitemap.xml')).text(),/\/reviews/);
+});
+
+test('Cloudflare emits a single fingerprinted image for sharing crawlers',async t=>{
+ const source='/brand/v1/share.jpg',fingerprint='/official/share-assets/1234567890abcdef12345678/share.jpg';
+ t.mock.method(globalThis,'fetch',async input=>new URL(input).pathname.endsWith('oomniah_website_public_v2')?Response.json(site):Response.json(catalog));
+ const env={OOMNIAH_CLOUDFLARE_ENABLED:'true',SUPABASE_PUBLIC_KEY:'test',ASSETS:{fetch:async request=>{
+  const path=new URL(request.url).pathname;
+  if(path==='/pwa/share-artwork.json')return Response.json({[source]:fingerprint});
+  if(path==='/index.html')return new Response(html);
+  if(path===fingerprint)return new Response('approved JPEG fixture',{headers:{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=31536000, immutable'}});
+  return new Response(null,{status:404});
+ }}};
+ const body=await (await worker.fetch(new Request(origin+'/gift-fill?session=PRIVATE-MARKER',{headers:{'User-Agent':'facebookexternalhit/1.1'}}),env)).text();
+ const tags=[...body.matchAll(/<meta property="og:image" content="([^"]*)"/g)];
+ assert.deepEqual(tags.map(match=>match[1]),[origin+fingerprint]);
+ assert.doesNotMatch(body,/PRIVATE-MARKER/);
+ const image=await worker.fetch(new Request(tags[0][1]),env);
+ assert.equal(image.headers.get('Content-Type'),'image/jpeg');
+ assert.match(image.headers.get('Cache-Control'),/immutable/);
 });
 
 test('Analytics aliases share one public route and private paths are excluded',()=>{

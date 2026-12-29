@@ -85,7 +85,7 @@
 .om-sales-today{display:flex;gap:.55rem;align-items:center;color:#8f183b;background:#ffedf1;border:1px solid #f5d2dc;border-radius:13px;padding:8px 13px}
 .om-sales-today>div{display:grid}.om-sales-today time{font-size:.75rem}
 .om-sales-insights{border:1px solid #ecdee4;background:#fff;border-radius:18px;padding:clamp(11px,2.4vw,22px);display:grid;gap:12px}
-.om-sales-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.om-sales-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}
 .om-sales-stats article{display:grid;gap:.4rem;padding:10px;border-radius:12px;background:#fcf5f7;color:#614452;min-width:0}
 .om-sales-stats strong{color:#982347;font-size:clamp(1rem,3vw,1.6rem);overflow-wrap:anywhere}
 .om-sales-home-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}

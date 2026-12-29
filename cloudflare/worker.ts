@@ -28,10 +28,28 @@ async function assetVersion(assets:Binding){
 }
 
 const artworkVersions=new Map<string,string>();
+const artworkManifests=new WeakMap<Binding,Promise<Record<string,string>>>();
+function shareArtworkManifest(assets:Binding){
+ let manifest=artworkManifests.get(assets);
+ if(!manifest){
+  manifest=(async()=>{
+   try{
+    const result=await assets.fetch(new Request(cloudflareSiteOrigin+'/pwa/share-artwork.json'));
+    if(result.ok&&result.headers.get('Content-Type')?.includes('application/json'))return await result.json() as Record<string,string>;
+   }catch{/* Use the approved source in environments without a generated map. */}
+   return {};
+  })();
+  artworkManifests.set(assets,manifest);
+ }
+ return manifest;
+}
 async function versionArtwork<T extends {image?:string}>(metadata:T,assets:Binding):Promise<T>{
  if(!metadata.image)return metadata;
  const url=new URL(metadata.image);
  if(url.origin!==cloudflareSiteOrigin||!/^\/(brand|official)\//.test(url.pathname))return metadata;
+ const fingerprint=(await shareArtworkManifest(assets))[url.pathname];
+ if(typeof fingerprint==='string'&&/^\/official\/share-assets\/[a-f0-9]{24}\/[a-z0-9-]+\.jpg$/.test(fingerprint))
+  return {...metadata,image:new URL(fingerprint,url.origin).href};
  let version=artworkVersions.get(url.pathname);
  if(!version){
   try{

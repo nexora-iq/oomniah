@@ -12,13 +12,14 @@ import {recordPath} from '../records/api';
 import BrandLogo from '../brand/BrandLogo';
 import {reportKinds,reportGrains,reportOperations,reportPresentation,reportScopes,reportValue,scopedReports,type Report,type ReportFormat,type ReportGrain,type ReportQuery,type ReportScope} from './model';
 import ScheduledOperations from './ScheduledOperations';
+import OrderSources from './OrderSources';
 import './reports.css';
 
 const pageSize=25;
 
 export default function ReportsWorkspace(){
  const account=useAuthoritySession()!, [params]=useSearchParams();
- const [tab,setTab]=useState(params.get('tab')==='schedule'?'schedule':'reports');
+ const [tab,setTab]=useState(params.get('tab')==='schedule'?'schedule':params.get('tab')==='sources'?'sources':'reports');
  const [kind,setKind]=useState(params.get('kind')??'general');
  const [scope,setScope]=useState<ReportScope>('platform'),[agents,setAgents]=useState<string[]>([]);
  const [agentSearch,setAgentSearch]=useState(''),[operation,setOperation]=useState<ReportQuery['operation']>('');
@@ -40,7 +41,7 @@ export default function ReportsWorkspace(){
  const query:ReportQuery={scope:scoped?scope:'platform',agents:scoped&&scope==='selected'?agents:[],operation:canOperation?operation:'',...(hasSeries&&grain?{grain}:{})};
  const queryKey=JSON.stringify(query);
  const ready=query.scope!=='selected'||query.agents.length>0;
- const key=JSON.stringify([account.user_id,account.revision,from,to,selected,queryKey,offset,attempt]);
+ const key=JSON.stringify([account.user_id,account.revision,from,to,selected,queryKey,offset]);
  const data=report?.key===key?report.data:undefined;
  const agentOptions=choices?.revision===account.revision&&choices.user===account.user_id?choices.rows:[];
  useEffect(()=>{
@@ -55,7 +56,12 @@ export default function ReportsWorkspace(){
    setReport(previous=>({key,data:offset>0&&!next.series&&previous?.data.series?{...next,series:previous.data.series}:next}));
   });
   return()=>controller.abort();
- },[account.revision,account.user_id,selected,scoped,from,to,queryKey,offset,ready,tab,key]);
+ },[account.revision,account.user_id,selected,scoped,from,to,queryKey,offset,ready,tab,key,attempt]);
+ useEffect(()=>{
+  const refresh=()=>setAttempt(value=>value+1);
+  window.addEventListener('oomniah:records-changed',refresh);
+  return()=>window.removeEventListener('oomniah:records-changed',refresh);
+ },[]);
  useEffect(()=>()=>{activeDownload.current?.abort();},[]);
  async function download(format:ReportFormat){
   if(!data||activeDownload.current)return;
@@ -108,11 +114,13 @@ export default function ReportsWorkspace(){
  const summary=data&&selected?reportPresentation(data,selected,query):undefined;
  const rows=data?.rows.slice(0,pageSize),links=rows?.map(destination),linked=links?.some(Boolean);
  return <section className="reports-workspace om-reports" dir="rtl" data-testid="admin08-reports">
-  <header className="ap-page-heading"><div><h1>{tab==='schedule'?'العمليات المجدولة':'التقارير'}</h1></div>
-   {tab==='schedule'?<Button kind="quiet" onClick={()=>setTab('reports')}>العودة إلى التقارير</Button>:
-    canSchedule&&<Button kind="quiet" onClick={()=>setTab('schedule')}><CalendarClock size={17}/> العمليات المجدولة</Button>}
+  <header className="ap-page-heading"><div><h1>{tab==='schedule'?'العمليات المجدولة':tab==='sources'?'تقارير المبيعات':'التقارير'}</h1></div>
+   <div className="ap-actions">{tab!=='reports'?<Button kind="quiet" onClick={()=>setTab('reports')}>العودة إلى التقارير</Button>:<>
+    {account.owner&&<Button kind="quiet" onClick={()=>setTab('sources')}>مصادر الطلبات</Button>}
+    {canSchedule&&<Button kind="quiet" onClick={()=>setTab('schedule')}><CalendarClock size={17}/> العمليات المجدولة</Button>}
+   </>}</div>
   </header>
-  {tab==='schedule'?(canSchedule?<ScheduledOperations/>:<Empty>لا تملك صلاحية الجدولة.</Empty>):selected?<>
+  {tab==='sources'?(account.owner?<OrderSources scope="platform"/>:<Empty>تقرير المصادر متاح للمؤسس.</Empty>):tab==='schedule'?(canSchedule?<ScheduledOperations/>:<Empty>لا تملك صلاحية الجدولة.</Empty>):selected?<>
 
    <Card className="om-report-filters">
     <div className="om-report-filter-grid">
@@ -142,7 +150,8 @@ export default function ReportsWorkspace(){
     </div>
     {exportError&&<p className="ap-error" role="alert">{exportError}</p>}
    </Card>
-   {!ready?<Empty>اختر وكيلاً واحداً أو عدة وكلاء لعرض النتائج.</Empty>:error?<ErrorState message={error} retry={()=>setAttempt(n=>n+1)}/>:!data||!summary?<Loading/>:<>
+   {error&&<ErrorState message={data?'تعذّر التحديث. هذه آخر نتائج الفترة المختارة.':error} retry={()=>setAttempt(n=>n+1)}/>}
+   {!ready?<Empty>اختر وكيلاً واحداً أو عدة وكلاء لعرض النتائج.</Empty>:!data||!summary?(!error&&<Loading/>):<>
     <Card className="om-report-summary">
      <header><BrandLogo width={102} height={35}/><div><h2>{data.title}</h2><p>{summary.scope} · <bdi>{summary.range}</bdi>{query.operation&&' · '+summary.operation}</p></div></header>
      {!!summary.metrics.length&&<div className="om-report-kpis">{summary.metrics.map(({label,value})=><dl key={label}><dt>{label}</dt><dd>{value}</dd></dl>)}</div>}

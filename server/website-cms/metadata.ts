@@ -27,7 +27,7 @@ type PageCopy={heading:string;description:string;body?:string;links:{href:string
 export function applyWebsiteMetadata(html:string,site:EditorialMetadata,pageUrl:string,privateGift=false,copy?:PageCopy){
  const data=site.structured?.map(item=>'<script type="application/ld+json" data-oomnia-seo>'+JSON.stringify(item).replaceAll('<','\\u003c')+'</script>').join('')??'';
  const document=html.replace(/<head>([\s\S]*?)<\/head>/i,(_,old:string)=>{
-  const fields:Record<string,string>={title:site.title,'og:site_name':'أمنية | OOMNIA','og:locale':'ar_IQ','og:title':site.shareTitle||site.title,'twitter:title':site.shareTitle||site.title,
+  const fields:Record<string,string>={title:site.title,'og:type':'website','og:site_name':'أمنية | OOMNIA','og:locale':'ar_IQ','og:title':site.shareTitle||site.title,'twitter:title':site.shareTitle||site.title,
    description:site.description,'og:description':site.shareDescription||site.description,'twitter:description':site.shareDescription||site.description,
   };
   if(privateGift)fields.robots='noindex, nofollow, noarchive';
@@ -43,7 +43,7 @@ export function applyWebsiteMetadata(html:string,site:EditorialMetadata,pageUrl:
   }
   const head=old.replace(/<title>[^<]*<\/title>/i,'').replace(/<link\s+rel="canonical"[^>]*>/gi,'')
    .replace(/<meta\s+(?:name|property)="([^"]+)"[^>]*>/gi,(tag:string,field:string)=>
-    field==='keywords'||Object.hasOwn(fields,field)||site.image&&['og:image:width','og:image:height','og:image:alt'].includes(field)||
+    field==='keywords'||Object.hasOwn(fields,field)||site.image&&/^(?:og|twitter):image(?::|$)/.test(field)||
      privateGift&&(['og:url','twitter:url'].includes(field)||!site.image&&/^(?:og|twitter):image(?::|$)/.test(field))?'':tag);
   return '<head>'+head+'<title>'+escape(site.title)+'</title>'+
    (privateGift?'':'<link rel="canonical" href="'+escape(pageUrl)+'">')+

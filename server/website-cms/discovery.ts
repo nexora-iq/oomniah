@@ -46,6 +46,20 @@ export async function privateWebsiteMetadata(path:string,origin:string,source?:{
  const alias=isShortGiftToken(clean.slice(1));
  const slug=alias?'g':route?.[1],id=alias?clean.slice(1):route?.[2];
  if(!source||!slug||!isGiftPublicToken(id)||!giftThemeCapabilities(slug)&&slug!=='vip'&&slug!=='g')return privateFallback;
+ if(origin===cloudflareSiteOrigin){
+  const neutral={...privateFallback,...approvedShareCover(origin)};
+  try{
+   const response=await fetch(new URL('/rest/v1/rpc/oomniah_gift_share_v1',source.origin),{
+    method:'POST',headers:{apikey:source.key,Authorization:'Bearer '+source.key,'Content-Type':'application/json',Origin:origin},
+    body:JSON.stringify({p_short_id:id,p_route:slug}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(3000),
+   });
+   if(!response.ok)return neutral;
+   const data=await response.json() as {available?:boolean;theme_slug?:string}|null;
+   if(data?.available!==true)return privateFallback;
+   const cover=launchTheme(data.theme_slug)?themeShareImage(data.theme_slug,origin):giftShareArtwork(origin);
+   return {title:giftShareTitle,description:giftShareDescription,shareUrl:new URL(clean,origin).href,...cover};
+  }catch{return neutral;}
+ }
  const vip=slug==='vip';
  try{
   const response=await fetch(new URL('/rest/v1/rpc/'+(vip?'oomniah_read_vip_v1':'oomniah_read_gift_v2'),source.origin),{

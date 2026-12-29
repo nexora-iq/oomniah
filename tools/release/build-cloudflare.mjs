@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { basename, join } from 'node:path';
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cloudflareSiteOrigin, productionSupabaseOrigin } from '../../src/routing/production.ts';
 
 const featureFlags = [
@@ -33,3 +35,24 @@ for (const args of [
 }
 
 rmSync('dist/cloudflare/_redirects', { force: true });
+
+const output = 'dist/cloudflare';
+const shareImages = [
+  'brand/v1/share.jpg', 'official/first-wish/v1/share.jpg',
+  ...readdirSync(join(output, 'official/final-02/share')).filter(name => name.endsWith('.jpg'))
+    .map(name => 'official/final-02/share/' + name),
+  ...readdirSync(join(output, 'official/launch-artwork/v1'), { recursive: true })
+    .map(name => name.replaceAll('\\', '/')).filter(name => name.endsWith('/share.jpg'))
+    .map(name => 'official/launch-artwork/v1/' + name),
+];
+const sharePaths = {};
+for (const source of shareImages) {
+  const bytes = readFileSync(join(output, source));
+  const digest = createHash('sha256').update(bytes).digest('hex').slice(0, 24);
+  const path = `/official/share-assets/${digest}/${basename(source)}`;
+  mkdirSync(join(output, 'official/share-assets', digest), { recursive: true });
+  writeFileSync(join(output, path.slice(1)), bytes);
+  sharePaths['/' + source] = path;
+}
+writeFileSync(join(output, 'pwa/share-artwork.json'), JSON.stringify(sharePaths));
+appendFileSync(join(output, '_headers'), '\n/official/share-assets/*\n  Cache-Control: public, max-age=31536000, immutable\n');
