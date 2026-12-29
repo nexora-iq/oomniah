@@ -25,7 +25,7 @@ export default function ScreenHeroPreview({content,data,revision}:{content:SiteC
   const now=Date.parse(data.now),controller=new AbortController(),urls:string[]=[];
   setError(false);setLoaded(false);
   const publishedRows=(content.editorial?.ads??[]).filter(row=>row.placement==='home'&&row.visible&&row.state==='published'&&Date.parse(row.starts)<=now&&Date.parse(row.ends)>now)
-   .toSorted((a,b)=>b.priority-a.priority).slice(0,6);
+   .sort((a,b)=>b.priority-a.priority).slice(0,6);
   const rows=section?(publishedRows.length?publishedRows:section.image?[{id:'screen-image',asset:section.image,media:'image' as const,alt:section.alt}]:[]):[];
   void Promise.all(rows.map(async(row)=>{
    try{

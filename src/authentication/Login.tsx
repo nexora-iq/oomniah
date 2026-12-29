@@ -19,7 +19,7 @@ export default function Login(){
   const path=destination(c);
   if(!path)return;
   if(explicit.current&&c.user_id&&(c.kind==='owner'||c.kind==='agent'))markWorkspaceSignIn(c.user_id);
-  const returnToSales=c.surfaces?.includes('sales')&&typeof next==='string'&&/^\/workspace\/sales\/(create|paid|free|studio)(\?draft=[a-f0-9-]{36})?$/i.test(next);
+  const returnToSales=c.surfaces?.includes('sales')&&typeof next==='string'&&/^\/workspace\/sales\/(drafts|(?:create|paid|free|studio)(?:\?draft=[a-f0-9-]{36})?)$/i.test(next);
   navigate(returnToSales?next:path,{replace:true});
  },[navigate,next]);
  const [restoreAttempt,setRestoreAttempt]=useState(0),[restoreFailed,setRestoreFailed]=useState(false);

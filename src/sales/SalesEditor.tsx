@@ -57,7 +57,7 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
  const store=(attemptKind:SalesKind,id?:string)=>intentStore(sessionStorage,'oomniah:sales:'+user+':'+attemptKind+(id?':draft:'+id:''));
  const deliveryStore=useRef<ReturnType<typeof intentStore>>(undefined);
  const markQrSaved=useCallback(()=>{setQrSaved(true);deliveryStore.current?.markDelivered();setPending(false);},[]);
- const appliedWallets=(context?.wallets??[]).filter(wallet=>salesMethods.includes(wallet.method)).toSorted((a,b)=>salesMethods.indexOf(a.method)-salesMethods.indexOf(b.method));
+ const appliedWallets=(context?.wallets??[]).filter(wallet=>salesMethods.includes(wallet.method)).sort((a,b)=>salesMethods.indexOf(a.method)-salesMethods.indexOf(b.method));
  const selectedWallet=appliedWallets.find(item=>item.id===wallet);
  const selected=context?.themes.find(x=>x.id===form.theme_id),cap=giftThemeCapabilities(selected?.slug??editing?.theme_slug);
  const snapshot:SalesDraft={kind,form,music,qr,qrDesign,couponCode,couponApplied:!!coupon,customer,channels,wallet,paidPlan:kind==='studio'?paidPlan.current:form.duration_type};
