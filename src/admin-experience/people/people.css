@@ -25,6 +25,23 @@
 .adm-agent-invite-dialog .ap-dialog-footer{padding:10px 16px 14px;border-block-start:1px solid var(--ap-line,#eedce2)}
 .adm-agent-invite-dialog input:not([readonly]){border:1px solid var(--ap-line,#d4bdc6);background:var(--ap-field,#fcf8fa)}
 .adm-agent-invite-dialog input:focus-visible{outline:2px solid var(--ap-red,#d71932);outline-offset:2px}
+.adm-agent-invite-dialog .ap-form{display:grid;gap:14px}
+.adm-agent-invite-dialog .ap-form>button[type=submit]{width:100%}
+.enrollment-invite-shares{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.enrollment-invite-shares output{display:grid;place-items:center;min-height:44px;border:1px solid var(--ap-line,#eedce2);border-radius:8px;background:var(--ap-field,#fcf8fa);font-weight:750}
+.enrollment-review>header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.enrollment-review>header h3,.enrollment-review h4{margin:0}
+.enrollment-review>section{border-block-start:1px solid var(--ap-line,#eedce2);padding-block-start:14px}
+.enrollment-review-note{background:var(--ap-field,#fcf8fa);padding:10px 14px;border-radius:8px;margin:0}
+.enrollment-review-facts,.enrollment-review-docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.enrollment-review-facts dt,.enrollment-review-docs small{font-size:.85em;color:var(--ap-muted,#79616b)}
+.enrollment-review-facts dd{margin:2px 0;font-weight:700;overflow-wrap:anywhere}
+.enrollment-review-docs .ap-button{display:grid;grid-template-columns:auto 1fr;justify-items:start;text-align:start;min-height:75px;white-space:normal}
+.enrollment-review-docs .ap-button small{grid-column:2}
+.enrollment-review-decisions{position:sticky;bottom:-1px;z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 0 max(12px,env(safe-area-inset-bottom));border-block-start:1px solid var(--ap-line,#eedce2);background:var(--ap-surface,#fff)}
+.enrollment-correction-options{min-width:0;border:1px solid var(--ap-line,#eedce2);border-radius:8px}
+.enrollment-review-media,.enrollment-review-pdf{display:block;width:100%;max-height:72dvh;object-fit:contain}
+.enrollment-review-pdf{height:72dvh;border:0}
 .adm-dialog.adm-agent-review-dialog>.ap-dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain}
 .adm-agent-review-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
 .adm-agent-review-dialog>header,.adm-agent-review-dialog>footer{flex:none}

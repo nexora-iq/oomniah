@@ -4,6 +4,16 @@ export interface AgentApi { call<T=any>(path:string,data?:unknown,options?:{body
 export const onboardingEnabled=import.meta.env.VITE_AGENT_ONBOARDING_ENABLED==='true';
 export class AgentApiError extends Error {code:string;constructor(message:string,code='REQUEST_FAILED'){super(message);this.code=code;}}
 const messages:Record<string,string>={INVALID_IRAQI_PHONE:invalidIraqiPhone,DUPLICATE_IRAQI_PHONE:duplicateIraqiPhone,AUTH_PASSWORD_INVALID:'اختر كلمة مرور بين 12 و72 بايت وأعد تأكيدها.',
+ ENROLLMENT_SESSION_REQUIRED:'انتهت جلسة التحقق. افتح رابط الدعوة وأكّد البريد مجدداً.',
+ ENROLLMENT_CODE_INVALID:'الرمز غير صحيح أو انتهت صلاحيته. راجعه أو اطلب رمزاً جديداً.',
+ ENROLLMENT_CODE_COOLDOWN:'انتظر دقيقة من آخر إرسال ثم اطلب الرمز مجدداً.',
+ ENROLLMENT_AGE_NOT_ELIGIBLE:'التسجيل غير متاح لتاريخ الميلاد المدخل بموجب شروط الأهلية الحالية.',
+ ENROLLMENT_PASSWORD_INVALID:'استخدم 12 حرفاً على الأقل مع حرف ورقم ورمز، ثم أكّد كلمة المرور.',
+ ORIGINAL_INVITE_REQUIRED:'استخدم رابط الدعوة الأصلي المحفوظ لدى صاحب الطلب.',
+ ENROLLMENT_EVIDENCE_NOT_VIEWED:'افتح معاينة كل مستمسك لم يُعتمد بعد قبل تسجيل الموافقة.',
+ ENROLLMENT_REVIEW_INCOMPLETE:'المراجعة غير جاهزة. حدّث حالة الطلب وتحقّق من المتطلبات.',
+ ENROLLMENT_CORRECTION_SCOPE:'حدّد حقلاً أو مستمسكاً حالياً للتصحيح.',
+ INVALID_REGISTRATION:'تحقّق من الاسم الثلاثي ورقم الهاتف والبيانات المطلوبة.',
  ISSUING_CONTEXT_REVIEW_REQUIRED:'تعذر تحديد جهة الإصدار المعتمدة. يلزم مراجعة إعدادات الحساب قبل المتابعة.',
  RECOVERY_ISSUE_IN_PROGRESS:'يجري إصدار الرابط أو استخدامه الآن. أعد المحاولة بعد قليل.',
  RECOVERY_VERIFICATION_REQUIRED:'تعذرت مطابقة الحساب المسجل أو لا تتوفر الصلاحية لإصدار الرابط.',
@@ -67,7 +77,7 @@ export const agentApi:AgentApi={async call(path,data,options){
   (endpoint.origin!==location.origin&&(endpoint.protocol!=='https:'||!/^([a-z]{20})\.supabase\.co$/.test(endpoint.hostname)||endpoint.hostname==='oqrjziudqmjkvgxydwwc.supabase.co')))
   throw new AgentApiError(messages.ONBOARDING_NOT_CONFIGURED);
  const headers:Record<string,string>={};
- if(!['/invite/open','/preaccount/','/guardian/'].some(route=>path.startsWith(route))){
+ if(!['/invite/open','/preaccount/','/guardian/','/enrollment/'].some(route=>path.startsWith(route))){
   const {data:{session}}=await supabase.auth.getSession();
   if(session)headers.Authorization='Bearer '+session.access_token;
  }

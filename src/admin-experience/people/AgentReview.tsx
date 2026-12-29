@@ -11,6 +11,7 @@ import GuardianElectronicRequest,{type GuardianCase} from './GuardianElectronicR
 import PreaccountApproval from './PreaccountApproval';
 import PreaccountResumeAction from './PreaccountResumeAction';
 import AdminSelect from '../AdminSelect';
+import EnrollmentReview from './EnrollmentReview';
 
 export type Doc={id:string;kind:string;document_version:number;review_state:string;replacement_required:boolean;is_current?:boolean;uploaded_at?:string;reviewed_at?:string;reviewer_name?:string};
 export type Application={
@@ -110,6 +111,9 @@ export default function AgentReview({application,onChanged,compact=false,mode='a
  }
 
  if(data?.status_only)return <Card><h3>{data.full_name}</h3><p>{states[data.state]??'قيد الإكمال'}</p></Card>;
+ if(data&&!data.user_id&&authority.owner&&mode==='all'){
+  return <EnrollmentReview key={data.id} data={data} reload={()=>setRetry(value=>value+1)} onChanged={onChanged}/>;
+ }
  const pending=data&&finalReview.includes(data.state);
  const minors=data&&data.age<18;
  const consentReady=data&&minors&&data.minor_mechanism?.approved

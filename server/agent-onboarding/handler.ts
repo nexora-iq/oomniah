@@ -5,6 +5,7 @@ import{validAccountPassword}from'../../src/authentication/passwordPolicy.ts';
 import{validateGuardianVideo,MAX_GUARDIAN_VIDEO_BYTES}from'./video.ts';
 import {digest,keyedHash,seal,unseal,token,readBounded,validateDocument,MAX_DOCUMENT_BYTES} from './security.ts';
 import type { IdentityAdapter } from './provider.ts';
+import {enrollmentRoute} from './enrollment.ts';
 
 export interface Actor { id:string;email:string;emailVerified:boolean;aal2:boolean }
 export interface Dependencies {
@@ -12,11 +13,12 @@ export interface Dependencies {
   actor(request:Request):Promise<Actor|null>;
   rpc(action:string,actor:string|null,data?:any,request?:Request):Promise<any>;
   reviewRpc?(request:Request,action:string,data?:any):Promise<any>;
-  auth:{create(email:string,password:string,registrationId:string,kind?:'staff'):Promise<string>;resend(email:string,kind?:'staff'):Promise<void>;
+  auth:{create(email:string,password:string,registrationId:string,kind?:'staff'|'verified-agent'):Promise<string>;resend(email:string,kind?:'staff'):Promise<void>;
     recoveryHash(userId:string):Promise<string>;reset(hash:string,password:string,expectedUserId:string,recoveryId:string):Promise<string>};
   storage:{upload(path:string,bytes:Uint8Array,mime?:string):Promise<void>;remove(path:string):Promise<void>;sign(path:string,seconds:number):Promise<string>};
   mailLink?(email:string,link:string,kind:'setup'|'guardian'):Promise<void>;
   mailGuardianCode?(email:string,code:string):Promise<void>;
+  mailEnrollmentCode?(email:string,code:string):Promise<void>;
   captcha(token:string,action:string):Promise<boolean>;identity:IdentityAdapter;
 }
 const genericRecovery={message:'تم إرسال طلبك للإدارة والدعم الفني، وسيتم التواصل معك قريباً'};
@@ -46,6 +48,8 @@ export function createAgentHandler(d:Dependencies) {
     const local=await rpc('rate',null,{action,bucket:await keyedHash(d.rateKey,action+':'+identity)});
     if(!global.allowed||!local.allowed)throw new Error('RATE_LIMITED');
    };
+   if(path.startsWith('/enrollment/')||path.startsWith('/admin/enrollment/'))
+    return await enrollmentRoute({path,request,deps:d,actor,agentOrigin,json,reply,rate,human,rpc});
    const recoveryId=(value:unknown)=>{
     if(typeof value!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value))throw new Error('INVALID_RECOVERY_ID');
     return value;
