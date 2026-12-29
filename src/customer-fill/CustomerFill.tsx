@@ -83,6 +83,12 @@ function FillForm({token}:{token:string}){
  function apply(reply:FillReply){
   const url=giftHref(reply);
   if(url){retireFillCapability(token);clearDraft();setReceipt(reply as Receipt);setHref(url);setState('issued');setError('');return;}
+  if(reply.state==='processing'||reply.state==='publication_busy'){
+   setPublishPending(true);setError('');
+   setNote(reply.state==='processing'?'يجري تجهيز الهدية. سيظهر الرابط النهائي فور اكتمال الإصدار.':'يجري التحقق من محاولة الاعتماد. تبقى تفاصيل التعبئة محفوظة.');
+   if(!quote)setState('processing');
+   return;
+  }
   if(reply.state==='saved'&&'submitted' in reply&&reply.submitted){clearDraft();setError('');setState('submitted');return;}
   if(reply.state==='ready'&&'quote' in reply&&reply.quote){
    setQuote(reply.quote);setState('ready');
@@ -162,23 +168,26 @@ function FillForm({token}:{token:string}){
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[savedContent,state,token,draftTick,draftProblem,busy,savedComplete,publishPending]);
  useEffect(()=>{
-  if(!['ready','disabled','submitted','retry'].includes(state)||!token)return;
+  if(!['ready','disabled','submitted','retry','processing'].includes(state)||!token)return;
   let live=true,checking=false,lastCheck=0;
   const check=(resume=false)=>{
-   if(document.hidden||!navigator.onLine||pending.current||savingDraft.current||checking||(!resume&&Date.now()-lastCheck<15000))return;
+   if(document.hidden||!navigator.onLine||pending.current||savingDraft.current||checking||
+     (!resume&&Date.now()-lastCheck<(publishPending?3000:15000)))return;
    checking=true;lastCheck=Date.now();
    const lookup=state==='ready'&&!publishPending?fillRequest(token,'status'):fillState(token);
    void lookup.then(result=>{
     if(!live||pending.current||savingDraft.current||['retry','limited'].includes(result.state))return;
     if(publishPending&&result.state==='ready'){
      setPublishPending(false);
-     setNote('لا يزال الطلب مفتوحاً. يمكنك اعتماد التعبئة نفسها.');
+     setNote('لم يكتمل الإصدار. محفوظاتك جاهزة، ويمكنك إعادة اعتماد الطلب نفسه.');
+    }else if(publishPending&&!['processing','publication_busy'].includes(result.state)){
+     setPublishPending(false);
     }
     setError('');apply(result);
    }).catch(()=>{}).finally(()=>{checking=false;});
   };
   const focus=()=>check(),online=()=>check(true);
-  const timer=setInterval(focus,45000);
+  const timer=setInterval(focus,publishPending?4000:45000);
   window.addEventListener('focus',focus);window.addEventListener('online',online);
   return()=>{live=false;clearInterval(timer);window.removeEventListener('focus',focus);window.removeEventListener('online',online);};
  // Check the existing capability without discarding in-progress edits.
@@ -270,6 +279,7 @@ function FillForm({token}:{token:string}){
   if(publishPending||pendingUploads.length)return;
   await perform(async()=>{
    setSubmitting(true);
+   if(autoDelivery)setNote('يجري تجهيز صور الهدية. سيظهر الرابط هنا عند اكتمال الإصدار.');
    try{
    const input={...fields,photo_ids:photos.map(d=>d.id),song_id:music?null:song?.id??null,
     ...(autoDelivery?{_auto_delivery:true}:{_submit_for_review:true}),
@@ -277,17 +287,19 @@ function FillForm({token}:{token:string}){
    const reply=await fillRequest(token,'publish',savedComplete?{_auto_delivery:true}:input)
     .catch(failure=>({state:fillFailureState(failure)}));
    if(reply.state==='retry'){
-    setPublishPending(true);setError('تعذّر تأكيد نتيجة الإرسال. سنتحقق من الطلب نفسه.');
+    setPublishPending(true);setNote('يجري التحقق من نتيجة الاعتماد على الطلب نفسه.');
     await recoverPublish();
-   }else apply(reply);
+   }else{
+    setNote('');apply(reply);
+   }
    }finally{setSubmitting(false);}
   });
  }
  async function recoverPublish(){
   const result=await fillState(token);
   if(result.state==='ready'){
-   setPublishPending(false);setError('');setNote('لا يزال الطلب مفتوحاً. يمكنك اعتماد التعبئة نفسها.');
-  }else if(!['retry','limited'].includes(result.state)){
+   setPublishPending(false);setError('');setNote('لم يكتمل الإصدار. محفوظاتك جاهزة، ويمكنك إعادة اعتماد الطلب نفسه.');
+  }else if(!['retry','limited','processing','publication_busy'].includes(result.state)){
    setPublishPending(false);
   }
   apply(result);
@@ -308,7 +320,7 @@ function FillForm({token}:{token:string}){
  return <main dir="rtl" className="aw-preview aw-operational aw-customer-fill"><div className="aw-customer-container">
   <header className="aw-customer-heading"><BrandLogo  alt="أمنية"/><span className="aw-kicker">اللمسة الأخيرة منك</span><h1>خلّي الهدية تحكي شعورك</h1><p>الأسماء والكلمات والصور… التفاصيل اللي تجعلها هديتك.</p></header>
   {error&&<p role="alert" className="aw-alert">{error}</p>}{note&&<p role="status" className="aw-feedback">{note}</p>}
-  {state==='ready'&&publishPending&&<button className="aw-button aw-secondary" type="button" disabled={busy}
+  {['ready','processing'].includes(state)&&publishPending&&<button className="aw-button aw-secondary" type="button" disabled={busy}
    onClick={()=>void perform(recoverPublish)}><RefreshCw/>التحقق من نتيجة الإرسال</button>}
   {state==='loading'&&<WorkspaceSkeleton/>}{!href&&hasFillRecovery(token)&&<button className="aw-button aw-secondary" disabled={busy} onClick={()=>void perform(async()=>apply(await fillRequest(token,'recover')))}>استعادة نتيجة محاولتك السابقة</button>}
   {state==='submitted'&&<section className="aw-card aw-fill-result" role="status"><CheckCircle2/><h2>تم إرسال تفاصيل الهدية</h2><p>وصلت معلوماتك إلى الجهة التي أرسلت الرابط لمراجعتها وإصدار الهدية.</p><button className="aw-button aw-secondary" type="button" disabled={busy} onClick={()=>void perform(async()=>apply(await fillState(token)))}><RefreshCw/>التحقق من حالة الطلب</button></section>}

@@ -58,7 +58,8 @@ export async function fillRequest(token:string,operation:string,input?:Record<st
    });
   }
   return reply as FillReply;
- },operation==='preview-media'?12000:safeReads.has(operation)?10500:media?45000:25000);
+ },operation==='publish'&&input?._auto_delivery===true?70000:
+   operation==='preview-media'?12000:safeReads.has(operation)?10500:media?45000:25000);
  return safeReads.has(operation)?retryRead(send,{delays:[550]}):send();
 }
 export async function fillState(token:string){const r=await fillRequest(token,'delivery');return r.state==='missing'?fillRequest(token,'status'):r;}
