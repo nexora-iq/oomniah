@@ -6,6 +6,7 @@ import{validateGuardianVideo,MAX_GUARDIAN_VIDEO_BYTES}from'./video.ts';
 import {digest,keyedHash,seal,unseal,token,readBounded,validateDocument,MAX_DOCUMENT_BYTES} from './security.ts';
 import type { IdentityAdapter } from './provider.ts';
 import {enrollmentRoute} from './enrollment.ts';
+import {requestFailure} from '../../src/shared/requestReliability.ts';
 
 export interface Actor { id:string;email:string;emailVerified:boolean;aal2:boolean }
 export interface Dependencies {
@@ -369,9 +370,12 @@ export function createAgentHandler(d:Dependencies) {
    }
    return reply({error:'NOT_FOUND'},404);
   }catch(e){
+   if(requestFailure(e).kind==='temporary')return reply({error:'AUTH_BACKEND_UNAVAILABLE'},503);
    const code=e instanceof Error?e.message:'REQUEST_FAILED';
    const safe=code===invalidIraqiPhone?'INVALID_IRAQI_PHONE':code===duplicateIraqiPhone?'DUPLICATE_IRAQI_PHONE':/^[A-Z][A-Z0-9_]{1,80}$/.test(code)?code:'REQUEST_FAILED';
-   return reply({error:safe},safe==='RATE_LIMITED'?429:safe.includes('CONFIGURATION')?503:400);
+   if(safe==='RATE_LIMITED')return Response.json({error:safe},{status:429,headers:{...headers,'Retry-After':'2'}});
+   return reply({error:safe},safe.includes('CONFIGURATION')||safe==='AUTH_BACKEND_UNAVAILABLE'?503:
+    safe==='LOGIN_REQUIRED'?401:safe==='AUTH_SESSION_REQUIRED'||safe==='AUTHORITY_DENIED'?403:400);
   }
  };
 }

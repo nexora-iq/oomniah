@@ -1,5 +1,6 @@
 import {invalidIraqiPhone,duplicateIraqiPhone} from '../shared/contactValidation';
 import { supabase } from '../supabase';
+import {boundedRequest,readFailureMessage,retryAfterSeconds,retryRead} from '../shared/requestReliability';
 export interface AgentApi { call<T=any>(path:string,data?:unknown,options?:{body?:Blob;kind?:string;capability?:string;mime?:string;response?:'blob'}):Promise<T> }
 export const onboardingEnabled=import.meta.env.VITE_AGENT_ONBOARDING_ENABLED==='true';
 export class AgentApiError extends Error {code:string;constructor(message:string,code='REQUEST_FAILED'){super(message);this.code=code;}}
@@ -70,6 +71,7 @@ const messages:Record<string,string>={INVALID_IRAQI_PHONE:invalidIraqiPhone,DUPL
  RECOVERY_LINK_UNAVAILABLE:'رابط الاسترجاع منتهٍ أو استُخدم. اطلب رابطاً جديداً من الدعم.',
  REGISTRATION_REQUIRES_SUPPORT:'تعذر تأكيد إنشاء الحساب. لا تكرر التسجيل ببريد آخر؛ تواصل مع الإدارة.',
 };
+const safeReads=new Set(['/enrollment/open','/enrollment/age','/enrollment/status','/admin/enrollment/status','/admin/application/details','/admin/invites','/me']);
 export const agentApi:AgentApi={async call(path,data,options){
  if(!onboardingEnabled)throw new AgentApiError(messages.ONBOARDING_NOT_CONFIGURED);
  const endpoint=new URL(import.meta.env.VITE_AGENT_ONBOARDING_API_URL||'/functions/v1/agent-onboarding',location.origin);
@@ -78,16 +80,28 @@ export const agentApi:AgentApi={async call(path,data,options){
   throw new AgentApiError(messages.ONBOARDING_NOT_CONFIGURED);
  const headers:Record<string,string>={};
  if(!['/invite/open','/preaccount/','/guardian/','/enrollment/'].some(route=>path.startsWith(route))){
-  const {data:{session}}=await supabase.auth.getSession();
+  const {data:{session},error}=await supabase.auth.getSession();
+  if(error)throw error;
   if(session)headers.Authorization='Bearer '+session.access_token;
  }
  if(options?.body){headers['Content-Type']=options.mime||'image/png';headers['x-document-kind']=options.kind||'';if(options.capability)headers['x-application-token']=options.capability;}else headers['Content-Type']='application/json';
  if(options?.response==='blob')headers.Accept='application/octet-stream';
- const response=await fetch(endpoint.href+path,{method:data!==undefined||options?.body?'POST':'GET',headers,
-  body:options?.body||(data!==undefined?JSON.stringify(data):undefined),cache:'no-store',referrerPolicy:'no-referrer'});
- if(response.ok&&options?.response==='blob')return response.blob();
- const result=await response.json().catch(()=>({error:'ONBOARDING_NOT_CONFIGURED'}));
- if(!response.ok)throw new AgentApiError(messages[result.error]||'تعذر إكمال الطلب بأمان. تحقق من البيانات والصلاحية ثم حاول مجدداً.',result.error);return result;
+ const send=()=>boundedRequest(async signal=>{
+  const response=await fetch(endpoint.href+path,{method:data!==undefined||options?.body?'POST':'GET',headers,
+   body:options?.body||(data!==undefined?JSON.stringify(data):undefined),cache:'no-store',referrerPolicy:'no-referrer',signal});
+  if(response.ok&&options?.response==='blob')return response.blob();
+  const result=await response.json().catch(()=>null);
+  if(!response.ok||!result){
+   const detail={status:response.ok?502:response.status,code:result?.error,retryAfter:retryAfterSeconds(response.headers.get('Retry-After'))};
+   throw Object.assign(new AgentApiError(messages[detail.code]||readFailureMessage(detail)||'تعذر إكمال الطلب. تحقق من البيانات ثم أعد المحاولة.',detail.code),detail);
+  }
+  return result;
+ },options?.body||options?.response==='blob'?45000:safeReads.has(path)?12000:25000);
+ try{return await (safeReads.has(path)?retryRead(send,{delays:[550]}):send());}
+ catch(error){
+  if(error instanceof AgentApiError)throw error;
+  throw new AgentApiError(readFailureMessage(error)||'تعذر الاتصال بالخدمة. حاول مجدداً.');
+ }
 }};
 export const documentLabels:Record<string,string>={agent_identity_front:'هوية الوكيل — الوجه الأمامي',agent_identity_back:'هوية الوكيل — الوجه الخلفي',agent_additional_proof:'مستمسك إضافي للنظام A',guardian_identity_front:'هوية ولي الأمر — الوجه الأمامي',guardian_identity_back:'هوية ولي الأمر — الوجه الخلفي',guardian_consent_video:'فيديو موافقة ولي الأمر'};
 export const guardianEvidenceLabels={relationship_proof:'دليل الولاية أو الوصاية',official_permission:'الإذن الرسمي المطلوب',formal_signature:'المحرر أو التوقيع المطلوب قانونيًا'};

@@ -1,4 +1,5 @@
 import {readBounded,validateDocument} from '../accounting/fileSecurity.ts';
+import {requestFailure} from '../../src/shared/requestReliability.ts';
 
 export type FillOperation='status'|'publish'|'prepare'|'upload'|'remove'|'recover'|'save'|'delivery';
 export interface FillDependencies{
@@ -37,7 +38,7 @@ export function createFillHandler(deps:FillDependencies){
   if(request.method!=='POST'||!actions.has(action))return response({state:'missing'},404);
   const now=Date.now();
   if(now>=resetAt){resetAt=now+1000;requests=0;}
-  if(++requests>100)return response({state:'limited'},429);
+  if(++requests>100)return Response.json({state:'limited'},{status:429,headers:{...headers,'Retry-After':'1'}});
   const match=request.headers.get('Authorization')?.match(action==='delivery'?/^Delivery ([0-9a-f-]{36})\.([a-f0-9]{64})$/:action==='recover'?/^Receipt ([0-9a-f-]{36})\.([a-f0-9]{64})$/:/^Fill ([0-9a-f-]{36})\.([a-f0-9]{64})$/);
   if(!match||!uuid.test(match[1]))return response({state:'missing'},404);
   const [_,id,token]=match;
@@ -66,6 +67,10 @@ export function createFillHandler(deps:FillDependencies){
    }
    const result=await deps.dispatch(id,hash,action,input,base64);
    return outcome(result);
-  }catch{return response({state:'retry'},503);}
+  }catch(failure){
+   const problem=requestFailure(failure);
+   if(problem.kind==='limited')return Response.json({state:'limited'},{status:429,headers:{...headers,'Retry-After':'2'}});
+   return response({state:'retry'},503);
+  }
  };
 }

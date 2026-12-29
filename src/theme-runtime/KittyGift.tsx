@@ -58,10 +58,11 @@ function KittyRuntime({ shortId, preview = false, images,afterOpen,previewAssets
   const {portFor}=entry;
 
   useEffect(() => {
-    const restore = (event: PageTransitionEvent) => { if (event.persisted) location.reload(); };
+    if(preview)return;
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) setCycle(value=>value+1); };
     window.addEventListener('pageshow', restore);
     return () => window.removeEventListener('pageshow', restore);
-  }, []);
+  }, [preview,setCycle]);
 
   const sendGift = useCallback(() => {
     if (!gift) return;

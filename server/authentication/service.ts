@@ -3,6 +3,7 @@ import {gatewayTargetAllowed} from '../runtime/target.ts';
 import {isOwnerReviewSupabaseOrigin} from '../../src/development/local-supabase.ts';
 import {brevoMailer,type AuthMailer,type AuthPurpose} from './mail.ts';
 import {productionSmtpMailer} from './smtp.mjs';
+import {boundedRequest,requestFailure} from '../../src/shared/requestReliability.ts';
 
 type Env=(key:string)=>string|undefined;
 export type AuthContext={user_id?:string;kind?:'owner'|'staff'|'agent';status?:string;complete:boolean;reason?:string;email_verified?:boolean;requires_mfa?:boolean;native_aal?:string;surfaces?:string[]};
@@ -12,7 +13,9 @@ const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const options={auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}};
 const safe=(error:unknown)=>error instanceof Error&&/^AUTH_[A-Z0-9_]{2,70}$/.test(error.message)?error.message:'AUTH_REQUEST_FAILED';
 function data<T>(result:{data:T;error:unknown}):T{if(result.error)throw new AuthFailure('AUTH_REQUEST_FAILED',403);return result.data;}
-const rejectedSessionCodes=new Set(['AUTH_LOGIN_REQUIRED','AUTH_SESSION_REVOKED','PGRST301','PGRST303']);
+const rejectedSessionCodes=new Set(['AUTH_LOGIN_REQUIRED','AUTH_SESSION_REVOKED']);
+const expiredBearerCodes=new Set(['PGRST301','PGRST303']);
+const authFetch:typeof fetch=(input,init)=>boundedRequest(signal=>fetch(input,{...init,signal}),9500,init?.signal??undefined);
 export function randomCode(){const bytes=new Uint32Array(1);do{crypto.getRandomValues(bytes);}while(bytes[0]>=4294000000);return String(bytes[0]%1000000).padStart(6,'0');}
 export async function mac(secret:string,parts:string[]){
  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
@@ -27,11 +30,16 @@ export function authenticationService(env:Env,override?:AuthMailer){
  const mail=override??(env('AUTH_ENVIRONMENT')==='approved-production'
   ?productionSmtpMailer(env)
   :brevoMailer(env('BREVO_API_KEY')??'',env('AUTH_EMAIL_BRAND_ORIGIN')??env('AUTH_WEB_ORIGIN')));
- const client=(token=anon)=>createClient(base,anon,{...options,global:{headers:{Authorization:'Bearer '+token}}});
- const admin=()=>createClient(base,service,options);
+ const client=(token=anon)=>createClient(base,anon,{...options,global:{fetch:authFetch,headers:{Authorization:'Bearer '+token}}});
+ const admin=()=>createClient(base,service,{...options,global:{fetch:authFetch}});
  async function command(actor:AuthActor,action:string,input:Record<string,unknown>){
   const result=await admin().rpc('oomniah_auth_service_v1',{p_action:action,p_actor:actor.id,p_session:actor.session,p_input:input});
-  if(result.error)throw new AuthFailure('AUTH_REQUEST_FAILED',403);
+  if(result.error){
+   const problem=requestFailure({...result.error,status:result.status});
+   if(problem.kind==='limited')throw new AuthFailure('AUTH_RATE_LIMITED',429,2);
+   if(problem.kind==='temporary')throw new AuthFailure('AUTH_BACKEND_UNAVAILABLE',503);
+   throw new AuthFailure('AUTH_REQUEST_FAILED',403);
+  }
   if(result.data?.error)throw new AuthFailure(result.data.error,result.data.error==='AUTH_RATE_LIMITED'||result.data.error==='AUTH_RESEND_WAIT'?429:403,result.data.retry_after);
   return result.data;
  }
@@ -41,8 +49,9 @@ export function authenticationService(env:Env,override?:AuthMailer){
   if(!bearer)throw new AuthFailure('AUTH_LOGIN_REQUIRED',401);
   const c=client(bearer),u=await c.auth.getUser(bearer);
   if(u.error){
-   if(u.error.name==='AuthRetryableFetchError'||!u.error.status||u.error.status===408||u.error.status===429||u.error.status>=500)
-    throw new AuthFailure('AUTH_BACKEND_UNAVAILABLE',503);
+   const problem=requestFailure(u.error);
+   if(problem.kind==='limited')throw new AuthFailure('AUTH_RATE_LIMITED',429,2);
+   if(problem.kind==='temporary'||!u.error.status)throw new AuthFailure('AUTH_BACKEND_UNAVAILABLE',503);
    throw new AuthFailure('AUTH_LOGIN_REQUIRED',401);
   }
   if(!u.data.user?.id||!u.data.user.email)throw new AuthFailure('AUTH_LOGIN_REQUIRED',401);
@@ -51,6 +60,8 @@ export function authenticationService(env:Env,override?:AuthMailer){
   if(!uuid.test(session))throw new AuthFailure('AUTH_SESSION_REVOKED',401);
   const context=await c.rpc('oomniah_auth_session_v1');
   if(context.error){
+   if(context.status===429)throw new AuthFailure('AUTH_RATE_LIMITED',429,2);
+   if(expiredBearerCodes.has(context.error.code))throw new AuthFailure('AUTH_BEARER_STALE',401);
    if(rejectedSessionCodes.has(context.error.code)||rejectedSessionCodes.has(context.error.message))throw new AuthFailure('AUTH_SESSION_REVOKED',401);
    throw new AuthFailure('AUTH_BACKEND_UNAVAILABLE',503);
   }

@@ -72,6 +72,7 @@ export default function AgentEnrollment({token,api}:{token:string;api:AgentApi})
   let active=true;
   void (async()=>{
    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+   if(!active)return;
    const key='oomniah:enrollment:'+Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
    const browser=stored(key+':browser')||browserSecret();
    remember(key+':browser',browser);

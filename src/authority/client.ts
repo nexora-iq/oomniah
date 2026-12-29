@@ -3,6 +3,7 @@ import {supabase} from '../supabase';
 import {dynamicPricingEnabled} from '../pricing/feature';
 import {AuthorityError,createAuthorityApi,parseContext,type AuthorityContext} from './api';
 import {supabaseRpcRequest} from '../supabase';
+import {retryAfterSeconds} from '../shared/requestReliability';
 export const authorityEnabled=import.meta.env.VITE_AUTHORITY_V2_ENABLED==='true';
 export const authorityApi=createAuthorityApi(supabase,authorityEnabled);
 export async function verifyAuthority(accessToken:string,signal:AbortSignal){
@@ -11,7 +12,9 @@ export async function verifyAuthority(accessToken:string,signal:AbortSignal){
  const result=await response.json().catch(()=>null);
  if(!response.ok){
   const code=/^AUTH(?:ORITY)?_[A-Z_]+$/.test(result?.message)?result.message:result?.code;
-  throw Object.assign(new AuthorityError(code||'AUTHORITY_REQUEST_FAILED'),{status:response.status});
+  throw Object.assign(new AuthorityError(code||'AUTHORITY_REQUEST_FAILED'),{
+   status:response.status,retryAfter:retryAfterSeconds(response.headers.get('Retry-After')),
+  });
  }
  return parseContext(result);
 }

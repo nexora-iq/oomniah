@@ -7,7 +7,7 @@ import {Link} from 'react-router-dom';
 import {giftThemeCapabilities} from '../theme-management/definitions';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {prepareDocument} from '../agent-onboarding/api';
-import {captureFillCapability,hasFillRecovery,retireFillCapability,durationNames,fillRequest,fillReviewEnabled,fillState,giftHref,loadFillTrack,type Draft,type FillReply,type Quote,type Receipt} from './protocol';
+import {captureFillCapability,hasFillRecovery,retireFillCapability,durationNames,fillFailureState,fillRequest,fillReviewEnabled,fillState,giftHref,loadFillTrack,type Draft,type FillReply,type Quote,type Receipt} from './protocol';
 import './fill.css';
 import '../agent-workspace/fonts.css';import '../agent-workspace/workspace.css';import '../agent-workspace/operational.css';import '../agent-workspace/experience.css';
 import {Gift,Music2,Images,CheckCircle2,Eye,Upload,RefreshCw} from 'lucide-react';
@@ -28,6 +28,7 @@ const stateMessages:Record<string,string>={maintenance:'خدمة التعبئة 
  music_unavailable:'الأغنية المحفوظة غير متاحة حالياً. بقيت تفاصيل تعبئتك محفوظة.',
  invalid:'راجع الحقول ونوع الملفات وحدودها.',
  limited:'كثرت المحاولات. أعد المحاولة لاحقاً.',
+ access:'تعذّر الوصول إلى التعبئة. افتح رابط الزبون نفسه ثم أعد المحاولة.',
  full:'وصلت إلى الحد المسموح للملفات. أزل ملفاً قبل إضافة آخر.',
  unavailable:'أصبح الطلب غير متاح. تواصل مع من أرسل الرابط.',
  quote_changed:'تغير اعتماد الطلب. تواصل مع من أرسل الرابط لإصدار طلب بديل.',
@@ -70,12 +71,14 @@ function FillForm({token}:{token:string}){
  const [music,setMusic]=useState<CustomerTrack|null>();
  const [busy,setBusy]=useState(false),[submitting,setSubmitting]=useState(false),[error,setError]=useState(''),[note,setNote]=useState(''),[href,setHref]=useState('');
  const [uploadProgress,setUploadProgress]=useState<{completed:number;total:number}>();
+ const [pendingUploads,setPendingUploads]=useState<{draft:Draft;file:File}[]>([]);
+ const [publishPending,setPublishPending]=useState(false);
  const draggedPhoto=useRef<string|undefined>(undefined);
  const previews=useRef(new Map<string,string>()),pending=useRef(false),mounted=useRef(true);
  const photos=drafts.filter(d=>d.kind==='photo'),song=drafts.find(d=>d.kind==='song');
  function clearDraft(){
   for(const url of previews.current.values())URL.revokeObjectURL(url);
-  previews.current.clear();loadedDraft.current=false;setSavedComplete(false);setAutoDelivery(false);setFields(initial);setDrafts([]);setPreview(false);setThemePreview(false);setAudioDraft(undefined);setPreviewMusic(undefined);setMusic(undefined);setQuote(undefined);
+  previews.current.clear();loadedDraft.current=false;setSavedComplete(false);setAutoDelivery(false);setFields(initial);setDrafts([]);setPendingUploads([]);setPublishPending(false);setPreview(false);setThemePreview(false);setAudioDraft(undefined);setPreviewMusic(undefined);setMusic(undefined);setQuote(undefined);
  }
  function apply(reply:FillReply){
   const url=giftHref(reply);
@@ -92,9 +95,6 @@ function FillForm({token}:{token:string}){
     setFields(restored);setMusic(chosen);setDrafts(media);
     lastSavedDraft.current=JSON.stringify(draftContent(restored,media.filter(draft=>draft.kind==='photo'),chosen,reviewMode));
     draftVersion.current=reply.version??0;loadedDraft.current=true;
-   }else if('drafts' in reply&&reply.drafts){
-    const serverDrafts=reply.drafts;
-    setDrafts(current=>[...current.filter(d=>serverDrafts.some(s=>s.id===d.id)),...serverDrafts.filter(s=>!current.some(d=>d.id===s.id))]);
    }
    return;
   }
@@ -105,7 +105,7 @@ function FillForm({token}:{token:string}){
  async function perform(action:()=>Promise<void>){
   if(pending.current||!token)return;
   pending.current=true;setBusy(true);setError('');setNote('');
-  try{await action();}catch{setError(stateMessages.retry);if(!quote)setState('retry');}
+  try{await action();}catch(failure){setError(stateMessages[fillFailureState(failure)]);if(!quote)setState('retry');}
   finally{pending.current=false;setBusy(false);}
  }
  useEffect(()=>{
@@ -138,7 +138,7 @@ function FillForm({token}:{token:string}){
  },[href,token]);
  const savedContent=JSON.stringify(draftContent(fields,photos,music,reviewMode));
  useEffect(()=>{
-  if(state!=='ready'||savedComplete||!loadedDraft.current||draftProblem||busy||savedContent===lastSavedDraft.current||savingDraft.current)return;
+  if(state!=='ready'||savedComplete||publishPending||!loadedDraft.current||draftProblem||busy||savedContent===lastSavedDraft.current||savingDraft.current)return;
   setDraftNote('جارٍ حفظ المعلومات…');
   const timer=setTimeout(()=>{
    if(pending.current||savingDraft.current)return;
@@ -160,28 +160,66 @@ function FillForm({token}:{token:string}){
   return()=>clearTimeout(timer);
  // The saved payload and version advance only after an acknowledgement.
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[savedContent,state,token,draftTick,draftProblem,busy,savedComplete]);
- useEffect(()=>{if(!['ready','disabled','submitted'].includes(state))return;let live=true;const check=()=>{if(!document.hidden&&!pending.current&&!savingDraft.current)void (state==='submitted'?fillState(token):fillRequest(token,'status')).then(r=>{if(live)apply(r);}).catch(()=>{});};const timer=setInterval(check,30000);window.addEventListener('focus',check);return()=>{live=false;clearInterval(timer);window.removeEventListener('focus',check);};
- // The authoritative capability and status are fixed for each page instance.
+ },[savedContent,state,token,draftTick,draftProblem,busy,savedComplete,publishPending]);
+ useEffect(()=>{
+  if(!['ready','disabled','submitted','retry'].includes(state)||!token)return;
+  let live=true,checking=false,lastCheck=0;
+  const check=(resume=false)=>{
+   if(document.hidden||!navigator.onLine||pending.current||savingDraft.current||checking||(!resume&&Date.now()-lastCheck<15000))return;
+   checking=true;lastCheck=Date.now();
+   const lookup=state==='ready'&&!publishPending?fillRequest(token,'status'):fillState(token);
+   void lookup.then(result=>{
+    if(!live||pending.current||savingDraft.current||['retry','limited'].includes(result.state))return;
+    if(publishPending&&result.state==='ready'){
+     setPublishPending(false);
+     setNote('لا يزال الطلب مفتوحاً. يمكنك اعتماد التعبئة نفسها.');
+    }
+    setError('');apply(result);
+   }).catch(()=>{}).finally(()=>{checking=false;});
+  };
+  const focus=()=>check(),online=()=>check(true);
+  const timer=setInterval(focus,45000);
+  window.addEventListener('focus',focus);window.addEventListener('online',online);
+  return()=>{live=false;clearInterval(timer);window.removeEventListener('focus',focus);window.removeEventListener('online',online);};
+ // Check the existing capability without discarding in-progress edits.
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[state,token]);
+ },[state,token,publishPending]);
+ useEffect(()=>{
+  if(draftProblem!=='network')return;
+  const resume=()=>setDraftProblem(current=>current==='network'?undefined:current);
+  window.addEventListener('online',resume);
+  return()=>window.removeEventListener('online',resume);
+ },[draftProblem]);
  async function upload(files:File[],kind:Draft['kind']){
-  if(!files.length)return;
+  if(!files.length||pendingUploads.length)return;
   await perform(async()=>{
    if((kind==='photo'&&files.length+photos.length>(quote?.photo_limit||0))||(kind==='song'&&song)){setError(stateMessages.full);return;}
-   setUploadProgress({completed:0,total:files.length});
-   try{for(const [index,file] of files.entries()){
-    const draft:Draft={id:crypto.randomUUID(),kind};
-    if(kind==='song'&&(!/\.mp3$/i.test(file.name)||file.size>3*1024*1024)){setError('اختر MP3 بحجم أقصاه 3 MiB.');return;}
-    const body=kind==='photo'?await prepareDocument(file):file;
-    const result=await fillRequest(token,'upload',undefined,{draft,body});
-    if(result.state!=='uploaded'){apply(result);return;}
-    previews.current.set(draft.id,URL.createObjectURL(body));
-    if(kind==='song')setAudioDraft({id:draft.id,body});
-    setDrafts(current=>[...current,draft]);
-    setUploadProgress({completed:index+1,total:files.length});
-   }}finally{setUploadProgress(undefined);}
+   if(kind==='song'&&files.some(file=>!/\.mp3$/i.test(file.name)||file.size>3*1024*1024)){
+    setError('اختر MP3 بحجم أقصاه 3 MiB.');return;
+   }
+   await sendUploads(files.map(file=>({draft:{id:crypto.randomUUID(),kind},file})));
   });
+ }
+ async function sendUploads(queue:{draft:Draft;file:File}[],reconcile=false){
+  setPendingUploads(queue);setUploadProgress({completed:0,total:queue.length});
+  try{
+   const remote=reconcile?await fillRequest(token,'status'):undefined;
+   if(remote&&remote.state!=='ready'){apply(remote);return;}
+   for(const [index,{draft,file}] of queue.entries()){
+    const alreadySaved=remote&&'drafts' in remote&&remote.drafts?.some(item=>item.id===draft.id);
+    let body:Blob;
+    try{body=draft.kind==='photo'?await prepareDocument(file):file;}
+    catch(failure){setPendingUploads(queue.slice(index+1));setError((failure as Error).message);return;}
+    const result=alreadySaved?{state:'uploaded'}:await fillRequest(token,'upload',undefined,{draft,body});
+    if(result.state!=='uploaded'){apply(result);return;}
+    const previous=previews.current.get(draft.id);
+    if(previous)URL.revokeObjectURL(previous);
+    previews.current.set(draft.id,URL.createObjectURL(body));
+    if(draft.kind==='song')setAudioDraft({id:draft.id,body});
+    setDrafts(current=>current.some(item=>item.id===draft.id)?current:[...current,draft]);
+    setPendingUploads(queue.slice(index+1));setUploadProgress({completed:index+1,total:queue.length});
+   }
+  }finally{setUploadProgress(undefined);}
  }
  function movePhoto(source:string,target:string){
   if(source===target)return;
@@ -229,19 +267,30 @@ function FillForm({token}:{token:string}){
  }
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
+  if(publishPending||pendingUploads.length)return;
   await perform(async()=>{
    setSubmitting(true);
    try{
    const input={...fields,photo_ids:photos.map(d=>d.id),song_id:music?null:song?.id??null,
     ...(autoDelivery?{_auto_delivery:true}:{_submit_for_review:true}),
     ...(reviewMode&&music!==undefined?{music_track_id:music?.id??null,song_start_seconds:music?.start??0}:{})};
-   const reply=await fillRequest(token,'publish',savedComplete?{_auto_delivery:true}:input).catch(()=>({state:'retry'}));
+   const reply=await fillRequest(token,'publish',savedComplete?{_auto_delivery:true}:input)
+    .catch(failure=>({state:fillFailureState(failure)}));
    if(reply.state==='retry'){
-    const recovered=await fillState(token).catch(()=>reply);
-    apply(recovered.state==='ready'?reply:recovered);
+    setPublishPending(true);setError('تعذّر تأكيد نتيجة الإرسال. سنتحقق من الطلب نفسه.');
+    await recoverPublish();
    }else apply(reply);
    }finally{setSubmitting(false);}
   });
+ }
+ async function recoverPublish(){
+  const result=await fillState(token);
+  if(result.state==='ready'){
+   setPublishPending(false);setError('');setNote('لا يزال الطلب مفتوحاً. يمكنك اعتماد التعبئة نفسها.');
+  }else if(!['retry','limited'].includes(result.state)){
+   setPublishPending(false);
+  }
+  apply(result);
  }
  async function shareOrCopy(share=false){
   await perform(async()=>{
@@ -259,6 +308,8 @@ function FillForm({token}:{token:string}){
  return <main dir="rtl" className="aw-preview aw-operational aw-customer-fill"><div className="aw-customer-container">
   <header className="aw-customer-heading"><BrandLogo  alt="أمنية"/><span className="aw-kicker">اللمسة الأخيرة منك</span><h1>خلّي الهدية تحكي شعورك</h1><p>الأسماء والكلمات والصور… التفاصيل اللي تجعلها هديتك.</p></header>
   {error&&<p role="alert" className="aw-alert">{error}</p>}{note&&<p role="status" className="aw-feedback">{note}</p>}
+  {state==='ready'&&publishPending&&<button className="aw-button aw-secondary" type="button" disabled={busy}
+   onClick={()=>void perform(recoverPublish)}><RefreshCw/>التحقق من نتيجة الإرسال</button>}
   {state==='loading'&&<WorkspaceSkeleton/>}{!href&&hasFillRecovery(token)&&<button className="aw-button aw-secondary" disabled={busy} onClick={()=>void perform(async()=>apply(await fillRequest(token,'recover')))}>استعادة نتيجة محاولتك السابقة</button>}
   {state==='submitted'&&<section className="aw-card aw-fill-result" role="status"><CheckCircle2/><h2>تم إرسال تفاصيل الهدية</h2><p>وصلت معلوماتك إلى الجهة التي أرسلت الرابط لمراجعتها وإصدار الهدية.</p><button className="aw-button aw-secondary" type="button" disabled={busy} onClick={()=>void perform(async()=>apply(await fillState(token)))}><RefreshCw/>التحقق من حالة الطلب</button></section>}
   {lockedStates.includes(state)&&!error&&<p role="alert" className="aw-note">{stateMessages[state]}</p>}
@@ -277,10 +328,15 @@ function FillForm({token}:{token:string}){
    </section>}
    {capabilities?.photos!==false&&quote.photo_limit>0&&<section className="aw-card">
     <SectionHeading icon={<Images/>} title="صور تحمل الذكريات" detail={number(photos.length)+' / '+number(quote.photo_limit)} tone="blue"/>
-    <label className="aw-upload"><Upload/><b>اختيار الصور</b><input name="photos" type="file" accept="image/png,image/jpeg" multiple disabled={busy||photos.length>=quote.photo_limit} onChange={event=>{
+    <label className="aw-upload"><Upload/><b>اختيار الصور</b><input name="photos" type="file" accept="image/png,image/jpeg" multiple disabled={busy||pendingUploads.length>0||photos.length>=quote.photo_limit} onChange={event=>{
      const files=Array.from(event.target.files||[]);event.target.value='';void upload(files,'photo');
     }}/></label>
     {uploadProgress&&<label role="status">جارٍ رفع الصور <progress max={uploadProgress.total} value={uploadProgress.completed}/></label>}
+    {!busy&&pendingUploads.length>0&&<div className="aw-note">
+     <p>بقيت الملفات المختارة في هذه الصفحة.</p>
+     <button type="button" className="aw-button aw-secondary" onClick={()=>void perform(()=>sendUploads(pendingUploads,true))}>استكمال رفع الملفات</button>
+     <button type="button" className="aw-text-button" onClick={()=>setPendingUploads([])}>اختيار ملفات أخرى</button>
+    </div>}
     <ol className="aw-customer-photos">{photos.map((draft,index)=><li key={draft.id} data-fill-photo={draft.id}>
      {previews.current.has(draft.id)&&<img src={previews.current.get(draft.id)} alt={'الصورة '+(index+1)}/>}
      <span>الصورة {index+1}</span>
@@ -297,7 +353,7 @@ function FillForm({token}:{token:string}){
      {index>0&&<button className="aw-text-button" type="button" disabled={busy} onClick={()=>movePhoto(draft.id,photos[index-1].id)}>تقديم</button>}
     </li>)}</ol>
    </section>}
-   </fieldset><section className="aw-card"><SectionHeading icon={<CheckCircle2/>} title="نظرة أخيرة، قبل اللحظة" tone="green"/>{supportsGiftDraft(quote.theme_slug)&&<button className="aw-button aw-secondary" type="button" disabled={busy} onClick={()=>void openThemePreview()}><Eye/>معاينة الهدية قبل الإصدار</button>}<button className="aw-text-button" type="button" onClick={()=>setPreview(value=>!value)}>{preview?'إخفاء ملخص التفاصيل':'عرض ملخص التفاصيل'}</button>{preview&&<article className="aw-customer-preview" data-testid="fill-preview"><h3>{themeDisplayName(quote.theme_slug,quote.theme_name)}</h3><strong>{fields.recipient_name||'اسم المستلم'}</strong><p>{fields.message||'رسالتك'}</p><small>من {fields.sender_name||'اسم المرسل'}</small><div className="fill-thumbnails">{photos.map(d=>previews.current.has(d.id)?<img key={d.id} src={previews.current.get(d.id)} alt="صورة الهدية"/>:<span key={d.id}>صورة محفوظة في المسودة</span>)}</div>{song&&previews.current.has(song.id)&&<audio src={previews.current.get(song.id)} controls preload="none"/>}</article>}{!reviewMode&&<><p className="aw-alert">{FINAL_ISSUE_WARNING}</p><label className="aw-check"><input type="checkbox" name="confirm" required/>راجعت التفاصيل وأؤكد إصدار الهدية.</label></>}<button className="aw-button" type="submit" disabled={busy||(autoDelivery&&savingDraft.current)}><CheckCircle2/>{submitting?'جارٍ تأكيد الطلب…':autoDelivery?'اعتماد هديتي':'إرسال التفاصيل للمراجعة'}</button></section>
+   </fieldset><section className="aw-card"><SectionHeading icon={<CheckCircle2/>} title="نظرة أخيرة، قبل اللحظة" tone="green"/>{supportsGiftDraft(quote.theme_slug)&&<button className="aw-button aw-secondary" type="button" disabled={busy} onClick={()=>void openThemePreview()}><Eye/>معاينة الهدية قبل الإصدار</button>}<button className="aw-text-button" type="button" onClick={()=>setPreview(value=>!value)}>{preview?'إخفاء ملخص التفاصيل':'عرض ملخص التفاصيل'}</button>{preview&&<article className="aw-customer-preview" data-testid="fill-preview"><h3>{themeDisplayName(quote.theme_slug,quote.theme_name)}</h3><strong>{fields.recipient_name||'اسم المستلم'}</strong><p>{fields.message||'رسالتك'}</p><small>من {fields.sender_name||'اسم المرسل'}</small><div className="fill-thumbnails">{photos.map(d=>previews.current.has(d.id)?<img key={d.id} src={previews.current.get(d.id)} alt="صورة الهدية"/>:<span key={d.id}>صورة محفوظة في المسودة</span>)}</div>{song&&previews.current.has(song.id)&&<audio src={previews.current.get(song.id)} controls preload="none"/>}</article>}{!reviewMode&&<><p className="aw-alert">{FINAL_ISSUE_WARNING}</p><label className="aw-check"><input type="checkbox" name="confirm" required/>راجعت التفاصيل وأؤكد إصدار الهدية.</label></>}<button className="aw-button" type="submit" disabled={busy||publishPending||pendingUploads.length>0||(autoDelivery&&savingDraft.current)}><CheckCircle2/>{submitting?'جارٍ تأكيد الطلب…':autoDelivery?'اعتماد هديتي':'إرسال التفاصيل للمراجعة'}</button></section>
   {busy&&<p role="status">جارٍ تنفيذ العملية…</p>}</form></>}
  </div></main>;
 }

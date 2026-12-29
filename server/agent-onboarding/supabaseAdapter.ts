@@ -5,6 +5,7 @@ import { PRIVATE_BUCKET } from './security.ts';
 import { createClient } from '@supabase/supabase-js';
 import { gatewayTargetAllowed } from '../runtime/target.ts';
 import { cloudflareAdminOrigin, cloudflareAgentOrigin, cloudflareOrigin } from '../../src/routing/production.ts';
+import { boundedRequest,requestFailure } from '../../src/shared/requestReliability.ts';
 
 type Env = (name:string)=>string|undefined;
 export function supabaseDependencies(env:Env):Dependencies {
@@ -12,13 +13,23 @@ export function supabaseDependencies(env:Env):Dependencies {
  const origin=env('ONBOARDING_WEB_ORIGIN')||'http://127.0.0.1:5173';
  const validProject=gatewayTargetAllowed(env,'ONBOARDING',origin);
  const enabled=validProject&&!!service&&!!anon&&!!env('ONBOARDING_ENCRYPTION_KEY')&&!!env('ONBOARDING_RATE_KEY');
- const client=(key:string)=>{if(!enabled)throw new Error('SERVER_CONFIGURATION_REQUIRED');return createClient(base,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});};
+ const client=(key:string)=>{if(!enabled)throw new Error('SERVER_CONFIGURATION_REQUIRED');return createClient(base,key,{
+  auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},
+  global:{fetch:(input,init)=>boundedRequest(signal=>fetch(input,{...init,signal}),12000,init?.signal??undefined)},
+ });};
  async function call(path:string,body?:unknown,bearer=service,method=body===undefined?'GET':'POST') {
   if(!enabled)throw new Error('SERVER_CONFIGURATION_REQUIRED');
   const response=await fetch(base+path,{method,headers:{apikey:bearer===service?service:anon,Authorization:`Bearer ${bearer}`,'Content-Type':'application/json'},
     body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok){const code=String(data.message||'');throw new Error(/^[A-Z][A-Z0-9_]{2,80}$/.test(code)?code:'AUTH_OR_DATABASE_REQUEST_FAILED');}return data;
+  if(!response.ok){
+   const problem=requestFailure({status:response.status,code:data.code});
+   if(problem.kind==='limited')throw Error('RATE_LIMITED');
+   if(problem.kind==='temporary')throw Error('AUTH_BACKEND_UNAVAILABLE');
+   const code=String(data.message||'');
+   throw new Error(/^[A-Z][A-Z0-9_]{2,80}$/.test(code)?code:'AUTH_OR_DATABASE_REQUEST_FAILED');
+  }
+  return data;
  }
  const send=brevoTransport(env('BREVO_API_KEY')??'');
  const verifiedSessions=new WeakMap<Request,{user:string;id:string}>();
@@ -37,7 +48,15 @@ export function supabaseDependencies(env:Env):Dependencies {
   },
   async actor(request):Promise<Actor|null>{
    const bearer=request.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1];if(!bearer)return null;
-   const result=await client(anon).auth.getUser(bearer);if(result.error||!result.data.user)throw new Error('LOGIN_REQUIRED');const user=result.data.user;
+   const result=await client(anon).auth.getUser(bearer);
+   if(result.error){
+    const problem=requestFailure(result.error);
+    if(problem.kind==='limited')throw Error('RATE_LIMITED');
+    if(problem.kind==='temporary'||!result.error.status)throw Error('AUTH_BACKEND_UNAVAILABLE');
+    throw Error('LOGIN_REQUIRED');
+   }
+   if(!result.data.user)throw Error('LOGIN_REQUIRED');
+   const user=result.data.user;
    // AAL is read only AFTER Auth verifies this exact signed bearer via getUser.
    let aal2=false;try{const s=bearer.split('.')[1].replaceAll('-','+').replaceAll('_','/');aal2=JSON.parse(atob(s)).aal==='aal2';}catch{}
    const verified=await call('/rest/v1/rpc/oomniah_auth_session_v1',{},bearer);if(verified?.complete!==true)throw new Error('AUTH_SESSION_REQUIRED');

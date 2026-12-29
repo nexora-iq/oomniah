@@ -1,6 +1,7 @@
 import {readBounded} from '../accounting/fileSecurity.ts';
 import {AuthFailure,type AuthenticationService} from './service.ts';
 import type {AuthPurpose} from './mail.ts';
+import {requestFailure} from '../../src/shared/requestReliability.ts';
 export function createAuthenticationHandler(service:AuthenticationService,origin:string,trustedSource?:(request:Request)=>string){return async(request:Request)=>{
  const headers={'Content-Type':'application/json','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Access-Control-Allow-Origin':origin,'Vary':'Origin','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
  const reply=(data:unknown,status=200)=>Response.json(data,{status,headers});
@@ -24,5 +25,12 @@ export function createAuthenticationHandler(service:AuthenticationService,origin
   if(path==='enroll')return reply(await service.enroll(a));
   if(path==='recover-mfa')return reply(await service.recoverMfa(a,input.user_id,input.revision,input.reason));
   return reply({error:'AUTH_ROUTE_NOT_FOUND'},404);
- }catch(e){if(e instanceof AuthFailure)return reply({error:e.code,...(e.retryAfter?{retry_after:e.retryAfter}:{})},e.status);return reply({error:'AUTH_REQUEST_FAILED'},400);}
+ }catch(e){
+  if(e instanceof AuthFailure){
+   if(e.retryAfter)return Response.json({error:e.code,retry_after:e.retryAfter},{status:e.status,headers:{...headers,'Retry-After':String(e.retryAfter)}});
+   return reply({error:e.code},e.status);
+  }
+  if(requestFailure(e).kind==='temporary')return reply({error:'AUTH_BACKEND_UNAVAILABLE'},503);
+  return reply({error:'AUTH_REQUEST_FAILED'},400);
+ }
 };}

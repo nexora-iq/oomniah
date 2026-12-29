@@ -6,6 +6,7 @@ import {isLinkMediaId,linkMediaUrl} from '../issuance/linkMediaUrl.ts';
 import {runtimeAssetUrls} from '../theme-management/assets.ts';
 import {approvedThemeRelease} from '../theme-management/displayNames.ts';
 import {reportRecipientIssue} from '../theme-runtime/recipientDiagnostics';
+import {boundedRequest,retryRead} from '../shared/requestReliability';
 
 export type PublicGift = Gift & { sender_gender?: string; serverValidated?: boolean; issuedAt?:string; deliverySlug?:string };
 export type GiftOutcome = 'ok' | 'not_found' | 'blocked' | 'expired' | 'activation_expired' | 'maintenance';
@@ -33,7 +34,8 @@ export async function readGiftRecord(client: SupabaseClient, shortId: string, se
   if (secure || lifecycle) {
     const request = client.rpc(lifecycle ? 'oomniah_read_gift_v2' : 'oomniah_read_gift_v1', { p_short_id: shortId });
     const { data, error, status:requestStatus } = await (signal ? request.abortSignal(signal) : request);
-    if (error || !data || !['ok','not_found','blocked','expired','maintenance',...(lifecycle ? ['activation_expired'] : [])].includes(data.outcome)) throw Object.assign(new Error('GIFT_READ_UNAVAILABLE'),{status:requestStatus});
+    if (error || !data || !['ok','not_found','blocked','expired','maintenance',...(lifecycle ? ['activation_expired'] : [])].includes(data.outcome))
+      throw Object.assign(new Error('GIFT_READ_UNAVAILABLE'),{status:error?requestStatus:502,code:error?.code});
     if (data.outcome === 'ok' && (!data.gift || !isGiftPublicToken(data.gift.short_id) ||
       (data.gift.short_id !== shortId && !(lifecycle&&isShortGiftToken(shortId)&&data.link_alias===shortId)))) throw new Error('GIFT_READ_UNAVAILABLE');
     // No fallback to the old table on RPC failure, and no trust in extra response keys.
@@ -79,17 +81,11 @@ export const PUBLIC_CATALOG_FIELDS = {
 export type CatalogKind = keyof typeof PUBLIC_CATALOG_FIELDS;
 
 export async function readRecipientGift(client:SupabaseClient,token:string,secure:boolean,signal:AbortSignal,legacyFields?:string,lifecycle=false){
- for(let attempt=0;;attempt++){
-  signal.throwIfAborted();
-  try{
-   return await readGiftRecord(client,token,secure,AbortSignal.any([signal,AbortSignal.timeout(6000)]),legacyFields,lifecycle);
-  }catch(error){
-   const status=(error as {status?:number}).status;
-   if(attempt||signal.aborted||(status&&status>=400&&status<500&&status!==429)){
-    if(!signal.aborted)reportRecipientIssue('read',status?'response':'network',status);
-    throw error;
-   }
-   await new Promise(resolve=>setTimeout(resolve,240));
-  }
+ try{
+  return await retryRead(()=>boundedRequest(child=>readGiftRecord(client,token,secure,child,legacyFields,lifecycle),6500,signal),{signal,delays:[450]});
+ }catch(error){
+  const status=(error as {status?:number}).status;
+  if(!signal.aborted)reportRecipientIssue('read',status?'response':'network',status);
+  throw error;
  }
 }

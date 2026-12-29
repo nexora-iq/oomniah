@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useState} from 'react';
 import {supabase} from '../supabase';
+import {boundedRequest,readFailureMessage,retryRead} from '../shared/requestReliability';
 export const categories={payments:'تأكيد المدفوعات',fill_payments:'تأكيد المدفوعات',settlements:'تسديد مستحقات أمنية',withdrawals:'سحب أرباح الوكلاء',applications:'انضمام الوكلاء',documents:'مراجعة المستمسكات',recoveries:'استعادة الحسابات',followups:'روابط بانتظار التعبئة'} as const;
 export type Category=keyof typeof categories;
 export type CenterFilters={kind:string;state:string;search:string;offset:number;sort:string;from:string;to:string};
@@ -17,22 +18,31 @@ export function useAdminCenter(revision:string,user:string,view:'home'|'queue'|'
  const key=JSON.stringify([user,revision,view,view==='queue'?filters:null,view==='home'?[from,to]:null]);
  useEffect(()=>{
   if(!revision||!user)return;
-  let live=true,sequence=0,controller:AbortController|undefined;
+  let live=true,sequence=0,lastCompleted=0,controller:AbortController|undefined;
   const load=async()=>{
    if(controller)return;
    controller=new AbortController();const current=++sequence;
    setResult(previous=>previous.key===key?{...previous,loading:true}:{key,error:'',loading:true});
    try{
-    const r=await supabase.rpc('oomniah_admin_workfeed_v2',{p_revision:revision,p_view:view,
-     ...(view==='queue'?{p_kind:filters.kind,p_state:filters.state,p_search:filters.search,p_offset:filters.offset,p_sort:filters.sort,p_from:filters.from||null,p_to:filters.to||null}:{}),
-     ...(view==='home'?{p_from:from,p_to:to}:{})}).abortSignal(controller.signal);
-    if(r.error||!r.data||!Array.isArray(r.data.categories)||!r.data.counts)throw Error('CENTER_READ_FAILED');
-    if(live&&sequence===current)setResult({key,data:r.data as CenterData,error:'',loading:false});
-   }catch{if(live&&sequence===current)setResult(previous=>({...previous,key,error:'تعذر تحديث المهام. حاول مجدداً.',loading:false}));}finally{controller=undefined;}
+    const parent=controller.signal;
+    const data=await retryRead(()=>boundedRequest(async signal=>{
+     const r=await supabase.rpc('oomniah_admin_workfeed_v2',{p_revision:revision,p_view:view,
+      ...(view==='queue'?{p_kind:filters.kind,p_state:filters.state,p_search:filters.search,p_offset:filters.offset,p_sort:filters.sort,p_from:filters.from||null,p_to:filters.to||null}:{}),
+      ...(view==='home'?{p_from:from,p_to:to}:{})}).abortSignal(signal);
+     if(r.error||!r.data||!Array.isArray(r.data.categories)||!r.data.counts)
+      throw Object.assign(Error('CENTER_READ_FAILED'),{status:r.error?r.status:502,code:r.error?.code});
+     return r.data as CenterData;
+    },9000,parent),{signal:parent,delays:[600]});
+    if(live&&sequence===current)setResult({key,data,error:'',loading:false});
+   }catch(error){if(live&&sequence===current)setResult(previous=>({...previous,key,error:readFailureMessage(error)??'تعذر تحديث المهام. حاول مجدداً.',loading:false}));}
+   finally{controller=undefined;lastCompleted=Date.now();}
   };
-  void load();const focus=()=>{if(!document.hidden)void load();};
-  const timer=setInterval(focus,30000);window.addEventListener('focus',focus);window.addEventListener('oomniah-notification-arrived',focus);window.addEventListener('oomniah:records-changed',focus);document.addEventListener('visibilitychange',focus);
-  return()=>{live=false;sequence++;controller?.abort();clearInterval(timer);window.removeEventListener('focus',focus);window.removeEventListener('oomniah-notification-arrived',focus);window.removeEventListener('oomniah:records-changed',focus);document.removeEventListener('visibilitychange',focus);};
+  void load();
+  const changed=()=>{if(!document.hidden&&navigator.onLine)void load();};
+  const focus=()=>{if(Date.now()-lastCompleted>=6000)changed();};
+  const timer=setInterval(focus,60000);
+  window.addEventListener('focus',focus);window.addEventListener('online',changed);window.addEventListener('oomniah-notification-arrived',focus);window.addEventListener('oomniah:records-changed',changed);document.addEventListener('visibilitychange',focus);
+  return()=>{live=false;sequence++;controller?.abort();clearInterval(timer);window.removeEventListener('focus',focus);window.removeEventListener('online',changed);window.removeEventListener('oomniah-notification-arrived',focus);window.removeEventListener('oomniah:records-changed',changed);document.removeEventListener('visibilitychange',focus);};
  },[key,retry,user,revision,view,filters.kind,filters.state,filters.search,filters.offset,filters.sort,filters.from,filters.to,from,to]);
  return result.key===key?{...result,refresh}:{error:'',loading:true,refresh};
 }

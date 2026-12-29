@@ -2,6 +2,7 @@ import {musicEndpoint} from '../music/api';
 import {MAX_MP3_BYTES} from '../theme-runtime/media/validateMp3';
 import {cloudflareOrigin,recipientSiteOrigin} from '../routing/production';
 import {giftPath,isIssuedGiftToken} from '../issuance/giftToken.ts';
+import {boundedRequest,requestFailure,retryAfterSeconds,retryRead} from '../shared/requestReliability';
 export const fillEnabled=import.meta.env?.VITE_CUSTOMER_FILL_V1==='true';
 export const fillFinanceEnabled=fillEnabled&&import.meta.env?.VITE_CUSTOMER_FILL_FINANCE_V1==='true';
 export const fillPath='/gift-fill';
@@ -12,6 +13,7 @@ export type Draft={id:string;kind:'photo'|'song'};
 export type Receipt={state:'issued';short_id:string;theme_slug:string;delivery?:boolean;gift_state?:string;plan_label?:string;duration_type?:string;expires_at?:string|null;unlimited?:boolean;qr_design?:import('../qr/design').QrDesign|null};
 export type FillReply=Receipt|{state:string;submitted?:boolean;auto_delivery?:boolean;saved_complete?:boolean;music_saved?:boolean;quote?:Quote;drafts?:Draft[];fields?:{sender_name?:string;recipient_name?:string;recipient_gender?:string;message?:string;song_url?:string;song_start_seconds?:number;music_track_id?:string|null;photo_ids?:string[]};version?:number;id?:string;base64?:string};
 const tokenPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.[a-f0-9]{64}$/;
+const safeReads=new Set(['status','delivery','preview-media']);
 const sessionKey='oomniah:fill-capability',deliveryKey='oomniah:fill-delivery';
 let inMemoryCapability='';
 const recoveryMemory=new Map<string,string>();
@@ -45,8 +47,19 @@ export async function fillRequest(token:string,operation:string,input?:Record<st
   headers['Content-Type']=media.draft.kind==='photo'?'image/png':'audio/mpeg';
   headers['x-fill-asset']=media.draft.id;headers['x-fill-kind']=media.draft.kind;body=media.body;
  }else if(input){headers['Content-Type']='application/json';body=JSON.stringify(input);}
- const response=await fetch(endpoint.href.replace(/\/$/,'')+'/'+operation,{method:'POST',headers,body,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal:AbortSignal.timeout(media?45000:25000)});
- return response.json();
+ const send=()=>boundedRequest(async signal=>{
+  const response=await fetch(endpoint.href.replace(/\/$/,'')+'/'+operation,{
+   method:'POST',headers,body,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal,
+  });
+  const reply=await response.json().catch(()=>null);
+  if([401,403,408,429].includes(response.status)||response.status>=500||!reply||typeof reply.state!=='string'){
+   throw Object.assign(Error('Fill request unavailable'),{
+    status:response.ok?502:response.status,retryAfter:retryAfterSeconds(response.headers.get('Retry-After')),
+   });
+  }
+  return reply as FillReply;
+ },operation==='preview-media'?12000:safeReads.has(operation)?10500:media?45000:25000);
+ return safeReads.has(operation)?retryRead(send,{delays:[550]}):send();
 }
 export async function fillState(token:string){const r=await fillRequest(token,'delivery');return r.state==='missing'?fillRequest(token,'status'):r;}
 export function giftHref(value:FillReply){
@@ -54,6 +67,10 @@ export function giftHref(value:FillReply){
  if(value.state!=='issued'||!isIssuedGiftToken(receipt.short_id))return '';
  const path=giftPath(receipt.theme_slug,receipt.short_id);
  return path?recipientSiteOrigin(location.origin)+path:'';
+}
+export function fillFailureState(error:unknown):'limited'|'access'|'retry'{
+ const {kind}=requestFailure(error);
+ return kind==='limited'?'limited':kind==='session'||kind==='forbidden'?'access':'retry';
 }
 export const hex=(bytes:Uint8Array)=>Array.from(bytes,byte=>byte.toString(16).padStart(2,'0')).join('');
 

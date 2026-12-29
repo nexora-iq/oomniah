@@ -10,7 +10,7 @@ type Binding={fetch(request:Request):Promise<Response>};
 type Env={ASSETS:Binding;BROWSER?:{quickAction(kind:'pdf',input:object):Promise<Response>};SUPABASE_PUBLIC_KEY?:string;OOMNIAH_CLOUDFLARE_ENABLED?:string;OOMNIAH_RECIPIENT_CONTINUITY?:string};
 const noCache={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const secured={...noCache,'X-Robots-Tag':'noindex, nofollow, noarchive'};
-const unavailable=(status:number)=>Response.json({error:'GATEWAY_UNAVAILABLE'},{status,headers:secured});
+const unavailable=(status:number,error='GATEWAY_UNAVAILABLE')=>Response.json({error},{status,headers:secured});
 const gateways=new Set(['authentication','agent-onboarding','manual-accounting-proofs','gift-recipient-open','gift-order-media','gift-link-media','customer-gift-fill','campaign-media','theme-assets','website-assets','website-suggestions','website-account-reports','music-library','system-operations','push-config']);
 const acceptedHeaders=['accept','authorization','content-type','range','x-music-meta','x-document-kind','x-application-token','x-file-name','x-pos-slug','x-request-id','x-account-id','x-authority-revision','x-campaign-id','x-communication-channel','x-fill-asset','x-fill-kind','x-issuance-account','x-link-id','x-media-id','x-media-kind','x-proof-purpose','x-sales-kind','x-target-user','x-theme-id','x-theme-kind','x-theme-label','x-website-label'];
 
@@ -100,9 +100,23 @@ async function gateway(request:Request,url:URL,env:Env){
  if(!Number.isSafeInteger(length)||length<0||length>24*1024*1024)return unavailable(413);
  const headers=new Headers({Origin:url.origin});
  for(const name of acceptedHeaders){const value=request.headers.get(name);if(value!==null)headers.set(name,value);}
+ const timeout=new AbortController();
+ // Keep uploads and streaming recipients on their existing budgets. Bound the interactive JSON reads.
+ const interactiveRead=name==='authentication'&&url.pathname.endsWith('/session')||
+  name==='customer-gift-fill'&&/\/(?:status|delivery)$/.test(url.pathname)||
+  name==='agent-onboarding'&&/\/enrollment\/(?:open|age|status)$/.test(url.pathname);
+ const timer=interactiveRead?setTimeout(()=>timeout.abort(),12000):undefined;
+ const started=Date.now();
+ const operation=name==='customer-gift-fill'&&/\/(status|delivery|publish|upload|save|recover|remove)$/.test(url.pathname)?
+  url.pathname.slice(url.pathname.lastIndexOf('/')+1):undefined;
+ const logFailure=(status:number)=>console.warn(JSON.stringify({
+  event:'gateway_upstream_failure',service:name,operation,status,milliseconds:Date.now()-started,
+ }));
  try{
   const target=new URL(url.pathname+url.search,productionSupabaseOrigin);
-  const upstream=await fetch(target,{method:request.method,headers,body:request.method==='POST'?request.body:null,redirect:'error'});
+  const upstream=await fetch(target,{method:request.method,headers,body:request.method==='POST'?request.body:null,
+   redirect:'error',signal:interactiveRead?timeout.signal:undefined});
+  if(upstream.status>=500||upstream.status===429)logFailure(upstream.status);
   const outgoing=new Headers(upstream.headers);
   for(const name of ['set-cookie','server','location','content-length','content-encoding','access-control-allow-origin'])outgoing.delete(name);
   for(const [name,value] of Object.entries(noCache))outgoing.set(name,value);
@@ -110,7 +124,11 @@ async function gateway(request:Request,url:URL,env:Env){
     !request.headers.has('authorization')&&!url.searchParams.has('draft')&&upstream.headers.get('Cache-Control')==='public, max-age=86400')
    outgoing.set('Cache-Control','public, max-age=86400');
   return new Response(upstream.body,{status:upstream.status,headers:outgoing});
- }catch{return unavailable(502);}
+ }catch{
+  const status=timeout.signal.aborted?504:502;
+  logFailure(status);
+  return unavailable(status,status===504?'GATEWAY_UPSTREAM_TIMEOUT':'GATEWAY_UPSTREAM_UNAVAILABLE');
+ }finally{clearTimeout(timer);}
 }
 
 export default {async fetch(request:Request,env:Env){

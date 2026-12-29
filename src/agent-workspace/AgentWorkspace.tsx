@@ -84,7 +84,7 @@ type LocationProps={branchSlug?:string;recordSection?:Section};
 export default function AgentWorkspace(props:LocationProps){
  const authority=useContext(AuthoritySessionContext);
  if(authority?.status!=='active')return <div className="aw-preview aw-operational aw-account-review"><AgentAccount notifications={location.pathname===agentNotificationsPath}/></div>;
- if(authority.authentication.requires_mfa&&authority.aal!=='aal2')return <div className="aw-preview"><main className="aw-main"><h1>أكمل التحقق الثنائي</h1><AdminMfa onVerified={()=>location.reload()}/></main></div>;
+ if(authority.authentication.requires_mfa&&authority.aal!=='aal2')return <div className="aw-preview"><main className="aw-main"><h1>أكمل التحقق الثنائي</h1><AdminMfa onVerified={()=>window.dispatchEvent(new Event('oomniah-authority-recheck'))}/></main></div>;
  return <OperationalWorkspace key={authority.user_id} {...props}/>;
 }
 
