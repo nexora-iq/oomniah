@@ -43,7 +43,7 @@ export function localGatewayPlugin():Plugin{
     const request=new Request('http://'+socketHost+req.url,{method,headers,
      body:method==='GET'||method==='HEAD'?undefined:Buffer.concat(chunks)});
     const module=await server.ssrLoadModule('/server/development/gateway.ts');
-    const r2=/^\/functions\/v1\/(music-library|gift-link-media|customer-gift-fill)\//.test(path)?localR2Environment():{};
+    const r2=/^\/functions\/v1\/(music-library|gift-link-media|customer-gift-fill|customer-gift-edit)\//.test(path)?localR2Environment():{};
     const handler=module.createLocalGateway((name:string)=>name.startsWith('R2_')?r2[name]:process.env[name]);
     const response:Response=await handler(request);
     res.statusCode=response.status;

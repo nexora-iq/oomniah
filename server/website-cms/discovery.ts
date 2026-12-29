@@ -32,6 +32,10 @@ export async function privateWebsiteMetadata(path:string,origin:string,source?:{
   title:'تعبئة هدية | أمنية',description:'أضف تفاصيل هديتك في مساحة التعبئة الخاصة من أمنية.',
   shareUrl:origin+clean,...approvedShareCover(origin),
  };
+ if(origin===cloudflareSiteOrigin&&clean==='/gift-edit')return {
+  title:'تعديل هدية | أمنية',description:'افتح رابط التعديل الخاص بهديتك.',
+  shareUrl:origin+clean,...approvedShareCover(origin),
+ };
  if(origin===cloudflareSiteOrigin&&clean==='/agent/join')return {
   title:'دعوة انضمام | أمنية',description:'رابط للانضمام إلى برنامج وكلاء أمنية.',
   shareUrl:cloudflareAgentOrigin+clean,...approvedShareCover(origin),
@@ -85,7 +89,7 @@ export function isPrivateWebsitePage(path:string){
  const clean=routePath(path);
  if(isPublicWebsitePage(clean)||clean==='/sitemap.xml'||clean==='/robots.txt')return false;
  if(clean.startsWith('/official/')||clean.startsWith('/pwa/')||clean.startsWith('/assets/')||clean.startsWith('/theme-runtime/')||clean.startsWith('/themes/')&&clean.endsWith('.html'))return false;
- return isShortGiftToken(clean.slice(1))||/^\/(?:g|p|gift-fill|wedding|preview|vip|vip-setup|workspace|control|auth|account|staff|agent|branch|certificate|verify|master-dashboard|secure-portal-access|app|__developer|__preview)(?:\/|$)/.test(clean)
+ return isShortGiftToken(clean.slice(1))||/^\/(?:g|p|gift-fill|gift-edit|wedding|preview|vip|vip-setup|workspace|control|auth|account|staff|agent|branch|certificate|verify|master-dashboard|secure-portal-access|app|__developer|__preview)(?:\/|$)/.test(clean)
   ||!!giftThemeCapabilities(clean.split('/')[1])&&/^\/[^/]+\/[^/]+$/.test(clean);
 }
 export function setPrivateWebsiteHeaders(headers:Headers){

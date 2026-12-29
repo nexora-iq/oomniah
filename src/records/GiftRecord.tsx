@@ -1,8 +1,8 @@
 import {recipientSiteOrigin} from '../routing/production';
-import {useState, type ReactNode} from 'react';
-import {Clock3, Copy, CreditCard, ExternalLink, Gift, MoreHorizontal, Pencil, ShieldOff} from 'lucide-react';
+import {lazy,Suspense,useState, type ReactNode} from 'react';
+import {Clock3, Copy, CreditCard, ExternalLink, Gift, Link2, MoreHorizontal, Pencil, ShieldOff} from 'lucide-react';
 import DetailSheet, {DetailSkeleton} from '../admin-experience/DetailSheet';
-import {Button, ErrorState, Modal} from '../admin-experience/ui';
+import {Button, ErrorState, Loading, Modal} from '../admin-experience/ui';
 import {labels as adminLabels} from '../admin-experience/records/api';
 import History from '../admin-experience/records/History';
 import {useAuthoritySession} from '../authority/client';
@@ -20,6 +20,7 @@ import SaleCorrection from './SaleCorrection';
 import type {Area, Entry, RecordKind} from './api';
 
 const tabLabels = {details: 'التفاصيل', content: 'المحتوى', payment: 'الدفع', history: 'السجل'};
+const CustomerEditAdmin=lazy(()=>import('../customer-gift-edit/CustomerEditAdmin'));
 type Tab = keyof typeof tabLabels;
 type GiftSummary = Pick<Entry, 'id' | 'theme_name' | 'theme_slug' | 'theme_image' | 'state' | 'status' | 'plan_label' | 'duration_type' | 'source' | 'payment_method' | 'contact'> & {
   paid_iqd?: string;
@@ -48,6 +49,7 @@ export default function GiftRecord({area, id, row, onClose, onChanged, go, onAcc
   const [edit, setEdit] = useState(false);
   const [renew, setRenew] = useState(false);
   const [correct, setCorrect] = useState(false);
+  const [customerEdit,setCustomerEdit]=useState(false),[customerEditBusy,setCustomerEditBusy]=useState(false);
   const [more, setMore] = useState(false);
   const [status, setStatus] = useState('');
   const [historyPart, setHistoryPart] = useState<'events' | 'extensions' | 'contacts'>('events');
@@ -106,6 +108,10 @@ export default function GiftRecord({area, id, row, onClose, onChanged, go, onAcc
         {record.error && <ErrorState message={record.error} retry={record.refresh}/>}
         {!r && !record.error && <DetailSkeleton/>}
         {r && tab === 'details' && <>
+          {owner&&area!=='agent'&&<section className="om-record-card om-record-link">
+            <div><h3>تعديلات الزبون</h3></div>
+            <Button kind="quiet" onClick={()=>setCustomerEdit(true)}><Link2 size={17}/>رابط تعديل الهدية</Button>
+          </section>}
           {href && <section className="om-record-card om-record-link">
             <div><h3>رابط الهدية</h3><span dir="ltr">{href.replace(/^https?:\/\//, '')}</span></div>
             <div className="om-record-actions">
@@ -157,6 +163,9 @@ export default function GiftRecord({area, id, row, onClose, onChanged, go, onAcc
         </>}
       </div>
     </DetailSheet>
+    {customerEdit&&<Modal title="رابط تعديل الهدية" sheet closeDisabled={customerEditBusy} onClose={()=>setCustomerEdit(false)}>
+      <Suspense fallback={<Loading/>}><CustomerEditAdmin gift={id} revision={revision??''} busyChange={setCustomerEditBusy}/></Suspense>
+    </Modal>}
     {edit && r && <Modal title="تعديل الهدية" wide onClose={() => setEdit(false)}>
       {r.kind === 'free' || r.kind === 'studio' ? <SalesEditor kind={r.kind} editing={{...r,...r.content} as unknown as import('../sales/api').SalesRow} onChanged={updated} onClose={() => setEdit(false)}/> :
        <LinkMaintenance gift={id} kind="edit" adminDialog workspace={false} onChanged={() => {updated(); setEdit(false);}} onClose={() => setEdit(false)}/>}

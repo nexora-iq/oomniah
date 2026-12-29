@@ -5,6 +5,7 @@ import AccessIssue from '../authority/AccessIssue';
 
 function surface(path:string){
  if(/^\/gift-fill\/?$/.test(path))return 'التعبئة';
+ if(/^\/gift-edit\/?$/.test(path))return 'تعديل الهدية';
  if(/^\/(control|master-dashboard)(\/|$)/.test(path))return 'لوحة الإدارة';
  if(/^\/(workspace\/agent|agent|branch)(\/|$)/.test(path))return 'مساحة الوكيل';
  if(/^\/workspace\/sales(\/|$)/.test(path))return 'مساحة المبيعات';

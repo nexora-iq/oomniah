@@ -13,6 +13,7 @@ import {createLinkMediaHandler} from '../gift-issuance/linkMedia.ts';
 import {linkMediaDependencies} from '../gift-issuance/linkMediaSupabase.ts';
 import {createFillHandler} from '../gift-issuance/customerFill.ts';
 import {fillDependencies} from '../gift-issuance/customerFillSupabase.ts';
+import {createCustomerEditHandler} from '../gift-issuance/customerEdit.ts';
 import {createCampaignMediaHandler} from '../communications/media.ts';
 import {campaignMediaDependencies} from '../communications/supabaseMedia.ts';
 import {createSupabaseThemeAssetHandler} from '../theme-management/supabaseAssets.ts';
@@ -38,6 +39,7 @@ export function createLocalGateway(env:(key:string)=>string|undefined){
   'gift-order-media':createMediaHandler(mediaDependencies(env)),
   'gift-link-media':createLinkMediaHandler(linkMediaDependencies(env)),
   'customer-gift-fill':createFillHandler(fillDependencies(env)),
+  'customer-gift-edit':createCustomerEditHandler(env),
   'campaign-media':createCampaignMediaHandler(campaignMediaDependencies(env)),
   'theme-assets':createSupabaseThemeAssetHandler(env),
   'website-assets':createSupabaseWebsiteAssetHandler(env),

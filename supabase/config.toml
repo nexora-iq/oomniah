@@ -33,6 +33,10 @@ verify_jwt = false
 verify_jwt = false
 import_map = "./functions/customer-gift-fill/deno.json"
 
+[functions.customer-gift-edit]
+verify_jwt = false
+import_map = "./functions/customer-gift-edit/deno.json"
+
 [functions.campaign-media]
 verify_jwt = false
 import_map = "./functions/campaign-media/deno.json"

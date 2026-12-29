@@ -10,8 +10,9 @@ type Binding={fetch(request:Request):Promise<Response>};
 type Env={ASSETS:Binding;BROWSER?:{quickAction(kind:'pdf',input:object):Promise<Response>};SUPABASE_PUBLIC_KEY?:string;OOMNIAH_CLOUDFLARE_ENABLED?:string;OOMNIAH_RECIPIENT_CONTINUITY?:string};
 const noCache={'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const secured={...noCache,'X-Robots-Tag':'noindex, nofollow, noarchive'};
+const customerEditAssetPrefix='/gift-edit-runtime/';
 const unavailable=(status:number,error='GATEWAY_UNAVAILABLE')=>Response.json({error},{status,headers:secured});
-const gateways=new Set(['authentication','agent-onboarding','manual-accounting-proofs','gift-recipient-open','gift-order-media','gift-link-media','customer-gift-fill','campaign-media','theme-assets','website-assets','website-suggestions','website-account-reports','music-library','system-operations','push-config']);
+const gateways=new Set(['authentication','agent-onboarding','manual-accounting-proofs','gift-recipient-open','gift-order-media','gift-link-media','customer-gift-fill','customer-gift-edit','campaign-media','theme-assets','website-assets','website-suggestions','website-account-reports','music-library','system-operations','push-config']);
 const acceptedHeaders=['accept','authorization','content-type','range','x-music-meta','x-document-kind','x-application-token','x-file-name','x-pos-slug','x-request-id','x-account-id','x-authority-revision','x-campaign-id','x-communication-channel','x-fill-asset','x-fill-kind','x-issuance-account','x-link-id','x-media-id','x-media-kind','x-proof-purpose','x-sales-kind','x-target-user','x-theme-id','x-theme-kind','x-theme-label','x-website-label'];
 
 let buildVersion:string|undefined;
@@ -149,9 +150,11 @@ export default {async fetch(request:Request,env:Env){
  if(path.startsWith('/functions/'))return continuity&&!continuityGatewayAllowed(request)?unavailable(503):gateway(request,url,env);
  if(continuity){const maintenance=continuityResponse(request);if(maintenance)return maintenance;}
  if(request.method!=='GET'&&!head)return unavailable(405);
- if(path.startsWith(salesAssetPrefix)){
-  const filename=path.slice(salesAssetPrefix.length);
-  if(url.origin!==cloudflareAdminOrigin||!/^[-\w][.\w-]*\.(?:m?js|css|woff2?|ttf|wasm)$/i.test(filename))return unavailable(404);
+ const directAssets=path.startsWith(salesAssetPrefix)?{prefix:salesAssetPrefix,origin:cloudflareAdminOrigin}:
+  path.startsWith(customerEditAssetPrefix)?{prefix:customerEditAssetPrefix,origin:cloudflareSiteOrigin}:undefined;
+ if(directAssets){
+  const filename=path.slice(directAssets.prefix.length);
+  if(url.origin!==directAssets.origin||!/^[-\w][.\w-]*\.(?:m?js|css|woff2?|ttf|wasm)$/i.test(filename))return unavailable(404);
   const assetUrl=new URL('/assets/'+filename+url.search,url);
   return env.ASSETS.fetch(new Request(assetUrl,request));
  }
@@ -189,10 +192,12 @@ export default {async fetch(request:Request,env:Env){
  ]);
  let body=head?'':(await document.text()).replace(/href="(\/brand\/v1\/favicon\.(?:ico|svg)|\/pwa\/apple-180\.png)"/g,
   (tag,icon:string)=>version?`href="${icon}?v=${version}"`:tag);
- if(url.origin===cloudflareAdminOrigin&&/^\/workspace\/sales(?:\/|$)/.test(path)){
+ const directEntry=url.origin===cloudflareAdminOrigin&&/^\/workspace\/sales(?:\/|$)/.test(path)?salesAssetPrefix:
+  url.origin===cloudflareSiteOrigin&&/^\/gift-edit\/?$/.test(path)?customerEditAssetPrefix:undefined;
+ if(directEntry){
   // This prefix is outside the service worker's static asset interceptor.
   body=body.replace(/((?:src|href)=")\/assets\/([-\w][.\w-]*\.(?:m?js|css))"/g,
-   (_tag,attribute:string,filename:string)=>attribute+salesAssetPrefix+filename+'"');
+   (_tag,attribute:string,filename:string)=>attribute+directEntry+filename+'"');
  }
  const headers=new Headers({'Content-Type':'text/html; charset=utf-8'});
  if(url.origin!==cloudflareSiteOrigin||isPrivateWebsitePage(path)||continuityDocument(path)){

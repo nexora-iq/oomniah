@@ -28,6 +28,7 @@ const IssuancePOS = lazy(() => import('./pages/pos/IssuancePOS'));
 const SecurityCenter=lazy(()=>import('./authentication/SecurityCenter'));
 
 const SalesAccess=lazy(()=>loadSalesModule(()=>import('./authentication/SalesAccess')));
+const CustomerGiftEdit=lazy(()=>import('./customer-gift-edit/CustomerGiftEdit'));
 const Login = lazy(() => import('./pages/Login'));
 const WebsiteAnalytics=lazy(()=>import('./website-cms/WebsiteAnalytics'));
 const OfficialCampaigns=lazy(()=>import('./communications/PublicCampaigns'));
@@ -353,6 +354,7 @@ export default function App() {
           <Route path="/account/recovery" element={<AccountRecovery />} />
           <Route path="/account/reset" element={<AccountRecovery reset />} />
           {fillEnabled&&<Route path={fillPath} element={<CustomerFill />} />}
+          <Route path="/gift-edit" element={<CustomerGiftEdit/>}/>
           <Route path="/g/:token" element={<GiftAlias legacy/>}/>
           <Route path="/p/:alias" element={<PreviewAlias/>}/>
           <Route path="/:themeSlug/:shortId" element={<GiftRoute/>} />
