@@ -162,7 +162,10 @@ function EditForm({initial,token,onReload}:{initial:CustomerEditState;token:stri
       const file=newPhotos.find(photo=>photo.id===id)?.file;
       return <li key={id}><MediaPreview token={token} id={id} file={file}/>
        <span>الصورة {arabicNumber.format(index+1)}</span>
-       <label className="ce-file">استبدال الصورة<input type="file" accept="image/png,image/jpeg" onChange={event=>editPhoto(index,event.target.files?.[0]??file)}/></label>
+       <label className="ce-file">استبدال الصورة<input type="file" accept="image/png,image/jpeg" onChange={event=>{
+        const replacement=event.target.files?.[0];
+        if(replacement)editPhoto(index,replacement);
+       }}/></label>
        <div className="ce-photo-actions">
         <button type="button" aria-label="تقديم الصورة" disabled={index===0} onClick={()=>move(index,-1)}><ArrowUp size={17}/></button>
         <button type="button" aria-label="تأخير الصورة" disabled={index===photos.length-1} onClick={()=>move(index,1)}><ArrowDown size={17}/></button>
@@ -195,7 +198,15 @@ function Frame({children}:{children:ReactNode}){
 }
 
 export default function CustomerGiftEdit(){
- const [token]=useState(captureEditToken),[state,setState]=useState<CustomerEditState>(),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+ const [token,setToken]=useState(captureEditToken),[state,setState]=useState<CustomerEditState>(),[error,setError]=useState(''),[retry,setRetry]=useState(0);
+ useEffect(()=>{
+  const receive=()=>{
+   const next=captureEditToken();
+   if(next!==token){setState(undefined);setError('');setToken(next);}
+  };
+  window.addEventListener('hashchange',receive);
+  return()=>window.removeEventListener('hashchange',receive);
+ },[token]);
  useEffect(()=>{
   if(!token)return;
   let live=true;
