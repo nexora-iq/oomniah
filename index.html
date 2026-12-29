@@ -67,13 +67,21 @@
     </div>
     <div id="oomnia-sales-start" role="status">
       <span data-start-wait>جارٍ تشغيل مساحة المبيعات…</span>
-      <div data-start-delay>تأخر تشغيل مساحة المبيعات. <code dir="ltr">SLS-BOOT</code></div>
+      <div data-start-delay>تأخر تشغيل مساحة المبيعات. <code id="oomnia-sales-start-code" dir="ltr">SLS-BOOT</code></div>
       <a data-start-delay href="">إعادة المحاولة</a>
     </div>
     <div id="root"><!-- oomniaseo --></div>
     <script>
       if (/^\/workspace\/sales(?:\/|$)/.test(location.pathname)) {
         document.documentElement.setAttribute('data-sales-start', 'loading');
+        window.addEventListener('error', function(event) {
+          if (!document.documentElement.hasAttribute('data-sales-start')) return;
+          var resource = event.target;
+          var url = (resource && (resource.src || resource.href)) || event.filename || '';
+          var asset = url.match(/\/(?:sales-runtime|assets)\/([-\w][.\w-]*\.(?:m?js|css))(?:[?#]|$)/);
+          var code = document.getElementById('oomnia-sales-start-code');
+          if (asset && code) code.textContent = 'SLS-BOOT ' + asset[1];
+        }, true);
         setTimeout(function () {
           if (document.documentElement.getAttribute('data-sales-start') === 'loading') {
             document.documentElement.setAttribute('data-sales-start', 'slow');

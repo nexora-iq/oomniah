@@ -1,4 +1,4 @@
-import {cloudflareAdminOrigin,cloudflareAgentOrigin,cloudflareAnalyticsOrigin,cloudflareOrigin,cloudflareRecipientPath,cloudflareSiteOrigin,cloudflareWorkspaceOrigin,productionProjectRef,productionSupabaseOrigin} from '../src/routing/production.ts';
+import {cloudflareAdminOrigin,cloudflareAgentOrigin,cloudflareAnalyticsOrigin,cloudflareOrigin,cloudflareRecipientPath,cloudflareSiteOrigin,cloudflareWorkspaceOrigin,productionProjectRef,productionSupabaseOrigin,salesAssetPrefix} from '../src/routing/production.ts';
 import {applyWebsiteMetadata} from '../server/website-cms/metadata.ts';
 import {discoveryDocument,isPrivateWebsitePage,isPublicWebsitePage,missingWebsitePage,needsWebsiteCatalog,privateWebsiteMetadata,readWebsiteRpc,setPrivateWebsiteHeaders,websiteAssetPath,websiteDocument,websiteNoindex} from '../server/website-cms/discovery.ts';
 import {defaultSite} from '../src/website-cms/content.ts';
@@ -149,6 +149,12 @@ export default {async fetch(request:Request,env:Env){
  if(path.startsWith('/functions/'))return continuity&&!continuityGatewayAllowed(request)?unavailable(503):gateway(request,url,env);
  if(continuity){const maintenance=continuityResponse(request);if(maintenance)return maintenance;}
  if(request.method!=='GET'&&!head)return unavailable(405);
+ if(path.startsWith(salesAssetPrefix)){
+  const filename=path.slice(salesAssetPrefix.length);
+  if(url.origin!==cloudflareAdminOrigin||!/^[-\w][.\w-]*\.(?:m?js|css|woff2?|ttf|wasm)$/i.test(filename))return unavailable(404);
+  const assetUrl=new URL('/assets/'+filename+url.search,url);
+  return env.ASSETS.fetch(new Request(assetUrl,request));
+ }
  if(path.startsWith('/.netlify/')||/^\/__(?:preview|developer)(?:\/|$)/.test(path))return unavailable(404);
  if(path==='/website-analytics.html'&&url.origin===cloudflareSiteOrigin)return env.ASSETS.fetch(request);
  const manifestOrigin=path==='/pwa/admin.webmanifest'?cloudflareAdminOrigin:path==='/pwa/agent.webmanifest'?cloudflareAgentOrigin:path==='/pwa/manifest.webmanifest'?cloudflareSiteOrigin:undefined;
@@ -181,8 +187,13 @@ export default {async fetch(request:Request,env:Env){
   env.ASSETS.fetch(new Request(new URL('/index.html',url),{method:request.method})),
   head?undefined:assetVersion(env.ASSETS),
  ]);
- const body=head?'':(await document.text()).replace(/href="(\/brand\/v1\/favicon\.(?:ico|svg)|\/pwa\/apple-180\.png)"/g,
+ let body=head?'':(await document.text()).replace(/href="(\/brand\/v1\/favicon\.(?:ico|svg)|\/pwa\/apple-180\.png)"/g,
   (tag,icon:string)=>version?`href="${icon}?v=${version}"`:tag);
+ if(url.origin===cloudflareAdminOrigin&&/^\/workspace\/sales(?:\/|$)/.test(path)){
+  // This prefix is outside the service worker's static asset interceptor.
+  body=body.replace(/((?:src|href)=")\/assets\/([-\w][.\w-]*\.(?:m?js|css))"/g,
+   (_tag,attribute:string,filename:string)=>attribute+salesAssetPrefix+filename+'"');
+ }
  const headers=new Headers({'Content-Type':'text/html; charset=utf-8'});
  if(url.origin!==cloudflareSiteOrigin||isPrivateWebsitePage(path)||continuityDocument(path)){
   setPrivateWebsiteHeaders(headers);

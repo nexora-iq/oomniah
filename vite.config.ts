@@ -8,6 +8,11 @@ import {websiteDiscoveryPlugin} from './tools/development/website-discovery-plug
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [pwaBuildPlugin(),react(),localGatewayPlugin(),developerAccessPlugin(),websiteDiscoveryPlugin()],
+  experimental: {
+    renderBuiltUrl(filename,{hostType,type}) {
+      if(hostType==='js'&&type==='asset'&&/^assets\/[-\w][.\w-]*\.(?:m?js|css)$/.test(filename))return {relative:true};
+    },
+  },
   server: {
     host:'127.0.0.1',port:5173,strictPort:true,
     watch:{ignored:['**/.local-development/**']},
