@@ -72,15 +72,28 @@
     </div>
     <div id="root"><!-- oomniaseo --></div>
     <script>
-      if (/^\/workspace\/sales(?:\/|$)/.test(location.pathname)) {
+      if (/^(?:\/workspace\/sales(?:\/|$)|\/gift-edit\/?$)/.test(location.pathname)) {
+        if (/^\/gift-edit\/?$/.test(location.pathname)) {
+          document.querySelector('#oomnia-sales-start [data-start-wait]').textContent = 'جارٍ تشغيل صفحة تعديل الهدية…';
+          document.querySelector('#oomnia-sales-start [data-start-delay]').firstChild.textContent = 'تأخر تشغيل صفحة تعديل الهدية. ';
+        }
         document.documentElement.setAttribute('data-sales-start', 'loading');
+        var retryScheduled = false;
         window.addEventListener('error', function(event) {
           if (!document.documentElement.hasAttribute('data-sales-start')) return;
           var resource = event.target;
           var url = (resource && (resource.src || resource.href)) || event.filename || '';
-          var asset = url.match(/\/(?:sales-runtime|assets)\/([-\w][.\w-]*\.(?:m?js|css))(?:[?#]|$)/);
+          var asset = url.match(/\/(?:sales-runtime|gift-edit-runtime|assets)\/(?:[a-f0-9]{24}\/)?([-\w][.\w-]*\.(?:m?js|css))(?:[?#]|$)/);
           var code = document.getElementById('oomnia-sales-start-code');
           if (asset && code) code.textContent = 'SLS-BOOT ' + asset[1];
+          if (!asset || !/\.m?js$/i.test(asset[1]) || retryScheduled) return;
+          var retryUrl = new URL(location.href);
+          if (retryUrl.searchParams.has('_boot_retry')) return;
+          retryScheduled = true;
+          retryUrl.searchParams.set('_boot_retry', '1');
+          setTimeout(function () {
+            if (document.documentElement.hasAttribute('data-sales-start')) location.replace(retryUrl.href);
+          }, 1000);
         }, true);
         setTimeout(function () {
           if (document.documentElement.getAttribute('data-sales-start') === 'loading') {

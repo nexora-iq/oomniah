@@ -28,6 +28,11 @@ function MountedApp(){
   useLayoutEffect(()=>{
     root.dataset.mounted='true';
     document.documentElement.removeAttribute('data-sales-start');
+    const url=new URL(location.href);
+    if(url.searchParams.has('_boot_retry')){
+      url.searchParams.delete('_boot_retry');
+      history.replaceState(history.state,'',url);
+    }
   },[]);
   return <App/>;
 }

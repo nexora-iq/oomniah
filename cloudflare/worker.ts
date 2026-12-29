@@ -153,10 +153,15 @@ export default {async fetch(request:Request,env:Env){
  const directAssets=path.startsWith(salesAssetPrefix)?{prefix:salesAssetPrefix,origin:cloudflareAdminOrigin}:
   path.startsWith(customerEditAssetPrefix)?{prefix:customerEditAssetPrefix,origin:cloudflareSiteOrigin}:undefined;
  if(directAssets){
-  const filename=path.slice(directAssets.prefix.length);
-  if(url.origin!==directAssets.origin||!/^[-\w][.\w-]*\.(?:m?js|css|woff2?|ttf|wasm)$/i.test(filename))return unavailable(404);
+  const assetPath=path.slice(directAssets.prefix.length);
+  const filename=/^(?:[a-f0-9]{24}\/)?([-\w][.\w-]*\.(?:m?js|css|woff2?|ttf|wasm))$/i.exec(assetPath)?.[1];
+  if(url.origin!==directAssets.origin||!filename)return unavailable(404);
   const assetUrl=new URL('/assets/'+filename+url.search,url);
-  return env.ASSETS.fetch(new Request(assetUrl,request));
+  const asset=await env.ASSETS.fetch(new Request(assetUrl,request));
+  if(asset.ok||asset.status===304)return asset;
+  const headers=new Headers(asset.headers);
+  for(const [name,value] of Object.entries(secured))headers.set(name,value);
+  return new Response(asset.body,{status:asset.status,headers});
  }
  if(path.startsWith('/.netlify/')||/^\/__(?:preview|developer)(?:\/|$)/.test(path))return unavailable(404);
  if(path==='/website-analytics.html'&&url.origin===cloudflareSiteOrigin)return env.ASSETS.fetch(request);
@@ -197,7 +202,7 @@ export default {async fetch(request:Request,env:Env){
  if(directEntry){
   // This prefix is outside the service worker's static asset interceptor.
   body=body.replace(/((?:src|href)=")\/assets\/([-\w][.\w-]*\.(?:m?js|css))"/g,
-   (_tag,attribute:string,filename:string)=>attribute+directEntry+filename+'"');
+   (_tag,attribute:string,filename:string)=>attribute+directEntry+(version?version+'/':'')+filename+'"');
  }
  const headers=new Headers({'Content-Type':'text/html; charset=utf-8'});
  if(url.origin!==cloudflareSiteOrigin||isPrivateWebsitePage(path)||continuityDocument(path)){
