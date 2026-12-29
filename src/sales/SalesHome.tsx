@@ -24,7 +24,10 @@ export default function SalesHome({owner,revision}:{owner:boolean;revision:strin
   const controller=new AbortController();
   setError('');
   void salesRpc<SalePeriod>('oomniah_admin_reports_v2',{p_revision:revision,p_from:from,p_to:to,p_kind:'general',p_query:{view:'sales_period'}})
-   .then(value=>{if(live)setData({key,value});}).catch(()=>{if(live)setError('تعذّر تحميل إحصائيات المبيعات. تحقق من الاتصال والصلاحية.');});
+   .then(value=>{
+    if(!value?.summary||typeof value.summary!=='object')throw Error('Missing sales summary');
+    if(live)setData({key,value});
+   }).catch(()=>{if(live)setError('تعذّر تحميل إحصائيات المبيعات. تحقق من الاتصال والصلاحية.');});
   void workingDraft<{total:number}>({revision},'list',{},controller.signal).then(result=>{if(live)setDrafts(result.total);}).catch(()=>{});
   return()=>{live=false;controller.abort();};
  },[owner,revision,from,to,key,retry]);

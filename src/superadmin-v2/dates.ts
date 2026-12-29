@@ -8,8 +8,11 @@ export type Range = { from:string; to:string };
 export const allRange:Range={from:'0001-01-01',to:''};
 export const zone='Asia/Baghdad';
 const millisecondsPerDay=86400000;
-const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});
-export function baghdadDay(at=new Date()){return formatter.format(at);}
+const formatter=new Intl.DateTimeFormat('en',{timeZone:zone,calendar:'gregory',numberingSystem:'latn',year:'numeric',month:'2-digit',day:'2-digit'});
+export function baghdadDay(at=new Date()){
+ const {year,month,day}=Object.fromEntries(formatter.formatToParts(at).map(({type,value})=>[type,value]));
+ return [year.padStart(4,'0'),month,day].join('-');
+}
 const displayFormat = new Intl.DateTimeFormat('ar-IQ', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 export function displayDate(day:string) {
  const date = new Date(day + 'T00:00:00Z');
