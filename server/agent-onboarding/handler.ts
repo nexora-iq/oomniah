@@ -1,8 +1,8 @@
 import {cloudflareOrigin,cloudflareAgentOrigin,cloudflareAdminOrigin} from '../../src/routing/production.ts';
 import {storeSocialHandle} from '../../src/website-cms/social.ts';
 import {iraqiPhoneFields,invalidIraqiPhone,duplicateIraqiPhone,latinDigits} from '../../src/shared/contactValidation.ts';
-import{validAccountPassword}from'../../src/authentication/passwordPolicy.ts';
-import{validateGuardianVideo,MAX_GUARDIAN_VIDEO_BYTES}from'./video.ts';
+import {validAccountPassword} from '../../src/authentication/passwordPolicy.ts';
+import {validateGuardianVideo,MAX_GUARDIAN_VIDEO_BYTES} from './video.ts';
 import {digest,keyedHash,seal,unseal,token,readBounded,validateDocument,MAX_DOCUMENT_BYTES} from './security.ts';
 import type { IdentityAdapter } from './provider.ts';
 import {enrollmentRoute} from './enrollment.ts';
