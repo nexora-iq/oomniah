@@ -9,7 +9,8 @@ type Review={
  state:string;ready:boolean;eligible:boolean;can_correct:boolean;email:string|null;
  has_link_copy:boolean;invitation_id:string;guardian_email?:string;guardian_father?:string;guardian_state?:string;
  guardian_pending:boolean;reason?:string;
- agreement_accepted?:boolean;policy_version?:string;
+ agreement_accepted?:boolean;policy_version?:string;current_policy_version?:string;
+ can_resume_link?:boolean;registered_as_minor?:boolean;required_documents?:string[];
 };
 type Preview={url:string;mime:string;title:string};
 
@@ -25,7 +26,7 @@ export default function EnrollmentReview({data,onChanged,reload}:{data:Applicati
  const running=useRef(false),intent=useRef<{key:string;id:string}|undefined>(undefined);
  const scope={application_id:data.id,revision:owner.revision,expected_revision:data.review_revision};
  const current=data.documents.filter(doc=>doc.is_current!==false);
- const guardian=data.age<18||!!data.guardian_name;
+ const guardian=review?.registered_as_minor??(data.age<18||!!data.guardian_name);
  const proofs=data.guardian_case?.evidence||[];
  const documentsViewed=current.every(doc=>settled(doc)||viewed.includes(doc.id));
  const evidenceViewed=proofs.every(proof=>proof.state==='accepted'||viewed.includes(proof.id));
@@ -94,15 +95,30 @@ export default function EnrollmentReview({data,onChanged,reload}:{data:Applicati
    catch{setLink(result.link);}
   });
  }
+ function resumeLink(){
+  const key='resume:'+data.id;
+  if(intent.current?.key!==key)intent.current={key,id:crypto.randomUUID()};
+  const request_id=intent.current.id;
+  void perform(async()=>{
+   const result=await agentApi.call<{link:string}>('/admin/enrollment/resume-link',{...scope,request_id,confirmed:true});
+   intent.current=undefined;
+   setLink(result.link);setNotice('جهز رابط متابعة الطلب نفسه. أرسله إلى الوكيل لتأكيد بريده.');
+   changed();
+  });
+ }
  const reviewState=review?.state==='approved'?'معتمد · بانتظار إنشاء الحساب':review?.state==='completed'?'مفعّل':
   data.state==='reupload_requested'?'بانتظار التصحيح':data.state==='provisioning'?'قيد استكمال المستمسكات':'بانتظار المراجعة';
+ const missingDocuments=review?.required_documents?.filter(kind=>!current.some(doc=>doc.kind===kind&&!doc.replacement_required))??[];
+ const currentAgreement=review?.agreement_accepted&&!!review.current_policy_version&&review.policy_version===review.current_policy_version;
  const missing=!review?null:review.state==='approved'||review.state==='completed'||review.state==='correction'?null:
-  guardian&&!review.eligible?'ينتظر هذا الطلب اعتماد الأهلية القانونية للقاصرين. المستمسكات الحالية محفوظة.':
-  !data.email_verified_at?'على الوكيل تأكيد بريده من رابط التسجيل نفسه.':
+  !data.email_verified_at?(review.can_resume_link?'جهّز رابط متابعة الطلب وأرسله للوكيل لتأكيد البريد المسجّل.':'على الوكيل تأكيد بريده من رابط التسجيل نفسه.'):
+  !currentAgreement?'على الوكيل قبول نسخة الاتفاقية المنشورة من رابط التسجيل.':
+  guardian&&!review.eligible?'يلزم اعتماد آلية أهلية القاصرين قبل موافقة الولي والتفعيل.':
   guardian&&review.guardian_state==='declined'?'رفض ولي الأمر الطلب. يبقى التفعيل متوقفاً.':
   guardian&&review.guardian_state==='correction'?'يلزم استكمال دليل موافقة ولي الأمر. أرسل له الرابط نفسه من هذا الملف.':
   guardian&&review.guardian_state!=='accepted'?'تنتظر الإدارة موافقة ولي الأمر عبر القناة المستقلة المتحقق منها.':
-  !review.ready?'تحقّق من قبول الاتفاقية واكتمال المستمسكات والأدلة المطلوبة.':
+  missingDocuments.length?'المستمسكات المطلوبة: '+missingDocuments.map(kind=>documentLabels[kind]??kind).join('، '):
+  !review.ready?'راجع حالة إرسال الطلب ثم حدّث التفاصيل.':
   !documentsViewed||!evidenceViewed?'افتح المستمسكات والأدلة التي لم تُعتمد بعد قبل تسجيل الموافقة.':null;
  const canSendGuardian=!!review?.eligible&&guardian&&!!data.email_verified_at&&review.has_link_copy&&
   !['accepted','declined'].includes(review.guardian_state||'');
@@ -110,13 +126,14 @@ export default function EnrollmentReview({data,onChanged,reload}:{data:Applicati
   ['البريد الإلكتروني',review?.email||'—'],['رقم الهاتف',data.phone],['تاريخ الميلاد',data.dob],['العمر',ageLabel(data.age)],
   ['نسبة الوكيل',data.agent_percent+'٪'],['النظام المالي',data.plan==='A'?'A · الوكيل يستلم':'B · أمنية تستلم'],
   ['تأكيد البريد',data.email_verified_at?'مؤكد':'بانتظار الوكيل'],
-  ['الاتفاقية',review?.agreement_accepted?review.policy_version+' · مقبولة':'بانتظار القبول'],
+  ['الاتفاقية',currentAgreement?review?.policy_version+' · مقبولة':review?.agreement_accepted?'بانتظار قبول النسخة المنشورة':'بانتظار القبول'],
  ];
 
  return <section className="ap-form enrollment-review">
   <header><h3>{data.full_name}</h3><Status tone={review?.state==='approved'?'green':'amber'}>{reviewState}</Status></header>
   {!review&&!error&&<Loading/>}
   {missing&&<p className="enrollment-review-note" role="status">{missing}</p>}
+  {guardian&&!review?.eligible&&review&&!data.email_verified_at&&<p>يبقى التفعيل بانتظار اعتماد آلية أهلية القاصرين وموافقة الولي. المستمسكات المقبولة محفوظة.</p>}
   {error&&!panel&&<div className="ap-error" role="alert">{error} <Button kind="quiet" onClick={changed}>تحديث التفاصيل</Button></div>}
   {notice&&<p className="ap-toast" role="status">{notice}</p>}
   <dl className="enrollment-review-facts">{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd><bdi>{value}</bdi></dd></div>)}</dl>
@@ -141,6 +158,7 @@ export default function EnrollmentReview({data,onChanged,reload}:{data:Applicati
    {canSendGuardian&&<Button kind="quiet" disabled={busy} onClick={()=>setPanel('guardian')}>إرسال رابط موافقة ولي الأمر</Button>}
   </section>}
   {review?.has_link_copy?<Button kind="quiet" disabled={busy} onClick={copy}><Copy size={16}/> نسخ رابط التسجيل</Button>:
+   review?.can_resume_link?<Button disabled={busy} onClick={resumeLink}>{busy?'جارٍ تجهيز الرابط…':'تجهيز رابط متابعة الطلب'}</Button>:
    review&&!data.email_verified_at&&<p className="ap-muted">يستكمل الوكيل الطلب من رابط الدعوة الأصلي.</p>}
   {link&&<label>رابط التسجيل<input value={link} readOnly dir="ltr" onFocus={e=>e.target.select()}/></label>}
   {review?.reason&&<p className="enrollment-review-note">{review.reason}</p>}

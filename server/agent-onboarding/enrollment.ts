@@ -58,6 +58,15 @@ export async function enrollmentRoute(ctx:Context){
    const raw=secret(await unseal(deps.encryptionKey,data.encrypted,linkAad(data)),'ORIGINAL_INVITE_REQUIRED');
    return reply({link:agentOrigin+'/agent/join#invite='+raw});
   }
+  if(action==='resume-link'){
+   const id=String(b.request_id??'').toLowerCase();
+   if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw Error('INVALID_INVITE');
+   await rate('invite','enrollment-admin:'+actor!.id);
+   const raw=token();
+   const data=await human('enrollment_invite_resume',{...b,hash:await digest(raw),encrypted:await seal(deps.encryptionKey,raw,'enrollment-invite:'+id)});
+   const stored=secret(await unseal(deps.encryptionKey,data.encrypted,linkAad(data)),'INVITE_UNAVAILABLE');
+   return reply({link:agentOrigin+'/agent/join#invite='+stored});
+  }
   if(action==='cancel')return reply(await human('enrollment_invite_cancel',b));
   if(action==='guardian-channel'){
    if(!deps.mailLink)throw Error('CONFIRMATION_DELIVERY_UNAVAILABLE');
@@ -158,6 +167,6 @@ export async function enrollmentRoute(ctx:Context){
  const code=newOtp(),code_digest=await keyedHash(deps.rateKey,'enrollment-code:'+hash+':'+browser+':'+code);
  const prepared=await service('challenge',{hash,browser,code_digest});
  try{await deps.mailEnrollmentCode(prepared.email,code);}
- catch(error){await service('mail_failed',{hash,browser,code_digest}).catch(()=>{});throw error;}
- return reply({sent:true});
+ catch{await service('mail_failed',{hash,browser,code_digest}).catch(()=>{});throw Error('CONFIRMATION_DELIVERY_UNAVAILABLE');}
+ return reply({sent:true,resend_at:prepared.resend_at});
 }

@@ -165,8 +165,8 @@ export default function AgentEnrollment({token,api}:{token:string;api:AgentApi})
     }
     prepared.current=true;
    }
-   await api.call('/enrollment/challenge',browserInput);
-   setChallenge({hint:entered.replace(/^(.{1,2})[^@]*@/,'$1…@'),minor,resend_at:new Date(Date.now()+60000).toISOString()});
+   const sent=await api.call<{resend_at?:string}>('/enrollment/challenge',browserInput);
+   setChallenge({hint:entered.replace(/^(.{1,2})[^@]*@/,'$1…@'),minor,resend_at:sent.resend_at??new Date(Date.now()+60000).toISOString()});
   });
  }
  function verify(event:FormEvent){
@@ -245,12 +245,12 @@ export default function AgentEnrollment({token,api}:{token:string;api:AgentApi})
       </fieldset>
      </form>}
     </div>:challenge?<form onSubmit={verify} className="enrollment-verification">
-     <p>أدخل الرمز المرسل إلى <bdi>{challenge.hint}</bdi></p>
+     <p>أدخل الرمز المرسل إلى <bdi>{challenge.hint}</bdi>. إذا تأخر وصوله، تحقّق من البريد غير المرغوب فيه أو أعد الإرسال بعد انتهاء المهلة.</p>
      <fieldset disabled={busy}><EnrollmentCode code={code} onChange={setCode}/>
       <button className="enrollment-primary" disabled={code.length!==6}>{busy?'جارٍ التحقق…':challenge.minor?'تأكيد البريد والمتابعة':'تأكيد البريد وإرسال الطلب'}</button>
      </fieldset>
      <button type="button" className="enrollment-quiet" disabled={busy||remaining>0} onClick={()=>void run(async()=>{
-      await api.call('/enrollment/challenge',browserInput);setCode('');setChallenge({...challenge,resend_at:new Date(Date.now()+60000).toISOString()});
+      const sent=await api.call<{resend_at?:string}>('/enrollment/challenge',browserInput);setCode('');setChallenge({...challenge,resend_at:sent.resend_at??new Date(Date.now()+60000).toISOString()});
      })}>{remaining?'إعادة إرسال الرمز خلال '+remaining+' ث':'إعادة إرسال الرمز'}</button>
      <button type="button" className="enrollment-quiet" disabled={busy} onClick={()=>{setChallenge(undefined);setCode('');setError('');prepared.current=false;}}>تعديل البريد</button>
     </form>:<form onSubmit={start}>

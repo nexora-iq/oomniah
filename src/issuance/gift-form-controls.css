@@ -30,8 +30,11 @@
 .om-draft-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;margin-block:.6rem;color:var(--aw-muted,#675360)}
 .om-draft-bar p{flex-basis:100%;margin:0}.om-draft-form{display:grid;gap:12px}
 .om-draft-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-block:16px}
-.om-draft-grid article{display:grid;gap:.45rem}.om-draft-grid article h3,.om-draft-grid article p{margin:0;overflow-wrap:anywhere}
-.om-draft-grid article>div{display:flex;gap:.55rem;align-items:center;margin-block-start:.35rem}
+.om-draft-grid article{display:grid;gap:.45rem;min-inline-size:0}.om-draft-grid article h3,.om-draft-grid article p{margin:0;overflow-wrap:anywhere}
+.om-draft-grid article>div{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;margin-block-start:.35rem}
+.om-draft-grid dl{display:grid;gap:.35rem;margin:0;font-size:.9em}
+.om-draft-grid dl>div{display:flex;justify-content:space-between;gap:.6rem}
+.om-draft-grid dd{margin:0;min-width:0;overflow-wrap:anywhere}
 
 .om-gender label{position:relative;flex-direction:row!important;min-height:54px}
 .om-gender label input[type=radio]{appearance:none;flex:none;min-height:0;width:17px!important;height:17px!important;border:1px solid currentColor;border-radius:50%;margin:0;padding:0!important;box-shadow:none;background:transparent}

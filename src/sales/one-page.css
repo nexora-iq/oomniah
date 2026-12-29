@@ -28,6 +28,7 @@
 .om-create-toolbar > div:first-child strong {font-size: clamp(1.3rem,2vw,2rem)}
 .om-create-toolbar-actions {margin-inline-start: auto; display: flex; align-items: center; flex-wrap: wrap; gap: 6px}
 .om-create-theme-fields {margin:0; padding:0; border:0; min-inline-size:0}
+.om-create-form-actions {display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
 .om-sale-feedback {flex-basis:100%; min-width:0; max-height:clamp(4.5rem,24vh,10rem); overflow:auto; border-radius:10px; padding:.45rem .7rem; background:#fff4f5; color:#772033; font-size:.875rem}
 .om-sale-feedback p,.om-sale-feedback ul {margin:0}
 .om-sale-feedback ul {padding-inline-start:1.2rem}

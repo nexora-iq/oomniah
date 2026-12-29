@@ -1,4 +1,4 @@
-export type DirectPhoto = { id: string; name: string; preview: string };
+export type DirectPhoto = { id: string; name: string; preview: string; body?: Blob };
 
 export default function DirectPhotos({ photos, limit, unit, busy, error, select, remove }: {
   photos: DirectPhoto[]; limit: number; unit: number; busy: boolean; error: string;

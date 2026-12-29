@@ -8,7 +8,7 @@ import {Art,WorkspaceThemeCard} from '../agent-workspace/components';
 import MusicPicker from '../music/MusicPicker';
 import {giftMusicUrl,musicInput,previewMusic,type MusicSelection} from '../music/api';
 import {isCurrentGiftTheme,themeDisplayName} from '../theme-management/displayNames';
-import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {useAuthorityCredential,useAuthoritySession} from '../authority/client';
 import {giftThemeCapabilities} from '../theme-management/definitions';
 import {EMPTY_FORM,formErrors,giftUrl,type GiftForm} from '../pages/pos/workspaceModel';
@@ -26,18 +26,21 @@ import {defaultQrDesign,type QrDesign} from '../qr/design';
 import {isShortGiftToken} from '../issuance/giftToken';
 import {normalizeCustomerHandle as normalizedContact,customerProfileUrl as contactProfile,salesSources} from '../operations/customerProfile';
 import {useSalesMedia} from './useSalesMedia';
+import {temporaryForm} from './temporaryForm';
 import {salesContext,salesRpc,type SalesContext,type SalesKind,type SalesReceipt,type SalesRow} from './api';
 const kindName={paid:'هدية للبيع',free:'هدية مجانية',studio:'هدية للتصوير'};
 const issueChoices=Object.entries(kindName).map(([value,label])=>({value,label,detail:value==='studio'?'خمس دقائق من وقت الإنشاء':value==='free'?'دون تسجيل بيع':undefined}));
-type SalesDraft={kind:SalesKind;form:GiftForm;music?:MusicSelection;qr:boolean;qrDesign?:QrDesign;couponCode:string;couponApplied?:boolean;customer?:{name:string;contact:string};channels:typeof defaultChannels;wallet:string;paidPlan:string};
+type SalesDraft={kind:SalesKind;form:GiftForm;music?:MusicSelection;qr:boolean;qrDesign?:QrDesign;couponCode:string;couponApplied?:boolean;customer?:{name:string;contact:string};channels:typeof defaultChannels;wallet:string;paidPlan:string;quoted_total_iqd?:number};
 const salesMethods=['zaincash','mastercard','asia_balance','atheer_balance','cash'];
 const saleKinds=['paid','free','studio'] as const;
 type Action='saving'|'issuing'|'recovering'|'clearing';
-export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,onClose,onNew}:{kind:SalesKind;editing?:SalesRow;draftId?:string;onChanged:()=>void;onClose?:()=>void;onNew?:()=>void}){
+export default function SalesEditor({kind:initialKind,editing,draftId,issueFromDraft=false,confirmedDraftQuote,onIssueDecision,onChanged,onClose,onNew}:{kind:SalesKind;editing?:SalesRow;draftId?:string;issueFromDraft?:boolean;confirmedDraftQuote?:number;onIssueDecision?:()=>void;onChanged:()=>void;onClose?:()=>void;onNew?:()=>void}){
  const [kind,setKind]=useState(initialKind);
  const paidPlan=useRef('daily');
  const authority=useAuthoritySession()!,revision=authority.revision??'',user=authority.user_id;
  const accessToken=useAuthorityCredential(),draftAccess={revision,accessToken},scope=user+':sales';
+ const usesTemporaryForm=authority.owner&&!editing&&!draftId;
+ const temporary=useMemo(()=>temporaryForm<SalesDraft>(scope+':'+initialKind),[scope,initialKind]);
  const [storedAudio,setStoredAudio]=useState<Blob>(),[music,setMusic]=useState<MusicSelection>(),[removeMusic,setRemoveMusic]=useState(false);
  const [themeSearch,setThemeSearch]=useState(''),[category,setCategory]=useState('الكل'),[photosOpen,setPhotosOpen]=useState(false);
  const currentLibrary=editing?.library_music??'';
@@ -51,7 +54,8 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
  const [wallet,setWallet]=useState(''),[pending,setPending]=useState(false),[notice,setNotice]=useState(''),[showMissing,setShowMissing]=useState(false);
  const media=useSalesMedia(user,revision,kind),lock=useRef(false);
  const restoredDraft=useRef<string>(undefined);
- const [restoring,setRestoring]=useState(!!draftId),[restoreError,setRestoreError]=useState(''),[restoreRetry,setRestoreRetry]=useState(0);
+ const [restoring,setRestoring]=useState(!!draftId||usesTemporaryForm),[restoreError,setRestoreError]=useState(''),[restoreRetry,setRestoreRetry]=useState(0);
+ const [temporaryError,setTemporaryError]=useState('');
  const content=(editing as SalesRow&{content?:{photo_ids?:string[];song_id?:string}}|undefined)?.content;
  const [oldPhotos,setOldPhotos]=useState<string[]>(content?.photo_ids??[]),[keepOldSong,setKeepOldSong]=useState(!!content?.song_id);
  const store=(attemptKind:SalesKind,id?:string)=>intentStore(sessionStorage,'oomniah:sales:'+user+':'+attemptKind+(id?':draft:'+id:''));
@@ -60,10 +64,56 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
  const appliedWallets=(context?.wallets??[]).filter(wallet=>salesMethods.includes(wallet.method)).sort((a,b)=>salesMethods.indexOf(a.method)-salesMethods.indexOf(b.method));
  const selectedWallet=appliedWallets.find(item=>item.id===wallet);
  const selected=context?.themes.find(x=>x.id===form.theme_id),cap=giftThemeCapabilities(selected?.slug??editing?.theme_slug);
- const snapshot:SalesDraft={kind,form,music,qr,qrDesign,couponCode,couponApplied:!!coupon,customer,channels,wallet,paidPlan:kind==='studio'?paidPlan.current:form.duration_type};
- const edited=Boolean(form.theme_id||form.sender_name||form.recipient_name||form.message||form.song_url||music||qr||couponCode||customer.contact||channels.source||wallet||media.photos.length);
+ const plans=(context?.plans??[]).filter(p=>Boolean(p.capture)===(kind==='studio'));
+ const plan=plans.find(p=>p.code===form.duration_type),photoUnit=Number(context?.addons?.photo_iqd??0),photoLimit=Math.max(0,Math.min(20,context?.addons?.photo_limit??20)-oldPhotos.length),photoCount=oldPhotos.length+media.photos.length;
+ const themeFee=selected?.fee_mode==='paid'?Number(selected.price??0):0;
+ const quote=issuanceQuote(kind==='paid'?Number(plan?.amount_iqd??0)+themeFee+photoCount*photoUnit:0,kind==='paid'&&qr?context?.qrPrice??context?.addons?.qr_iqd??0:0,100,kind==='paid'?coupon:null);
+ const snapshot:SalesDraft={kind,form,music,qr,qrDesign,couponCode,couponApplied:!!coupon,customer,channels,wallet,paidPlan:kind==='studio'?paidPlan.current:form.duration_type,quoted_total_iqd:quote.finalPrice};
+ const edited=Boolean(form.theme_id||form.sender_name||form.recipient_name||form.message||form.song_url||form.song_start_seconds||form.recipient_gender!==EMPTY_FORM.recipient_gender||kind!==initialKind||form.duration_type!==EMPTY_FORM.duration_type||music||qr||couponCode||customer.contact||channels.source||wallet||media.photos.length);
  const draft=useWorkingDraft(draftAccess,snapshot,media.payload(),!authority.owner||restoring||!!restoreError||!!editing||action==='issuing'||action==='recovering'||media.busy||!!success||pending,
-  {scope,edited,name:'مسودة بيع تلقائية',remember:false});
+  {scope,edited,name:'',remember:false,manual:true});
+ useEffect(()=>{
+  if(!usesTemporaryForm)return;
+  const entry=temporary.read();
+  if(!entry){setRestoring(false);return;}
+  let live=true;
+  const value=entry.content;
+  void (async()=>{
+   let photos:Awaited<ReturnType<typeof temporary.loadPhotos>>=[];
+   try{photos=await temporary.loadPhotos(entry);}catch(failure){if(live)setTemporaryError((failure as Error).message);}
+   if(!live){photos.forEach(photo=>URL.revokeObjectURL(photo.preview));return;}
+   setKind(value.kind);setForm({...EMPTY_FORM,...value.form});setMusic(value.music);setQr(value.qr);setQrDesign(value.qrDesign??defaultQrDesign);
+   setCustomer(value.customer??{name:'',contact:''});setChannels(value.channels);setWallet(value.wallet);setCouponCode(value.couponCode);
+   paidPlan.current=value.paidPlan;
+   media.restore(entry.batch,photos);
+   // A delivered receipt still belongs to this recovered form until the operator clears it.
+   setPending(!!store(value.kind).read());
+   if(value.couponApplied&&value.couponCode){
+    try{
+     const pricing=await salesContext(revision,value.kind);
+     const discount=await salesRpc<{discount_type:string;discount_value:number}>('oomniah_issuance_discount_v2',{p_account:pricing.accountId,p_revision:revision,p_code:value.couponCode,p_theme:value.form.theme_id});
+     if(live)setCoupon(discount);
+    }catch{if(live)setNotice('أُعيد كود الخصم. تحقّق من صلاحيته قبل إصدار الهدية.');}
+   }
+  })().finally(()=>{if(live)setRestoring(false);});
+  return()=>{live=false;};
+  // Restore once for the current authenticated form, before enabling writes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[usesTemporaryForm,user,initialKind]);
+ const lastTemporaryPhotos=useRef(media.photos);
+ const temporaryContent=usesTemporaryForm?JSON.stringify(snapshot):'';
+ const photoBatch=media.payload().photo_batch;
+ const temporaryPhotos=media.photos;
+ useLayoutEffect(()=>{
+  if(!usesTemporaryForm||restoring||success||action==='clearing'||!edited&&!temporary.read())return;
+  try{
+   if(lastTemporaryPhotos.current!==temporaryPhotos&&temporaryPhotos.length){
+    void temporary.savePhotos(photoBatch,temporaryPhotos).catch(()=>setTemporaryError('تعذّر حفظ الصور مؤقتًا على هذا الجهاز.'));
+   }
+   lastTemporaryPhotos.current=temporaryPhotos;
+   void temporary.save(JSON.parse(temporaryContent) as SalesDraft,photoBatch,temporaryPhotos).catch(()=>setTemporaryError('تعذّر تنظيف الصور المؤقتة على هذا الجهاز.'));
+  }catch{setTemporaryError('تعذّر حفظ الحقول مؤقتًا على هذا الجهاز.');}
+ },[usesTemporaryForm,restoring,success,action,edited,temporary,temporaryContent,temporaryPhotos,photoBatch]);
  useEffect(()=>{
   if(!draftId||editing||restoredDraft.current===draftId)return;
   let live=true;setRestoring(true);setRestoreError('');
@@ -107,11 +157,7 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
   // Draft selection uniquely identifies the initial restore.
   // eslint-disable-next-line react-hooks/exhaustive-deps
  },[draftId,revision,restoreRetry,editing]);
- const draftControl=authority.owner&&!editing?<DraftButton draft={draft} disabled={busy||media.busy||pending||restoring}/>:null;
- const plans=(context?.plans??[]).filter(p=>Boolean(p.capture)===(kind==='studio'));
- const plan=plans.find(p=>p.code===form.duration_type),photoUnit=Number(context?.addons?.photo_iqd??0),photoLimit=Math.max(0,Math.min(20,context?.addons?.photo_limit??20)-oldPhotos.length),photoCount=oldPhotos.length+media.photos.length;
- const themeFee=selected?.fee_mode==='paid'?Number(selected.price??0):0;
- const quote=issuanceQuote(kind==='paid'?Number(plan?.amount_iqd??0)+themeFee+photoCount*photoUnit:0,kind==='paid'&&qr?context?.qrPrice??context?.addons?.qr_iqd??0:0,100,kind==='paid'?coupon:null);
+ const draftControl=authority.owner&&!editing?<DraftButton draft={draft} disabled={busy||media.busy||pending||restoring||!edited} onSaved={()=>void newGift()}/>:null;
  const change=<K extends keyof GiftForm>(key:K,value:GiftForm[K])=>{setForm(old=>({...old,[key]:value}));if(key==='theme_id'){setCoupon(null);setCouponCode('');}if(key==='song_url'&&value)setKeepOldSong(false);};
  useEffect(()=>{let alive=true;setError('');void salesContext(revision,kind).then(c=>{if(!alive)return;setContext(c);if(!editing){const p=c.plans?.find(x=>Boolean(x.capture)===(kind==='studio'));setForm(old=>({...old,duration_type:c.plans?.some(x=>x.code===old.duration_type&&Boolean(x.capture)===(kind==='studio'))?old.duration_type:p?.code??old.duration_type}));}else setForm(old=>({...old,theme_id:c.themes.find(t=>t.slug===editing.theme_slug)?.id??''}));}).catch(e=>alive&&setError(e.message));return()=>{alive=false;};},[revision,kind,boot,editing]);
  const legacyAttempts=saleKinds.map(attemptKind=>({attemptKind,attemptStore:store(attemptKind)})).filter(({attemptStore})=>{
@@ -138,9 +184,9 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
     setQrSaved(false);setSuccess({...receipt,with_barcode:barcode});
     if(!isShortGiftToken(receipt.short_id)||!barcode){attemptStore.markDelivered();setPending(false);}
     onChanged();
-   }else if(id&&!legacy){
+   }else if((id||attempt.operation==='issuance')&&!legacy){
     setPending(false);
-    setNotice('لم يظهر إصدار مؤكد لهذه المسودة بعد. يمكنك إعادة المحاولة من المسودة نفسها.');
+    setNotice('لم يظهر إصدار مؤكد بعد. يمكنك إعادة المحاولة بالبيانات نفسها.');
    }else{
     setNotice('لم يظهر إصدار مؤكد لهذه المحاولة. يمكنك التحقق منها مرة أخرى.');
     if(!authority.owner)setPending(false);
@@ -159,7 +205,7 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
  const validation=Object.values(formErrors({...form,song_url:keepOldSong?'':form.song_url}));
  if(!selected&&!validation.includes('اختر ثيماً متاحاً.'))validation.push('اختر ثيماً متاحاً.');
  if(!editing&&!plan)validation.push('اختر باقة متاحة.');
- if(paid&&context){
+  if(paid&&context){
   if(!salesSources.some(option=>option.value===channels.source))validation.push('اختر مصدر الطلب.');
   if(!username||channels.source&&channels.source!=='other'&&!contactProfile(username,channels.source))validation.push('أدخل اسم مستخدم صحيحاً أو رابط حساب الزبون من المنصة المختارة.');
   if(!context.can_receive)validation.push('حسابك لا يملك صلاحية تأكيد استلام الدفع.');
@@ -167,19 +213,19 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
   else if(!channelsValid(payment))validation.push('راجع بيانات طريقة الدفع ومصدر الطلب.');
   if(plan&&quote.finalPrice<=0)validation.push('اختر مسار الهدية المجانية لهذا الإجمالي.');
  }
- async function submit(event:FormEvent){
-  event.preventDefault();
+ if(couponCode.trim()&&!coupon&&paid)validation.push('تحقّق من كود الخصم أو امسحه قبل الإصدار.');
+ async function submit(){
   if(lock.current||media.busy||pending||!context||context.salesKind!==kind)return;
   setError('');setNotice('');
   if(validation.length){setShowMissing(true);return;}
-  const withDraft=authority.owner&&!editing;
+  const withDraft=authority.owner&&!editing&&!!draftId;
   let attemptStore:ReturnType<typeof intentStore>|undefined;
   lock.current=true;setAction(withDraft?'saving':'issuing');setShowMissing(false);
   try{
+   if(!editing&&media.photos.length)await media.align();
    const savedDraft=withDraft?await draft.flush():undefined;
    if(withDraft&&!savedDraft)throw Error('تعذّر حفظ التعديلات الأخيرة. راجع حالة المسودة ثم أعد المحاولة.');
    setAction('issuing');
-   if(!editing&&media.photos.length)await media.align();
    const songId=keepOldSong?content?.song_id:undefined;
    const input={...form,...media.payload(),photo_ids:[...oldPhotos,...media.photos.map(x=>x.id)],song_id:songId??null,song_url:keepOldSong||removeMusic?'':form.song_url,...(music||removeMusic||!editing?musicInput(music):{})};
    if(editing){const {theme_id:_,duration_type:__,...editInput}=input;const payload={gift:editing.id,version:editing.version,input:editInput};const editStore=intentStore(sessionStorage,'oomniah:sales:'+user+':'+kind+':edit:'+editing.id);const id=await editStore.save(crypto.randomUUID(),payload);await salesRpc('oomniah_sales_manage_v1',{p_revision:revision,p_request:id,p_gift:editing.id,p_action:'edit',p_version:editing.version,p_input:editInput});editStore.clear();onChanged();onClose?.();return;}
@@ -187,7 +233,7 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
    const receipt=paid?{treasury_box_id:selectedWallet!.id}:null;
    attemptStore=store(kind,savedDraft?.id);
    if(savedDraft||attemptStore.read()?.delivered)attemptStore.clear();
-   const id=await attemptStore.save(crypto.randomUUID(),{input:issue,receipt,with_barcode:paid&&qr});
+   const id=await attemptStore.save(crypto.randomUUID(),{input:issue,receipt,with_barcode:paid&&qr},'issuance');
    setPending(true);
    const rpc=savedDraft?'oomniah_sales_issue_draft_v1':cloudflareOrigin(location.origin)?'oomniah_sales_issue_cloudflare_v1':'oomniah_sales_issue_v1';
    const r=await salesRpc<SalesReceipt>(rpc,{p_revision:revision,p_request:id,p_kind:kind,p_input:issue,p_receipt:receipt,...(savedDraft?{p_draft:savedDraft.id,p_version:savedDraft.version}:{})});
@@ -206,20 +252,32 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
    if(failure.code==='ISSUANCE_QUOTE_CHANGED'){setCoupon(null);setNotice('تغير السعر. راجع الإجمالي الجديد قبل إنشاء الهدية.');setBoot(n=>n+1);}
   }finally{lock.current=false;setAction(undefined);}}
 
+ const directStarted=useRef(false);
+ useEffect(()=>{
+  if(!issueFromDraft||directStarted.current||!draftId||restoring||restoreError||!draft.active||!context||context.salesKind!==kind||success||pending)return;
+  directStarted.current=true;
+  onIssueDecision?.();
+  if(validation.length){setShowMissing(true);return;}
+  if(kind==='paid'&&confirmedDraftQuote!==quote.finalPrice){
+   setNotice('راجع المبلغ المعروض الآن وأكّد استلامه من إجراء إصدار الهدية.');return;
+  }
+  void submit();
+  // The URL requests one issue decision after both draft and pricing have loaded.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[issueFromDraft,draftId,restoring,restoreError,draft.active,context,kind,success,pending,confirmedDraftQuote]);
+
  async function copy(url:string){try{await navigator.clipboard.writeText(url);setNotice('تم نسخ الرابط.');}catch{setError('تعذر النسخ. حدد الرابط وانسخه يدوياً.');}}
  async function newGift(){
   if(lock.current||media.busy||pending)return;
   lock.current=true;setAction('clearing');
   try{
-   if(!success&&authority.owner&&draft.dirty&&!await draft.flush()){
-    setError('تعذّر حفظ التعديلات. بقيت الحقول كما هي.');return;
-   }
    draft.detach();
    if(draftId&&onNew){onNew();return;}
+   if(usesTemporaryForm)await temporary.clear().catch(()=>{});
    deliveryStore.current=undefined;
    paidPlan.current='daily';setKind(initialKind);setThemeSearch('');setCategory('الكل');setSuccess(undefined);
    media.clear();setOldPhotos([]);setKeepOldSong(false);setMusic(undefined);setRemoveMusic(false);setStoredAudio(undefined);
-   setQr(false);setQrDesign(defaultQrDesign);setForm({...EMPTY_FORM});setCoupon(null);setCouponCode('');setWallet('');
+   setQr(false);setQrDesign(defaultQrDesign);setForm({...EMPTY_FORM});setCoupon(null);setCouponCode('');setWallet('');setTemporaryError('');
    setChannels({...defaultChannels,source:''});setPending(false);setCustomer({name:'',contact:''});setShowMissing(false);setError('');
    setNotice('النموذج فارغ الآن. يمكنك العودة إلى ما حفظته من قائمة المسودات.');
   }finally{lock.current=false;setAction(undefined);}
@@ -242,14 +300,15 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
  return <><style>{editorStyles}</style>{editing&&<h2>تعديل الهدية</h2>}
   {success&&error&&<p className="om-sale-feedback" role="alert">{error}</p>}
   {success&&notice&&<p className="om-sale-feedback" role="status">{notice}</p>}
-  {success&&url?<section className="post02-delivery"><div className="aw-card sales-result"><h3>{awaitsQr?'جارٍ تجهيز التسليم':<><CheckCircle2 size={24}/> تم إنشاء الهدية</>}</h3>
+  {success&&url?<Modal title="تسليم الهدية" center wide closeDisabled={awaitsQr} onClose={()=>void newGift()}><section className="post02-delivery"><div className="aw-card sales-result"><h3>{awaitsQr?'جارٍ تجهيز التسليم':<><CheckCircle2 size={24}/> تم إنشاء الهدية</>}</h3>
    {selected&&<Art theme={selected}/>}<strong>{themeDisplayName(success.theme_slug,success.theme_slug)}</strong>
    {!awaitsQr&&<><label>رابط الهدية<input readOnly dir="ltr" value={url} onFocus={e=>e.currentTarget.select()}/></label>
    <div className="sales-actions"><button className="aw-button" onClick={()=>void copy(url)}>نسخ الرابط</button><a className="aw-button aw-secondary" href={url} target="_blank" rel="noopener noreferrer">فتح الهدية</a></div></>}
    <h4>تفاصيل الطلب</h4><dl><div><dt>مدة الهدية</dt><dd>{plan?.label??success.duration_type}</dd></div>{success.kind==='paid'&&<><div><dt>المبلغ المدفوع</dt><dd>{money(Number(success.price))} د.ع</dd></div>{selectedWallet&&<div><dt>طريقة الدفع</dt><dd>{selectedWallet.name}</dd></div>}{customer.contact&&<><div><dt>مصدر الطلب</dt><dd>{salesSources.find(option=>option.value===channels.source)?.label}</dd></div><div><dt>يوزر الزبون</dt><dd>{normalizedContact(customer.contact,channels.source)}</dd></div></>}</>}</dl>
    {!awaitsQr&&<div className="sales-actions">{contactProfile(customer.contact,channels.source)&&<a className="aw-button aw-secondary" target="_blank" rel="noopener noreferrer" href={contactProfile(customer.contact,channels.source)}>فتح حساب الزبون</a>}<Link className="aw-button aw-secondary" to={'/workspace/sales/gifts?recordKind=gift&record='+success.id}>عرض تفاصيل الهدية</Link><Button onClick={()=>void newGift()} busy={action==='clearing'}>{action==='clearing'?'جارٍ تجهيز النموذج…':'إنشاء هدية جديدة'}</Button></div>}
-  </div>{success.with_barcode&&isShortGiftToken(success.short_id)&&<section className="aw-card"><h3>الباركود المميز</h3><StoredGiftQr key={success.id} gift={success.id} revision={revision} persist onReady={markQrSaved}/></section>}</section>:
-  <form onSubmit={submit} noValidate className="aw-order-form sales-order om-create-page">
+  </div>{success.with_barcode&&isShortGiftToken(success.short_id)&&<section className="aw-card"><h3>الباركود المميز</h3><StoredGiftQr key={success.id} gift={success.id} revision={revision} persist onReady={markQrSaved}/></section>}</section></Modal>:
+  <form onSubmit={event=>{event.preventDefault();void submit();}} noValidate className="aw-order-form sales-order om-create-page">
+   {!editing&&<div className="om-create-form-actions"><Button kind="quiet" busy={action==='clearing'} disabled={busy||draft.busy||pending||media.busy||couponBusy||previewBusy||!edited&&!draft.active} onClick={()=>void newGift()}><Eraser size={17}/>مسح الحقول</Button>{temporaryError&&<small role="alert">{temporaryError}</small>}</div>}
    {!editing&&<fieldset disabled={busy||pending||media.busy} className="om-create-theme-fields">{themeChooser}</fieldset>}
    <fieldset disabled={busy||pending||media.busy} className="aw-order-fields om-create-fields">
    <div className="om-create-content">
@@ -286,7 +345,6 @@ export default function SalesEditor({kind:initialKind,editing,draftId,onChanged,
     <div><small>الإجمالي</small><strong>{kind==='paid'?money(quote.finalPrice):'0'} د.ع</strong></div>
     {kind==='paid'&&!editing&&<p>الباقة {money(Number(plan?.amount_iqd??0))} · الصور {money(photoCount*photoUnit)}</p>}
     <div className="om-create-toolbar-actions">{draftControl}
-    {!editing&&<Button kind="quiet" busy={action==='clearing'} disabled={busy||pending||media.busy||couponBusy||previewBusy||!edited&&!draft.active} onClick={()=>void newGift()}><Eraser size={17}/>{action==='clearing'?'جارٍ تفريغ الحقول…':'تفريغ الحقول'}</Button>}
     <Button kind="quiet" busy={previewBusy} disabled={busy||media.busy||!selected} onClick={()=>void startPreview()}><Eye size={17}/>{previewBusy?'جارٍ تجهيز المعاينة…':'معاينة الهدية'}</Button>
     <Button type="submit" busy={action==='saving'||action==='issuing'} disabled={busy||pending||media.busy||couponBusy||previewBusy||context.salesKind!==kind}><Gift size={17}/>{action==='saving'?'جارٍ حفظ المسودة…':action==='issuing'?(editing?'جارٍ حفظ التعديل…':'جارٍ إصدار الهدية…'):editing?'حفظ التعديل':'إصدار الهدية'}</Button></div>
     {media.busy&&<p role="status">جارٍ حفظ الوسائط…</p>}

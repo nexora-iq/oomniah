@@ -13,7 +13,7 @@ import '../agent-workspace/final-review.css';
 import '../agent-workspace/restored.css';
 import '../agent-workspace/contrast.css';
 import {lazy,Suspense,useCallback,useEffect,useState}from'react';
-import{Link,Navigate,useNavigate,useParams,useSearchParams}from'react-router-dom';
+import{Link,Navigate,useLocation,useNavigate,useParams,useSearchParams}from'react-router-dom';
 import{hasAdminWorkspace,useAuthoritySession}from'../authority/client';
 import{number,date}from'../agent-workspace/format';
 import{auditKinds}from'../superadmin-v2/audit';
@@ -54,7 +54,7 @@ function SalesFill({revision,reservation,requests}:{revision:string;reservation?
 }
 export default function SalesWorkspace(){
  const a=useAuthoritySession()!,{section='overview'}=useParams(),rev=a.revision??'';
- const [params]=useSearchParams(),navigate=useNavigate();
+ const [params]=useSearchParams(),navigate=useNavigate(),location=useLocation();
  const activeWedding=weddingReview&&hasAdminWorkspace(a)&&section==='weddings';
  const links=section==='links'||section==='gifts';
  const records=['orders','customers'].includes(section),editor=section==='create'||kinds.includes(section as SalesKind);
@@ -65,6 +65,8 @@ export default function SalesWorkspace(){
  const refresh=useCallback(()=>setRetry(v=>v+1),[]);
  const draftId=params.get('draft')??undefined;
  const openDraft=(id:string)=>navigate(salesBase+'create?draft='+id);
+ const issueDraft=(id:string,quote?:number)=>navigate(salesBase+'create?draft='+id,{state:{issueDraft:id,quote}});
+ const issueFromDraft=!!draftId&&location.state?.issueDraft===draftId;
  if(section==='business')return <Navigate to={salesBase+'overview'} replace/>;
  return <AdminAppearance.Provider value="light"><AgentWorkspaceVisualContext.Provider value={true}><div className="aw-preview aw-operational aw-agent-restored sales-workspace" data-agent-theme="light" dir="rtl">
   <WorkspaceHeader home={salesBase+'overview'}>
@@ -79,9 +81,9 @@ export default function SalesWorkspace(){
   </section>}
   <Suspense fallback={<Loading/>}>
   {section==='fill'?(a.owner&&fillEnabled?<SalesFill revision={rev} reservation={params.get('reservation')??undefined} requests={params.get('view')==='requests'}/>:<p role="alert">لا تملك صلاحية إدارة روابط التعبئة.</p>):
-   section==='drafts'&&a.owner?<DraftWorkspace access={{revision:rev}} onOpen={openDraft} history={row=><SalesDraftVersions row={row} revision={rev} onOpen={openDraft}/>}/>:links&&a.owner?<><Link className="aw-button aw-secondary" to={salesBase+'fill?view=requests'}>إدارة روابط التعبئة</Link><SalesLinks revision={rev}/></>:links?<RecordsWorkspace area="sales" section="gifts"/>:
+   section==='drafts'&&a.owner?<DraftWorkspace access={{revision:rev}} onOpen={openDraft} onIssue={issueDraft} history={row=><SalesDraftVersions row={row} revision={rev} onOpen={openDraft}/>}/>:links&&a.owner?<><Link className="aw-button aw-secondary" to={salesBase+'fill?view=requests'}>إدارة روابط التعبئة</Link><SalesLinks revision={rev}/></>:links?<RecordsWorkspace area="sales" section="gifts"/>:
    activeWedding?<WeddingOperator/>:records?<RecordsWorkspace key={section} area="sales" section={section as Section}/>:editor?
-   hasAdminWorkspace(a)?<SalesEditor key={section+':'+(draftId??'')} kind={section==='free'||section==='studio'?section:'paid'} draftId={draftId} onChanged={refresh} onNew={()=>navigate(salesBase+section,{replace:true})}/>:<p role="alert">لا تملك صلاحية إصدار الهدايا.</p>:
+   hasAdminWorkspace(a)?<SalesEditor key={a.user_id+':'+section+':'+(draftId??'')} kind={section==='free'||section==='studio'?section:'paid'} draftId={draftId} issueFromDraft={issueFromDraft} confirmedDraftQuote={location.state?.quote} onIssueDecision={()=>navigate(location.pathname+location.search,{replace:true,state:null})} onChanged={refresh} onNew={()=>navigate(salesBase+section,{replace:true})}/>:<p role="alert">لا تملك صلاحية إصدار الهدايا.</p>:
   showsReport&&<>{error&&<ErrorState message={error} retry={()=>setRetry(v=>v+1)}/>} {!data&&!error&&<Loading/>}
  {section==='audit'&&<><form className="sales-filters" onSubmit={e=>{e.preventDefault();setOffset(0);setQuery({p_search:search,...(from?{p_from:from+'T00:00:00+03:00'}:{}),...(to?{p_to:new Date(+new Date(to+'T00:00:00+03:00')+86400000).toISOString()}:{})});}}><label>بحث في السجل<input value={search} onChange={e=>setSearch(e.target.value)}/></label><label>من تاريخ<DateField type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>إلى تاريخ<DateField type="date" min={from} value={to} onChange={e=>setTo(e.target.value)}/></label><Button type="submit">عرض النتائج</Button></form><section className="sales-list">{data?.rows.slice(0,50).map(r=>{const e=r as unknown as{event:string;occurred_at:string;before_values:AuditValues|null;after_values:AuditValues|null};return <article className="pw-card" key={r.id}><h3>{auditKinds[e.event]??'عملية موثقة'}</h3><p>{r.actor_name} · {date(e.occurred_at)}</p><details><summary>تفاصيل العملية</summary><Snapshot label="قبل العملية" data={e.before_values}/><Snapshot label="بعد العملية" data={e.after_values}/></details></article>;})}</section>{data&&!data.rows.length&&<Empty>لا توجد سجلات مطابقة.</Empty>}<nav className="sales-actions"><button disabled={!offset} onClick={()=>setOffset(n=>n-50)}>السابق</button><span>صفحة {number(offset/50+1)}</span><button disabled={!data?.has_more} onClick={()=>setOffset(n=>n+50)}>التالي</button></nav></>}
  </>}

@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {supabase,supabaseRpcRequest} from '../supabase';
 import type {DirectPhoto} from '../operations/DirectPhotos';
 
-export type DraftRow={id:string;name:string;version:number;created_at:string;updated_at:string;theme_id?:string;issued_request_id?:string|null};
+export type DraftRow={id:string;name:string;version:number;created_at:string;updated_at:string;theme_id?:string;theme_name?:string;customer?:string;quoted_total_iqd?:number;kind?:string;can_confirm_payment?:boolean;issued_request_id?:string|null};
 export type Draft<T>=DraftRow&{content:T;photo_ids:string[]};
 type Media={photo_batch?:string;photo_ids?:string[]};
 function draftJson(content:unknown,media:Media){
@@ -41,6 +41,7 @@ const messages:Record<string,string>={
  DRAFT_NOT_FOUND:'هذه المسودة لم تعد متاحة لحسابك.',
  DRAFT_ALREADY_ISSUED:'صدرت هدية لهذه المسودة. افتحها من القائمة لاستعادة الرابط.',
  DRAFT_SALES_RETAINED:'مسودات المبيعات محفوظة في سجل المسودات.',
+ DRAFT_ARCHIVE_PROTECTED:'احتُفظ بالمسودة لأنها قديمة أو مرتبطة بإصدار سابق.',
 };
 
 function draftFailure(code:string,status?:number){
@@ -82,7 +83,7 @@ const temporarySaveError=(failure:unknown)=>{
   ['PGRST000','PGRST001','PGRST002','PGRST003'].includes(code??'');
 };
 
-type Autosave={scope:string;edited:boolean;name:string;remember?:boolean};
+type Autosave={scope:string;edited:boolean;name:string;remember?:boolean;manual?:boolean};
 
 export function useWorkingDraft<T>(access:DraftAccess,content:T,media:Media,paused:boolean,autosave:Autosave){
  const [active,setActive]=useState<DraftRow>(),[busy,setBusy]=useState(false),[error,setError]=useState(''),[completed,setCompleted]=useState(0);
@@ -102,8 +103,8 @@ export function useWorkingDraft<T>(access:DraftAccess,content:T,media:Media,paus
    if(inFlight.current||atStart!==generation.current)return;
   }
   const {value:snapshot,access:authorized,paused:hold,autosave:mode}=latest.current;
-  if(conflict.current||hold||finalized.current||!authorized.accessToken||(!current.current&&!mode.edited&&!name))return;
-  if(!name&&last.current===snapshot)return;
+  if(conflict.current||hold||finalized.current||!authorized.accessToken||(!current.current&&!name&&(mode.manual||!mode.edited)))return;
+  if(!name&&last.current===snapshot)return current.current;
   if(leaving&&new TextEncoder().encode(snapshot).length>60000)return;
   const previous=current.current;
   const id=previous?.id??(createId.current||=crypto.randomUUID());
@@ -143,18 +144,19 @@ export function useWorkingDraft<T>(access:DraftAccess,content:T,media:Media,paus
    if(inFlight.current===operation)inFlight.current=null;
    if(atStart===generation.current&&!leaving){setBusy(false);if(last.current===snapshot)setCompleted(n=>n+1);}
   }
+  return atStart===generation.current&&last.current===snapshot?current.current:undefined;
  }
 
  useEffect(()=>{
-  if(paused||!access.accessToken||(!active&&!autosave.edited)||value===last.current||conflict.current)return;
+  if(autosave.manual||paused||!access.accessToken||(!active&&!autosave.edited)||value===last.current||conflict.current)return;
   const timer=setTimeout(()=>void save(),380);
   return()=>clearTimeout(timer);
  // The save callback reads the latest authorized snapshot and serialized server version.
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[value,active?.version,paused,access.accessToken,autosave.edited,completed]);
+ },[value,active?.version,paused,access.accessToken,autosave.edited,autosave.manual,completed]);
  useEffect(()=>{
-  const online=()=>void save();
-  const leaving=()=>{if(document.hidden)void save(undefined,true);};
+  const online=()=>{if(!latest.current.autosave.manual)void save();};
+  const leaving=()=>{if(document.hidden&&!latest.current.autosave.manual)void save(undefined,true);};
   window.addEventListener('online',online);window.addEventListener('pagehide',leaving);
   document.addEventListener('visibilitychange',leaving);
   return()=>{window.removeEventListener('online',online);window.removeEventListener('pagehide',leaving);document.removeEventListener('visibilitychange',leaving);};
